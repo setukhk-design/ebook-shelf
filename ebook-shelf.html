@@ -85,7 +85,7 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .full{grid-column:1/-1}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
 .err{color:var(--ko);min-height:1.4em;margin:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 18px;margin-top:6px}
+.grid{--gx:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px var(--gx);margin-top:6px}
 .book{display:flex;flex-direction:column;gap:8px}
 .cover{aspect-ratio:2/3;border-radius:3px 8px 8px 3px;overflow:hidden;position:relative;box-shadow:inset 7px 0 6px -4px rgba(0,0,0,.28),0 6px 0 -2px var(--line);display:flex;align-items:center;justify-content:center;padding:14px 12px 14px 18px;color:#fff;text-align:left;border:0;width:100%;font:inherit}
 button.cover,a.cover{cursor:pointer}
@@ -147,8 +147,9 @@ dialog input,dialog select{margin-bottom:10px}
 .dropt .cover{outline:3px dashed var(--k);outline-offset:3px}
 /* 並び替えのドロップ位置(縦の線。リスト表示では横の線) */
 .book.ins-b::before,.book.ins-a::after{content:"";position:absolute;top:0;bottom:0;width:4px;background:var(--k);border-radius:2px;z-index:3}
-.book.ins-b::before{left:-11px}
-.book.ins-a::after{right:-11px}
+/* 差し込む位置の青線は、本と本のすき間(--gx)のまん中に出す */
+.book.ins-b::before{left:calc(var(--gx,18px)/-2 - 2px)}
+.book.ins-a::after{right:calc(var(--gx,18px)/-2 - 2px)}
 .list .book.ins-b::before,.list .book.ins-a::after{left:0;right:0;width:auto;height:4px;bottom:auto}
 .list .book.ins-b::before{top:-2px}
 .list .book.ins-a::after{top:auto;bottom:-2px}
@@ -175,7 +176,7 @@ dialog input,dialog select{margin-bottom:10px}
 .cover,.cover img,.cover a{-webkit-user-drag:none}
 /* スマホ(幅600px以下):横に4冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
 @media(max-width:600px){
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+  .grid{--gx:8px;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px var(--gx)}
   .grid .book{gap:2px}
   .grid .book .info{display:none}
   .grid .cover{padding:6px 4px 6px 7px;border-radius:2px 5px 5px 2px;box-shadow:inset 4px 0 4px -3px rgba(0,0,0,.28),0 3px 0 -1px var(--line)}
