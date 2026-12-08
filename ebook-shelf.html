@@ -251,7 +251,7 @@ dialog input,dialog select{margin-bottom:10px}
         <b id="syncCode" class="code" hidden></b>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <input type="text" id="syncIn" placeholder="例: 12345-67890" inputmode="numeric" autocomplete="off" spellcheck="false" style="flex:0 1 180px" aria-label="コード">
+        <input type="text" id="syncIn" placeholder="例: 1234567890" inputmode="numeric" autocomplete="off" spellcheck="false" style="flex:0 1 180px" aria-label="コード">
         <button class="btn ghost" id="syncGet" type="button">コードで読み込む</button>
       </div>
       <p class="err" id="syncMsg" role="status"></p>
@@ -1366,7 +1366,7 @@ dialog input,dialog select{margin-bottom:10px}
   function newCode(){var c='';while(c.length<10){var r=new Uint8Array(16);crypto.getRandomValues(r);for(var i=0;i<16&&c.length<10;i++)if(r[i]<250)c+=r[i]%10}return c}
   // 入力されたコードを整える(ハイフン・空白、全角数字を吸収)
   function normCode(t){t=String(t||'').replace(/[０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-0xFEE0)}).replace(/\D/g,'');return /^\d{10}$/.test(t)?t:''}
-  function fmtCode(c){return c.slice(0,5)+'-'+c.slice(5)}
+  function fmtCode(c){return c}
   var TE=new TextEncoder();
   function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
   function codeId(c){return crypto.subtle.digest('SHA-256',TE.encode('ebs-id:'+c)).then(hex)}
@@ -1394,7 +1394,7 @@ dialog input,dialog select{margin-bottom:10px}
   };
   $('#syncGet').onclick=function(){
     if(!syncReady())return;
-    var code=normCode($('#syncIn').value);if(!code){syncMsg('10桁の数字のコードを入力してください(例: 12345-67890)。',1);return}
+    var code=normCode($('#syncIn').value);if(!code){syncMsg('10桁の数字のコードを入力してください(例: 1234567890)。',1);return}
     var btn=this;btn.disabled=true;syncMsg('読み込んでいます…');
     codeId(code).then(function(id){return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+id,{cache:'no-store'})}).then(function(res){
       if(res.status===404)throw new Error('nf');if(!res.ok)throw new Error('サーバーの応答 '+res.status);
