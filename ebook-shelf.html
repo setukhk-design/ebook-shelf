@@ -251,7 +251,7 @@ dialog input,dialog select{margin-bottom:10px}
         <b id="syncCode" class="code" hidden></b>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <input type="text" id="syncIn" placeholder="例: K7P4-QX2M" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:0 1 180px" aria-label="コード">
+        <input type="text" id="syncIn" placeholder="例: 12345-67890" inputmode="numeric" autocomplete="off" spellcheck="false" style="flex:0 1 180px" aria-label="コード">
         <button class="btn ghost" id="syncGet" type="button">コードで読み込む</button>
       </div>
       <p class="err" id="syncMsg" role="status"></p>
@@ -1359,14 +1359,14 @@ dialog input,dialog select{margin-bottom:10px}
     }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。書き出したデータをそのまま貼り付けてください。'}
   };
   // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
-  // コードは8文字(約1兆通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
+  // コードは数字10桁(100億通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
   var SYNC_URL='https://square-voice-f9f1.setukhk.workers.dev';// Cloudflare Workers のアドレス(例: https://ebook-shelf-sync.xxxx.workers.dev)
-  var CODE_CH='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   function syncMsg(t,bad){var m=$('#syncMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
-  function newCode(){var r=new Uint8Array(8),c='';crypto.getRandomValues(r);for(var i=0;i<8;i++)c+=CODE_CH[r[i]&31];return c}
-  // 入力されたコードを整える(小文字・ハイフン・空白、O と 0、I・L と 1 などの打ち間違いを吸収)
-  function normCode(t){t=String(t||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(t)?t:''}
-  function fmtCode(c){return c.slice(0,4)+'-'+c.slice(4)}
+  // 数字10桁。かたよりが出ないよう、250以上の値は捨ててから10で割った余りを使う
+  function newCode(){var c='';while(c.length<10){var r=new Uint8Array(16);crypto.getRandomValues(r);for(var i=0;i<16&&c.length<10;i++)if(r[i]<250)c+=r[i]%10}return c}
+  // 入力されたコードを整える(ハイフン・空白、全角数字を吸収)
+  function normCode(t){t=String(t||'').replace(/[０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-0xFEE0)}).replace(/\D/g,'');return /^\d{10}$/.test(t)?t:''}
+  function fmtCode(c){return c.slice(0,5)+'-'+c.slice(5)}
   var TE=new TextEncoder();
   function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
   function codeId(c){return crypto.subtle.digest('SHA-256',TE.encode('ebs-id:'+c)).then(hex)}
@@ -1394,7 +1394,7 @@ dialog input,dialog select{margin-bottom:10px}
   };
   $('#syncGet').onclick=function(){
     if(!syncReady())return;
-    var code=normCode($('#syncIn').value);if(!code){syncMsg('8文字のコードを入力してください(例: K7P4-QX2M)。',1);return}
+    var code=normCode($('#syncIn').value);if(!code){syncMsg('10桁の数字のコードを入力してください(例: 12345-67890)。',1);return}
     var btn=this;btn.disabled=true;syncMsg('読み込んでいます…');
     codeId(code).then(function(id){return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+id,{cache:'no-store'})}).then(function(res){
       if(res.status===404)throw new Error('nf');if(!res.ok)throw new Error('サーバーの応答 '+res.status);
