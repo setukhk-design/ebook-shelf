@@ -102,6 +102,8 @@ a.cover{text-decoration:none}
 /* 右上の「隠す」 */
 #toast .undo{margin-left:12px;border:0;background:none;color:#8fd3ff;font:inherit;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px}
 #toast .undo:hover{text-decoration:underline}
+.sync{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sync .code{font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ink);user-select:all}
 .hidx{position:absolute;top:6px;right:6px;z-index:2;height:24px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0 9px;cursor:pointer;opacity:0;transition:opacity .15s}
 .hidx:hover{background:rgba(0,0,0,.8)}
 .book:hover .hidx,.hidx:focus-visible{opacity:1}
@@ -215,6 +217,19 @@ dialog input,dialog select{margin-bottom:10px}
       <button class="btn ghost" id="imp" type="button">読み込む</button>
     </div>
     <p class="err" id="ioMsg" role="status"></p>
+    <div class="sync">
+      <p class="t" style="margin:0 0 4px">別の端末に本棚をコピー</p>
+      <p class="a">コピー元で「コードを発行」を押すと、10分間使えるコードが出ます。コピー先の端末でこのページを開き、ここにコードを入力して「コードで読み込む」を押してください(今ある本棚に、まだない本が追加されます)。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
+        <b id="syncCode" class="code" hidden></b>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <input type="text" id="syncIn" placeholder="例: K7P4-QX2M" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:0 1 180px" aria-label="コード">
+        <button class="btn ghost" id="syncGet" type="button">コードで読み込む</button>
+      </div>
+      <p class="err" id="syncMsg" role="status"></p>
+    </div>
     </section>
 
     <section class="mp" data-p="mob" hidden>
@@ -1314,6 +1329,58 @@ dialog input,dialog select{margin-bottom:10px}
       var gr=groupSeries({});
       save();render();m.style.color='var(--mute)';m.textContent=n+'冊を追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
     }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。書き出したデータをそのまま貼り付けてください。'}
+  };
+  // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
+  // コードは8文字(約1兆通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
+  var SYNC_URL='';// Cloudflare Workers のアドレス(例: https://ebook-shelf-sync.xxxx.workers.dev)
+  var CODE_CH='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function syncMsg(t,bad){var m=$('#syncMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
+  function newCode(){var r=new Uint8Array(8),c='';crypto.getRandomValues(r);for(var i=0;i<8;i++)c+=CODE_CH[r[i]&31];return c}
+  // 入力されたコードを整える(小文字・ハイフン・空白、O と 0、I・L と 1 などの打ち間違いを吸収)
+  function normCode(t){t=String(t||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(t)?t:''}
+  function fmtCode(c){return c.slice(0,4)+'-'+c.slice(4)}
+  var TE=new TextEncoder();
+  function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+  function codeId(c){return crypto.subtle.digest('SHA-256',TE.encode('ebs-id:'+c)).then(hex)}
+  function codeKey(c){return crypto.subtle.importKey('raw',TE.encode(c),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:TE.encode('ebs-key'),iterations:100000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+  // 圧縮(使えるブラウザだけ)。1バイト目に 1=圧縮あり / 0=なし を入れる
+  function pack(u8){if(typeof CompressionStream==='undefined')return Promise.resolve([0,u8]);return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return [1,new Uint8Array(b)]})}
+  function unpack(flag,u8){if(!flag)return Promise.resolve(u8);return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+  function syncReady(){if(!SYNC_URL){syncMsg('コピー用のサーバーがまだ設定されていません(README の「別の端末に本棚をコピー」を見てください)。',1);return false}if(!window.crypto||!crypto.subtle){syncMsg('このブラウザでは使えません。',1);return false}return true}
+  $('#syncMake').onclick=function(){
+    if(!syncReady())return;
+    var btn=this,code=newCode(),iv=crypto.getRandomValues(new Uint8Array(12));
+    btn.disabled=true;syncMsg('コードを作っています…');$('#syncCode').hidden=true;
+    var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata}));
+    Promise.all([codeId(code),codeKey(code),pack(data)]).then(function(r){
+      return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},r[1],r[2][1]).then(function(ct){
+        var out=new Uint8Array(13+ct.byteLength);out[0]=r[2][0];out.set(iv,1);out.set(new Uint8Array(ct),13);
+        return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+r[0],{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:out});
+      });
+    }).then(function(res){
+      if(!res.ok)throw new Error(res.status===413?'本棚が大きすぎます':'サーバーの応答 '+res.status);
+      var c=$('#syncCode');c.textContent=fmtCode(code);c.hidden=false;
+      syncMsg('コピー先の端末でこのコードを入力してください。10分間有効です('+new Date(Date.now()+6e5).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'まで)。');
+    }).catch(function(e){syncMsg('コードを発行できませんでした('+(e&&e.message||e)+')。通信できるか確かめて、もう一度試してください。',1)})
+    .then(function(){btn.disabled=false});
+  };
+  $('#syncGet').onclick=function(){
+    if(!syncReady())return;
+    var code=normCode($('#syncIn').value);if(!code){syncMsg('8文字のコードを入力してください(例: K7P4-QX2M)。',1);return}
+    var btn=this;btn.disabled=true;syncMsg('読み込んでいます…');
+    codeId(code).then(function(id){return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+id,{cache:'no-store'})}).then(function(res){
+      if(res.status===404)throw new Error('nf');if(!res.ok)throw new Error('サーバーの応答 '+res.status);
+      return Promise.all([res.arrayBuffer(),codeKey(code)]);
+    }).then(function(r){
+      var u8=new Uint8Array(r[0]);
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(1,13)},r[1],u8.slice(13)).then(function(pt){return unpack(u8[0],new Uint8Array(pt))});
+    }).then(function(pt){
+      // あとは「バックアップ」の読み込みと同じ(まだない本・フォルダだけ追加)
+      $('#io').value=new TextDecoder().decode(pt);$('#imp').click();$('#io').value='';
+      var m=$('#ioMsg');syncMsg(m.style.color==='var(--ko)'?'データを読み込めませんでした。':'読み込みました。'+m.textContent,m.style.color==='var(--ko)');m.textContent='';
+      $('#syncIn').value='';
+    }).catch(function(e){syncMsg(e&&e.message==='nf'?'コードが見つかりません。打ち間違いか、10分を過ぎて消えた可能性があります。コピー元でもう一度発行してください。':'読み込めませんでした('+(e&&e.message||'コードが違う可能性があります')+')。',1)})
+    .then(function(){btn.disabled=false});
   };
   var BM="javascript:(function(){var L=location,H=L.hostname,P=L.pathname,o=[],s={},T=document.title;function out(){document.title=T;var j=JSON.stringify(o);try{navigator.clipboard.writeText(j).then(function(){alert(o.length+'件の候補をコピーしました')},function(){prompt('コピーしてください',j)})}catch(e){prompt('コピーしてください',j)}}function add(t,a,u,au,im,x){t=(t||'').replace(/\\s+/g,' ').trim().replace(/\\s*\\((Japanese|English) Edition\\)$/,'');var k=a||u;if(!t||!k||s[k])return;s[k]=1;var r={title:t,asin:a||'',url:u||'',author:au||'',img:im||''};if(x){r.series=x.series;r.simg=x.simg}o.push(r)}function de(x){var e=document.createElement('textarea');e.innerHTML=x||'';return e.value}function au(x){if(Array.isArray(x))return x.map(function(y){return typeof y==='string'?y:(y&&(y.name||y.contributorName))||''}).filter(Boolean).join(', ');return typeof x==='string'?x:''}function im(x){if(typeof x==='string')return /^https:\\/\\//.test(x)?x:'';if(x&&typeof x==='object'){for(var k in x){var v=im(x[k]);if(v)return v}}return ''}function prog(){document.title='取得中 '+o.length+'件…'}function dom(){var m1=P.match(/\\/(?:dp|gp\\/product)\\/([A-Z0-9]{10})/);if(m1||/\\/ebook\\//.test(P)){var og=document.querySelector('meta[property=\"og:title\"]'),t=(og&&og.content)||document.title;t=t.replace(/^Amazon\\.co\\.jp\\s*[:：]\\s*/,'').replace(/\\s*eBook\\s*[:：].*$/,'').replace(/\\s*[|｜].*$/,'').replace(/\\s*[:：]\\s*Kindleストア.*$/,'');add(t,m1?m1[1]:'',m1?'':L.origin+P)}else{document.querySelectorAll('[id^=library-item-option-]').forEach(function(e){var a=e.id.slice(20);if(!/^[A-Z0-9]{10}$/.test(a))return;var t=document.getElementById('title-'+a),w=document.getElementById('author-'+a),c=document.getElementById('cover-'+a);add(t?t.textContent:'',a,'',w?w.textContent.trim():'',c&&/^https:/.test(c.src)?c.src:'')});document.querySelectorAll('[id^=content-title-]').forEach(function(e){var m=e.id.match(/content-title-([A-Z0-9]{10})/);if(m)add(e.textContent,m[1],'')});if(!o.length)document.querySelectorAll('a[href]').forEach(function(a){var t=a.textContent;if(!t.trim()){var i=a.querySelector('img[alt]');t=i?i.alt:''}var m=a.href.match(/(?:\\/dp\\/|asin=)([A-Z0-9]{10})/);add(t,m?m[1]:'',m?'':a.href)})}out();}function fail(){if(o.length){alert('途中で取得が止まりました。取得できた分だけコピーします。');out()}else{document.title=T;alert('一覧をまとめて取得できませんでした。表示中のページだけを読み取ります。');dom()}}function js(r){if(!r.ok)throw 0;return r.json()}var n=0,pg=1;if(/amazon\\./.test(H)&&P.indexOf('/hz/mycd/')===0&&window.csrfToken){var az=function(){prog();var q={contentType:'Ebook',contentCategoryReference:'booksPurchases',itemStatusList:['Active'],originTypes:['Purchase','Pottermore'],fetchCriteria:{sortOrder:'DESCENDING',sortIndex:'DATE',startIndex:n,batchSize:25},surfaceType:window.surfaceType||'Desktop'};fetch('/hz/mycd/digital-console/ajax',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({activity:'GetContentOwnershipData',activityInput:JSON.stringify(q),csrfToken:window.csrfToken,clientId:'MYCD_WebService'})}).then(js).then(function(d){var r=d&&d.GetContentOwnershipData,it=r&&r.items;if(!Array.isArray(it))throw 0;it.forEach(function(b){var u=b.productImage||'',p=u.lastIndexOf('.');add(de(b.title),b.asin,'',de(au(b.authors)),/^https:\\/\\//.test(u)&&p>0?u.slice(0,p)+'.SY400.'+u.slice(p+1):'')});n+=it.length;if(it.length&&n<(+r.numberOfItems||0))setTimeout(az,400);else out()})['catch'](fail);};az();}else if(/^read\\.amazon\\./.test(H)&&P.indexOf('/kindle-library')===0){var vt='',tk='';var kl=function(){prog();var q={query:'',libraryType:'BOOKS',sortType:'acquisition_desc',querySize:'50'};if(tk)q.paginationToken=tk;fetch('/kindle-library/search?'+new URLSearchParams(q),{credentials:'same-origin',headers:vt?{'validation-token':vt}:{}}).then(js).then(function(d){var it=d&&d.itemsList;if(!Array.isArray(it))throw 0;it.forEach(function(b){if(!b||b.resourceType==='EBOOK_SAMPLE'||/SAMPLE/i.test(b.originType||''))return;add(de(b.title),/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'','',de(au(b.authors)),im(b.productUrl))});tk=d.paginationToken?String(d.paginationToken):'';if(it.length&&tk&&pg++<100)setTimeout(kl,400);else out()})['catch'](fail);};fetch('/kindle-library',{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/id=[\"']validation-token[\"'][^>]*>([^<]*)</);try{vt=m?JSON.parse(m[1]).token||'':''}catch(e){}kl()},kl);}else if(H==='books.rakuten.co.jp'&&P.indexOf('/e-book/kobo/library')===0){var hv='';var kb=function(){prog();var h=hv?{rkhrv:hv}:{};fetch('/e-book/kobo/library/web-api?'+new URLSearchParams({kw:'',sort:'4',pn:String(pg),pc:'100',sync:'0',pv:'1',_:String(Date.now())}),{credentials:'include',headers:h}).then(js).then(function(d){var r=d&&d.result,it=r&&r.items;if(!r||r.resultStatus!=='00'||!Array.isArray(it))throw 0;it.forEach(function(b){var t=de(b.title),w=b.wrFlg==='1'&&/^[\\w-]+$/.test(b.productId||'')?'#ebs-read='+b.productId:'';add(t,'','https://books.rakuten.co.jp/e-book/kobo/library/?kw='+encodeURIComponent(t)+w,de(au(b.contributors)),im(b.imageUrl))});n+=it.length;if(it.length&&n<(+(r.meta&&r.meta.sumCount)||0)&&pg<50){pg++;setTimeout(kb,400)}else out()})['catch'](fail);};fetch('/e-book/kobo/library/',{credentials:'include'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/id=[\"']rkhrv[\"'][^>]*value=[\"']([^\"']+)/)||t.match(/value=[\"']([^\"']+)[\"'][^>]*id=[\"']rkhrv[\"']/);hv=m?m[1]:'';kb()},kb);}else if(/^book\\.dmm\\.(com|co\\.jp)$/.test(H)&&(P.indexOf('/shelf')===0||P.indexOf('/library')===0)){var ser=[];var big=function(iu){iu=iu||{};return im(iu.pl)||im(iu).replace(/(ps|pt)\\.(webp|jpg)/,'pl.$2')};var vl=function(i){if(i>=ser.length){out();return}var b=ser[i],st=de(b.title),sa=de(au(b.author)),si=big(b.image_urls),vs=[],vp=1;var one=function(){add(st,'',b.product_url||'',sa,si)};if(!b.has_volumes||!b.series_id){one();vl(i+1);return}var fin=function(){if(vs.length)vs.forEach(function(y){add(de(y.title),'','https://book.dmm.com/product/'+b.series_id+'/'+y.content_id+'/',sa,big(y.image_urls),{series:st,simg:si})});else one();prog();setTimeout(function(){vl(i+1)},300)};var vf=function(){fetch('/ajax/bff/contents_book/?'+new URLSearchParams({shop_name:'general',series_id:String(b.series_id),page:String(vp),per_page:'100',last_read_position:'0',order:'asc',purchase_status:'purchased',format_webp:'1'}),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(js).then(function(v){var x=v&&v.volume_books;if(!Array.isArray(x))throw 0;x.forEach(function(y){if(y&&y.content_id&&y.purchased)vs.push(y)});if(x.length&&vp*100<(+(v.pager&&v.pager.total_count)||0)&&vp<20){vp++;setTimeout(vf,300)}else fin()})['catch'](function(){vs=[];fin()})};vf();};var dm=function(){prog();fetch('/ajax/bff/library/?'+new URLSearchParams({shop_name:'general',page:String(pg),order:'added_desc',show_expired:'0',format_webp:'1'}),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(js).then(function(d){var it=d&&d.series_books;if(!Array.isArray(it))throw 0;ser=ser.concat(it);n+=it.length;if(it.length&&n<(+(d.pager&&d.pager.total_count)||0)&&pg<50){pg++;setTimeout(dm,400)}else vl(0)})['catch'](fail);};dm();}else dom();})();";
   $('#bm').value=BM;

@@ -109,6 +109,37 @@ Kindle・楽天Koboなど、複数のサービスで持っている電子書籍�
 - `kobo.js` は楽天Koboのマイライブラリで動く。アドレスに `#ebs-read=商品ID` があれば(またはログイン画面を通って戻ってきたときは、5分以内に覚えた本があれば)、ライブラリの「ブラウザで読む」と同じ `/e-book/kobo/library/web-api/webreaderAuthLink` に商品IDを送って使い捨ての読書画面URLを受け取り、そのまま開く。ログインが切れていたら楽天のログイン画面に移り、ログイン後にもう一度開く(1回まで)。ブラウザで読めない本などは、ライブラリの画面にお知らせを出して止まる。「ストアから本を読み込む」で開くページ(`#ebs-update`)では何もしない。
 - 各サービスが公開していない仕組みを使っているので、サービス側の変更で動かなくなる可能性がある。
 
+## スマホで使う(GitHub Pages)
+
+このフォルダは GitHub の `setukhk-design/ebook-shelf` に置いてあり、GitHub Pages で公開している。スマホでは次のアドレスで開く。
+
+`https://setukhk-design.github.io/ebook-shelf/ebook-shelf.html`
+
+- 公開されるのはプログラムだけ。本のデータは各端末のブラウザの中にあり、公開されない。
+- `電子書籍サイト一覧/`(アカウント情報が入っている)と `メモ` は `.gitignore` で公開しない。
+- HTML を直したら、コミットして `git push` すれば1〜2分で反映される。
+
+## 別の端末に本棚をコピー(コード)
+
+「＋ 追加・取り込み・バックアップ」→「バックアップ」の下にある。コピー元で「コードを発行」を押すと8文字のコード(例 `K7P4-QX2M`)が出るので、コピー先でそのコードを入力して「コードで読み込む」を押す。今ある本棚に、まだない本・フォルダが追加される(バックアップの読み込みと同じ)。
+
+- データは端末の中で圧縮・暗号化(AES-GCM。鍵はコードから PBKDF2 で作る)してから、Cloudflare Workers に10分だけ預ける。サーバーにはコードから作った番号(SHA-256)しか送らないので、サーバー側では中身を読めない。
+- コードは約1兆通り。10分たつと自動で消える。打ち間違い(小文字、ハイフンなし、O と 0、I・L と 1)は吸収する。
+- サーバーのアドレスは、本棚の `SYNC_URL` に書く。空のままだと「サーバーが設定されていません」と出る。
+
+### サーバー(Cloudflare Workers)の用意
+
+コードは `sync-worker/worker.js`。Cloudflare の無料プランで動く(1日に書き込み1,000回・読み込み10万回まで)。
+
+1. Cloudflare(`dash.cloudflare.com`)でアカウントを作る。
+2. 「Storage & databases」→「Workers KV」で、名前空間を作る(名前の例 `ebook-shelf`)。
+3. 「Workers & Pages」→「Create」→ Worker を作る(名前の例 `ebook-shelf-sync`)。いったん「Hello World」のまま Deploy する。
+4. 「Edit code」で中身を `sync-worker/worker.js` に置き換えて Deploy する。
+5. Worker の「Settings」→「Bindings」→「Add」→「KV namespace」で、変数名 `SHELF`、名前空間に 2 で作ったものを選んで保存する。
+6. Worker のアドレス(`https://ebook-shelf-sync.○○.workers.dev`)を、本棚の `SYNC_URL` に書く。
+
+画面の名前は Cloudflare の更新で変わることがある。
+
 ## 公開・インストール(PWA)
 
 `ebook-shelf.html` を `index.html` として、次のファイルといっしょに静的ホスティング(GitHub Pagesなど)に置くと、ホーム画面に追加して、アプリのように使えます。
