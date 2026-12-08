@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アプリ起動テスト(Android)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;line-height:1.6;color:#1d2b2e;background:#f4f6f6}
+h1{font-size:20px;margin:0 0 6px}
+h2{font-size:16px;margin:22px 0 8px}
+p{margin:0 0 10px;font-size:14px}
+a{display:block;margin:8px 0;padding:12px 14px;border-radius:10px;background:#fff;border:1px solid #cfd8d9;color:#1d2b2e;text-decoration:none;font-size:15px}
+a b{display:inline-block;min-width:2.4em}
+small{color:#6a7f83}
+</style>
+</head>
+<body>
+<!-- 電子本棚の「スマホでの開き方」で、楽天Kobo・DMMブックスのアプリを直接起動できるリンクを探すためのテストページ(Android の Chrome 用) -->
+<h1>アプリ起動テスト(Android)</h1>
+<p>上から1つずつ押して、<b>アプリが直接開いたもの</b>の番号を教えてください。<br>
+Google Play のページが開いたら、そのリンクでは起動できないということです(戻るボタンで戻ってください)。</p>
+
+<h2>楽天Kobo</h2>
+<a href="intent://books.rakuten.co.jp/e-book/kobo/library/#Intent;scheme=https;package=jp.co.rakuten.kobo;end"><b>K1</b>マイライブラリのアドレスで起動</a>
+<a href="intent://books.rakuten.co.jp/#Intent;scheme=https;package=jp.co.rakuten.kobo;end"><b>K2</b>楽天ブックスのアドレスで起動</a>
+<a href="intent://#Intent;scheme=kobo;package=jp.co.rakuten.kobo;end"><b>K3</b>kobo:// で起動</a>
+<a href="intent://#Intent;scheme=rakutenkobo;package=jp.co.rakuten.kobo;end"><b>K4</b>rakutenkobo:// で起動</a>
+<a href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=jp.co.rakuten.kobo;end"><b>K5</b>アプリのトップを直接起動</a>
+
+<h2>DMMブックス</h2>
+<a href="intent://book.dmm.com/library/#Intent;scheme=https;package=com.dmm.app.dmmbooks_google_play;end"><b>D1</b>本棚のアドレスで起動</a>
+<a href="intent://book.dmm.com/#Intent;scheme=https;package=com.dmm.app.dmmbooks_google_play;end"><b>D2</b>DMMブックスのアドレスで起動</a>
+<a href="intent://#Intent;scheme=dmmbooks;package=com.dmm.app.dmmbooks_google_play;end"><b>D3</b>dmmbooks:// で起動</a>
+<a href="intent://#Intent;scheme=dmm;package=com.dmm.app.dmmbooks_google_play;end"><b>D4</b>dmm:// で起動</a>
+<a href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.dmm.app.dmmbooks_google_play;end"><b>D5</b>アプリのトップを直接起動</a>
+
+<p style="margin-top:20px"><small>このページは確認用です。結果がわかったら消します。</small></p>
+</body>
+</html>

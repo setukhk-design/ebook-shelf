@@ -186,6 +186,9 @@ dialog input,dialog select{margin-bottom:10px}
   .mw{position:static}
   .menu,.menu.left,.menu.help{left:0;right:0;width:auto;min-width:0;max-height:70vh;overflow:auto}
   .menu button{white-space:normal}
+  /* フォルダを開いたときの「← 上へ」「フォルダを編集」「フォルダを解除」を小さく */
+  #crumb{gap:6px}
+  #crumb .btn{padding:4px 10px;font-size:12px;border-radius:6px}
 }
 </style>
 </head>
@@ -470,11 +473,12 @@ dialog input,dialog select{margin-bottom:10px}
   }
   // スマホ(iPhone・iPad・Android)かどうか
   var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ANDROID=/Android/i.test(navigator.userAgent);
-  // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類
+  // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類、
+  // web:Android で、ストアのページのアドレスをアプリに直接渡して起動を試す(アプリが受け取らなければ Google Play へ)
   var APPS={
     kindle:{name:'Kindle',ios:'https://apps.apple.com/jp/app/id302584613',iosUrl:'kindle://',pkg:'com.amazon.kindle',scheme:'kindle'},
-    kobo:{name:'楽天Kobo',ios:'https://apps.apple.com/jp/app/id627457804',pkg:'com.kobobooks.android'},
-    dmm:{name:'DMMブックス',ios:'https://apps.apple.com/jp/app/id481155379',pkg:'com.dmm.app.dmmbooks_google_play'}
+    kobo:{name:'楽天Kobo',ios:'https://apps.apple.com/jp/app/id627457804',pkg:'jp.co.rakuten.kobo',web:'books.rakuten.co.jp/e-book/kobo/library/'},
+    dmm:{name:'DMMブックス',ios:'https://apps.apple.com/jp/app/id481155379',pkg:'com.dmm.app.dmmbooks_google_play',web:'book.dmm.com/library/'}
   };
   // スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければアプリを起動
   var MKEY='ebookshelf:mopen';
@@ -486,6 +490,7 @@ dialog input,dialog select{margin-bottom:10px}
     if(ANDROID){
       var gp=a.pkg?'https://play.google.com/store/apps/details?id='+a.pkg:a.play;
       if(a.pkg&&a.scheme)return {href:'intent://home#Intent;scheme='+a.scheme+';package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(gp)+';end',direct:1};
+      if(a.pkg&&a.web)return {href:'intent://'+a.web+'#Intent;scheme=https;package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(gp)+';end',maybe:1};
       return {href:gp};
     }
     return a.iosUrl?{href:a.ios,tryUrl:a.iosUrl,direct:1}:{href:a.ios};
@@ -616,7 +621,7 @@ dialog input,dialog select{margin-bottom:10px}
         try{navigator.clipboard.writeText(b.title)}catch(er){}
         if(!al){toast('Kindleアプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。');return}
         var an=APPS[b.store].name;
-        toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
+        toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':al.maybe?an+'アプリを起動します。起動しないときは Google Play のページが開くので、「開く」を押してください(タイトルはコピー済みです)。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
         // iPhone:起動用リンクを試し、1.5秒たってもページが見えたまま(アプリが起動しなかった)なら App Store を開く
         if(al.tryUrl){e.preventDefault();location.href=al.tryUrl;setTimeout(function(){if(!document.hidden)location.href=al.href},1500)}
       });
