@@ -1019,7 +1019,9 @@ dialog input,dialog select{margin-bottom:10px}
     $('#grid').addEventListener('touchstart',function(e){
       if(e.touches.length!==1||selMode){cancel();return}
       var c=e.target.closest('.book');
-      if(!c||!c._item||e.target.closest('button,input,select,textarea,label'))return;
+      // 表紙の上の ☆・隠す・✎ などのボタンでは動かさない(フォルダの表紙は button なので、表紙そのものは除く)
+      var ctl=e.target.closest('button,input,select,textarea,label');
+      if(!c||!c._item||(ctl&&!ctl.classList.contains('cover')))return;
       var t=e.touches[0];sx=t.clientX;sy=t.clientY;moved=false;cancel();
       timer=setTimeout(function(){timer=0;card=c;startDrag(c,c._item);makeGhost(c);if(navigator.vibrate)try{navigator.vibrate(15)}catch(x){}},400);
     },{passive:true});
