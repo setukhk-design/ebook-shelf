@@ -93,8 +93,11 @@ a.cover{text-decoration:none}
 .cover.folder::before{content:"";position:absolute;top:0;left:0;width:45%;height:10px;background:rgba(255,255,255,.22);border-radius:0 0 6px 0}
 .cover.sel{outline:3px solid var(--k);outline-offset:2px}
 .cover.sel::after{content:"✓";position:absolute;left:8px;bottom:6px;background:var(--k);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;line-height:24px;font-weight:700}
-/* 表紙の画像は切らずに全体を入れる(縦横の比が違うときは上下か左右に余白が出る) */
+/* 表紙の画像は切らずに全体を入れる。本棚(グリッド)では表紙の形を画像の縦横の比に合わせて余白を出さない(極端に細長い・横長の画像だけ少し切る) */
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.grid{align-items:end}
+.grid .cover.img{aspect-ratio:var(--ar,2/3)}
+.grid .cover.img img{object-fit:cover}
 .cover span{font:800 15px/1.4 "Shippori Mincho",serif;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
 .book{position:relative}
 /* お気に入りの星:表紙の左上にいつも出す(スマホでも押せるように) */
@@ -528,6 +531,11 @@ dialog input,dialog select{margin-bottom:10px}
     return a.iosUrl?{href:a.ios,tryUrl:a.iosUrl,direct:1}:{href:a.ios};
   }
   // アプリで開く本か(表紙の右上などに「・アプリ」と出す)
+  // 表紙の形を画像の縦横の比に合わせる(横÷縦を 0.5〜1 の間にする。それより細長い・横長の画像は、はみ出た分だけ切る)
+  function fitCover(cv,im){
+    cv.classList.add('img');
+    im.addEventListener('load',function(){var r=im.naturalWidth/im.naturalHeight;if(r>0)cv.style.setProperty('--ar',String(Math.min(1,Math.max(.5,r))))});
+  }
   function isApp(b){return MOBILE?mApp(b):!!(b.asin&&b.app)}
   function links(b){
     // ブラウザ版で読めない本は、Kindleアプリを起動する(本を直接開くリンクは今のKindle for PCでは効かないため)
@@ -659,7 +667,7 @@ dialog input,dialog select{margin-bottom:10px}
       });
     }
     cv.style.background='hsl('+hue(b.title)+',35%,36%)';
-    if(b.img){cv.style.background='var(--line)';var im=document.createElement('img');im.src=b.img;im.alt='';im.draggable=false;cv.appendChild(im)}else cv.appendChild(el('span','',b.title));
+    if(b.img){cv.style.background='var(--line)';var im=document.createElement('img');im.alt='';im.draggable=false;fitCover(cv,im);im.src=b.img;cv.appendChild(im)}else cv.appendChild(el('span','',b.title));
     cv.appendChild(el('div','tag',(NAMES[b.store]||'')+(isApp(b)?'・アプリ':'')));
     var fl=(b.fids.length&&view==='books')?'フォルダ: '+b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).filter(Boolean).join('、'):'';
     // タイトル・著者は、マウスを表紙に乗せたときだけ表紙の下側に重ねて出す(マウスのない端末では表紙の下に出す)
@@ -823,7 +831,7 @@ dialog input,dialog select{margin-bottom:10px}
     function folderCard(id){
       var d=fdata[id],t=el('div','book'),bt=el('button','cover folder'+(selMode&&selF[id]?' sel':''));bt.type='button';
       bt.style.background='hsl('+hue(d.name)+',30%,30%)';
-      if(d.img){bt.style.background='var(--line)';var fi=document.createElement('img');fi.src=d.img;fi.alt='';fi.draggable=false;bt.appendChild(fi)}else bt.appendChild(el('span','',d.name));
+      if(d.img){bt.style.background='var(--line)';var fi=document.createElement('img');fi.alt='';fi.draggable=false;fitCover(bt,fi);fi.src=d.img;bt.appendChild(fi)}else bt.appendChild(el('span','',d.name));
       var sub=fkids(id).length;
       bt.appendChild(el('div','tag',bcount(id)+'冊'+(sub?'・'+sub+'フォルダ':'')));
       bt.onclick=function(){if(selMode){if(selF[id])delete selF[id];else selF[id]=1;render()}else{if(view==='fav'||view==='hidden')view='all';folder=id;render()}};
