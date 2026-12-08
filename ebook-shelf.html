@@ -164,9 +164,9 @@ dialog input,dialog select{margin-bottom:10px}
 /* 長押しで「画像を保存」「リンクをコピー」などが出ないようにする(並べ替えのドラッグを使えるように) */
 .cover,.cover img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .cover img{pointer-events:none}
-/* スマホ(幅600px以下):横に5冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
+/* スマホ(幅600px以下):横に4冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
 @media(max-width:600px){
-  .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 6px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
   .grid .book{gap:2px}
   .grid .book .info{display:none}
   .grid .cover{padding:6px 4px 6px 7px;border-radius:2px 5px 5px 2px;box-shadow:inset 4px 0 4px -3px rgba(0,0,0,.28),0 3px 0 -1px var(--line)}
