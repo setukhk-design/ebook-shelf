@@ -102,7 +102,9 @@ a.cover{text-decoration:none}
 /* 右上の「隠す」 */
 #toast .undo{margin-left:12px;border:0;background:none;color:#8fd3ff;font:inherit;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px}
 #toast .undo:hover{text-decoration:underline}
-.sync{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.bk{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.bk summary{font-weight:700;font-size:14px;color:var(--mute)}
+.bk[open] summary{margin-bottom:8px}
 .sync .code{font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ink);user-select:all}
 .hidx{position:absolute;top:6px;right:6px;z-index:2;height:24px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0 9px;cursor:pointer;opacity:0;transition:opacity .15s}
 .hidx:hover{background:rgba(0,0,0,.8)}
@@ -210,7 +212,7 @@ dialog input,dialog select{margin-bottom:10px}
     <div class="seg" role="tablist" aria-label="切り替え">
       <button type="button" role="tab" data-p="add" aria-selected="true">本を追加</button>
       <button type="button" role="tab" data-p="imp" aria-selected="false">購入済み一覧から取り込む</button>
-      <button type="button" role="tab" data-p="bak" aria-selected="false">バックアップ</button>
+      <button type="button" role="tab" data-p="bak" aria-selected="false">本棚のコピー</button>
       <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden>スマホでの開き方</button>
     </div>
     <section class="mp" data-p="add">
@@ -239,16 +241,8 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
 
     <section class="mp" data-p="bak" hidden>
-    <p class="a">本棚のデータ(フォルダや画像も含む)を下の欄に書き出します。コピーして保存でき、貼り付けて復元もできます。</p>
-    <textarea id="io" aria-label="本棚のデータ"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-      <button class="btn ghost" id="exp" type="button">書き出す</button>
-      <button class="btn ghost" id="imp" type="button">読み込む</button>
-    </div>
-    <p class="err" id="ioMsg" role="status"></p>
     <div class="sync">
-      <p class="t" style="margin:0 0 4px">別の端末に本棚をコピー</p>
-      <p class="a">コピー元で「コードを発行」を押すと、10分間使えるコードが出ます。コピー先の端末でこのページを開き、ここにコードを入力して「コードで読み込む」を押してください(今ある本棚に、まだない本が追加されます)。</p>
+      <p class="a">ほかの端末(スマホなど)に本棚をコピーできます。コピー元で「コードを発行」を押すと、10分間使える10桁のコードが出ます。コピー先の端末でこのページを開き、ここにコードを入力して「コードで読み込む」を押してください(今ある本棚に、まだない本が追加されます)。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
         <b id="syncCode" class="code" hidden></b>
@@ -259,6 +253,18 @@ dialog input,dialog select{margin-bottom:10px}
       </div>
       <p class="err" id="syncMsg" role="status"></p>
     </div>
+    <!-- バックアップ:ブラウザのデータが消えたときの備え。ファイルに保存して、あとから読み込める -->
+    <details class="bk">
+      <summary>ファイルに保存(バックアップ)</summary>
+      <p class="a">ブラウザのデータを消すと、本棚も消えてしまいます。ときどきファイルに保存しておくと、あとから戻せます(今ある本棚に、まだない本が追加されます)。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="expF" type="button">ファイルに保存</button>
+        <label class="btn ghost" style="margin:0;font-size:inherit;color:var(--ink)">ファイルから読み込む<input type="file" id="impF" accept=".json,application/json,text/plain" hidden></label>
+      </div>
+      <p class="err" id="ioMsg" role="status"></p>
+      <textarea id="io" aria-label="本棚のデータ" hidden></textarea>
+      <button id="imp" type="button" hidden></button>
+    </details>
     </section>
 
     <section class="mp" data-p="mob" hidden>
@@ -1324,10 +1330,17 @@ dialog input,dialog select{margin-bottom:10px}
   });
   $('#pz').addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey)&&e.key.length===1)e.preventDefault()});
 
-  $('#exp').onclick=function(){
-    var t=$('#io');t.value=JSON.stringify({version:2,books:books,folders:fdata});t.select();
-    var m=$('#ioMsg');m.style.color='var(--mute)';m.textContent='書き出しました。コピーして保存してください。';
-    try{if(navigator.clipboard)navigator.clipboard.writeText(t.value)}catch(e){}
+  // バックアップ:本棚をファイル(JSON)に保存する
+  $('#expF').onclick=function(){
+    var d=new Date(),ymd=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata})],{type:'application/json'}));
+    a.download='電子本棚-バックアップ-'+ymd+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
+    var m=$('#ioMsg');m.style.color='var(--mute)';m.textContent='ファイルに保存しました('+books.length+'冊)。';
+  };
+  // バックアップのファイルを読み込む(中身は下の読み込みと同じ処理)
+  $('#impF').onchange=function(){
+    var f=this.files[0];if(!f)return;var inp=this;
+    f.text().then(function(t){$('#io').value=t;$('#imp').click();$('#io').value='';inp.value=''});
   };
   $('#imp').onclick=function(){
     var m=$('#ioMsg');
@@ -1360,7 +1373,7 @@ dialog input,dialog select{margin-bottom:10px}
       // 読み込んだ本も、巻数の付いたシリーズはフォルダにまとめる
       var gr=groupSeries({});
       save();render();m.style.color='var(--mute)';m.textContent=n+'冊を追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
-    }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。書き出したデータをそのまま貼り付けてください。'}
+    }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。この本棚で保存したファイルか確かめてください。'}
   };
   // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
   // コードは数字10桁(100億通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
