@@ -171,7 +171,7 @@ dialog input,dialog select{margin-bottom:10px}
 .cover,.cover img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .cover img{pointer-events:none}
 /* スマホ・iPad(マウスのない端末):本の下のタイトル・著者は出さない */
-@media(hover:none){.grid .book .info{display:none}}
+@media(hover:none){.grid .book .info{display:none}.book{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .cover,.cover img,.cover a{-webkit-user-drag:none}
 /* スマホ(幅600px以下):横に4冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
 @media(max-width:600px){
@@ -992,14 +992,18 @@ dialog input,dialog select{margin-bottom:10px}
   // (iPad の Safari などはブラウザのドラッグがうまく動かないので、指の動きを自分で追う)
   (function touchDnd(){
     if(!MOBILE)return;
-    var timer=0,card=null,sx=0,sy=0,cur=null,moved=false,justDragged=0,ghost=null,gx=0,gy=0;
+    var timer=0,card=null,sx=0,sy=0,lx=0,ly=0,cur=null,moved=false,justDragged=0,ghost=null,gx=0,gy=0;
     // 指に付いて動く表紙のコピー(パソコンのドラッグで表紙がカーソルに付いてくるのと同じ見え方にする)
     function makeGhost(c){
       var cv=c.querySelector('.cover');if(!cv)return;var r=cv.getBoundingClientRect();
-      // 本棚の中の見た目のまま動かすため、.book で包んで本棚(#grid)の中に置く
-      ghost=document.createElement('div');ghost.className='book';ghost.appendChild(cv.cloneNode(true));gx=sx-r.left;gy=sy-r.top;
-      ghost.style.cssText='position:fixed;margin:0;left:0;top:0;width:'+r.width+'px;z-index:1000;pointer-events:none;opacity:.9;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));transition:none';
-      c.parentNode.appendChild(ghost);moveGhost(sx,sy);
+      // 本棚と同じ見た目にするため、本棚と同じクラスの枠 > .book で包む。
+      // iPad の Safari が触っている本棚の中身の変化やリンクに反応しないよう、本棚の外(body)に置き、表紙はリンクではない div で作る
+      var g=document.createElement('div');g.className=cv.className;g.setAttribute('style',cv.getAttribute('style')||'');g.innerHTML=cv.innerHTML;
+      [].forEach.call(g.querySelectorAll('a,button'),function(x){x.removeAttribute('href');x.tabIndex=-1});
+      var bk=document.createElement('div');bk.className='book';bk.appendChild(g);
+      ghost=document.createElement('div');ghost.className=c.parentNode.className;ghost.setAttribute('aria-hidden','true');ghost.appendChild(bk);gx=sx-r.left;gy=sy-r.top;
+      ghost.style.cssText='display:block;position:fixed;margin:0;padding:0;left:0;top:0;width:'+r.width+'px;z-index:1000;pointer-events:none;opacity:.9;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));transition:none';
+      document.body.appendChild(ghost);moveGhost(sx,sy);
     }
     function moveGhost(x,y){if(ghost)ghost.style.transform='translate('+(x-gx)+'px,'+(y-gy)+'px) scale(1.05)'}
     function fake(t){return {clientX:t.clientX,clientY:t.clientY,preventDefault:function(){}}}
@@ -1021,7 +1025,7 @@ dialog input,dialog select{margin-bottom:10px}
       var t=e.touches[0];if(!t)return;
       if(timer){if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)cancel();return}
       if(!drag||!card)return;
-      e.preventDefault();moved=true;moveGhost(t.clientX,t.clientY);
+      e.preventDefault();moved=true;lx=t.clientX;ly=t.clientY;moveGhost(lx,ly);
       var tg=targetAt(t.clientX,t.clientY);
       if(cur&&cur!==tg)cur._dnd.leave();
       cur=tg;if(tg)tg._dnd.over(fake(t));
@@ -1038,7 +1042,13 @@ dialog input,dialog select{margin-bottom:10px}
       if(drag)endDrag();
     }
     document.addEventListener('touchend',up,{passive:false});
-    document.addEventListener('touchcancel',function(){cancel();if(drag){finish();endDrag()}});
+    // ブラウザが途中で指の動きの追跡をやめたとき(iPad の Safari で起きることがある)は、最後に指があった場所に置く
+    document.addEventListener('touchcancel',function(){
+      cancel();if(!drag||!card)return;
+      var tg=moved?targetAt(lx,ly):null;justDragged=Date.now();finish();
+      if(tg)tg._dnd.drop({clientX:lx,clientY:ly,preventDefault:function(){}});
+      if(drag)endDrag();
+    });
     // 長押しで動かしたあとに、表紙のリンクなどが開かないようにする
     document.addEventListener('click',function(e){if(Date.now()-justDragged<600){e.preventDefault();e.stopPropagation()}},true);
   })();
