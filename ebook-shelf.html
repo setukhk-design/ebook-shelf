@@ -95,7 +95,9 @@ a.cover{text-decoration:none}
 .cover.sel::after{content:"✓";position:absolute;left:8px;bottom:6px;background:var(--k);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;line-height:24px;font-weight:700}
 /* 表紙の画像は切らずに全体を入れる。本棚(グリッド)では表紙の形を画像の縦横の比に合わせて余白を出さない(極端に細長い・横長の画像だけ少し切る) */
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.grid{align-items:center}
+.cw{position:relative}
+.grid .cw{margin:auto 0}
+.list .cw{display:contents}
 .grid .cover.img{aspect-ratio:var(--ar,2/3)}
 .grid .cover.img img{object-fit:cover}
 .cover span{font:800 15px/1.4 "Shippori Mincho",serif;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
@@ -536,6 +538,13 @@ dialog input,dialog select{margin-bottom:10px}
     cv.classList.add('img');
     im.addEventListener('load',function(){var r=im.naturalWidth/im.naturalHeight;if(r>0)cv.style.setProperty('--ar',String(Math.min(1,Math.max(.5,r))))});
   }
+  // 表紙と、その上に重ねる ☆・隠す を1つの枠(.cw)にまとめる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
+  function wrapCv(card){
+    var cv=card.querySelector(':scope>.cover');if(!cv)return card;
+    var w=el('div','cw');card.insertBefore(w,cv);w.appendChild(cv);
+    [].forEach.call(card.querySelectorAll(':scope>.fav,:scope>.hidx'),function(x){w.appendChild(x)});
+    return card;
+  }
   function isApp(b){return MOBILE?mApp(b):!!(b.asin&&b.app)}
   function links(b){
     // ブラウザ版で読めない本は、Kindleアプリを起動する(本を直接開くリンクは今のKindle for PCでは効かないため)
@@ -686,14 +695,14 @@ dialog input,dialog select{margin-bottom:10px}
       cv.tabIndex=0;cv.setAttribute('role','checkbox');cv.setAttribute('aria-checked',String(!!sel[b.id]));cv.style.cursor='pointer';
       var tg=function(){if(sel[b.id])delete sel[b.id];else sel[b.id]=1;render()};
       cv.onclick=tg;cv.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}};
-      return card;
+      return wrapCv(card);
     }
     card.appendChild(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}));
     if(view!=='hidden')card.appendChild(hideBtn(b.title,function(){b.hid=true}));
     if(view==='hidden')meta.appendChild(unhideBtn(b.title,function(){delete b.hid}));
     // 編集ボタンは表紙の右下
     var e=el('button','ed','✎');e.type='button';e.title='編集';e.setAttribute('aria-label',b.title+' を編集');e.onclick=function(){openEd(b)};
-    meta.appendChild(e);mkDnd(card,{t:'b',id:b.id});return card;
+    meta.appendChild(e);mkDnd(card,{t:'b',id:b.id});return wrapCv(card);
   }
 
   // 二重購入チェック:タイトルを比べやすい形にする。空白・全角半角・大文字小文字の違いと、
@@ -849,7 +858,7 @@ dialog input,dialog select{margin-bottom:10px}
       if(!selMode&&view!=='hidden')t.appendChild(hideBtn('フォルダ「'+d.name+'」',function(){d.hid=true}));
       if(!selMode&&view==='hidden')meta.appendChild(unhideBtn('フォルダ「'+d.name+'」',function(){delete d.hid}));
       if(!selMode){var fe=el('button','ed','✎');fe.type='button';fe.title='編集';fe.setAttribute('aria-label','フォルダ「'+d.name+'」を編集');fe.onclick=function(){openFd(id)};meta.appendChild(fe)}
-      mkDnd(t,{t:'f',id:id});return t;
+      mkDnd(t,{t:'f',id:id});return wrapCv(t);
     }
     // 表示する順番。ふだんはフォルダが先、自由な並びでは本とフォルダを ord の順に混ぜる
     var seq=tiles.map(function(id){return {t:'f',id:id}}).concat(items.map(function(b){return {t:'b',id:b.id,b:b}}));
