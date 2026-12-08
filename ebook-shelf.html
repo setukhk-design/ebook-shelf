@@ -235,7 +235,7 @@ dialog input,dialog select{margin-bottom:10px}
 
   <div class="bar" id="updbar" hidden>
     <button class="btn" id="upd" type="button">↻ ストアから本を読み込む</button>
-    <button class="btn ghost" id="updSet" type="button" title="読み込むサービスを選ぶ">⚙ 読み込むサービス</button>
+    <button class="btn ghost" id="updSet" type="button" title="読み込むサービスを選ぶ">⚙ 読み込むサービス選択</button>
     <span class="a" id="updmsg" role="status"></span>
     <div id="updres" style="flex-basis:100%;display:flex;flex-direction:column;gap:6px" hidden></div>
   </div>
@@ -418,8 +418,8 @@ dialog input,dialog select{margin-bottom:10px}
   </div>
 </dialog>
 
-<dialog id="us" aria-label="読み込むサービス">
-  <p class="t" style="margin:0 0 6px">読み込むサービス</p>
+<dialog id="us" aria-label="読み込むサービス選択">
+  <p class="t" style="margin:0 0 6px">読み込むサービス選択</p>
   <p class="a" style="margin:0 0 10px">「ストアから本を読み込む」で購入済みの本を取り込むサービスを選んでください。そのサービスに Chrome でログインしている必要があります。</p>
   <div id="us_l" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
   <p class="err" id="us_err" role="alert"></p>
@@ -725,7 +725,7 @@ dialog input,dialog select{margin-bottom:10px}
     kobo:[['マイライブラリ','https://books.rakuten.co.jp/e-book/kobo/library/']],
     dmm:[['本棚','https://book.dmm.com/shelf/']]
   };
-  // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
+  // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
   function renderLists(g,ls){
     g.className='';
     $('#crumb').hidden=true;$('#selBtn').hidden=true;
@@ -1572,14 +1572,14 @@ dialog input,dialog select{margin-bottom:10px}
   // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
   // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
   var UPD=['kindle','kobo','dmm'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
-  // 自分で選んだ「読み込むサービス」。まだ選んでいなければ null
+  // 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
   function updSel(){try{var a=JSON.parse(localStorage.getItem(UKEY));return Array.isArray(a)?a.filter(function(k){return UPD.indexOf(k)>-1}):null}catch(e){return null}}
   window.addEventListener('message',function(e){
     if(e.source!==window||!e.data||e.data.src!=='ebs-ext')return;
     if(e.data.type==='ready'){var was=$('#updbar').hidden;$('#updbar').hidden=false;if(was&&!books.length)render()}
     if(e.data.type==='result')updDone(e.data.results||{},e.data.error||'');
   });
-  // 「読み込むサービス」の選択画面。then が true なら、保存したらそのまま更新する
+  // 「読み込むサービス選択」の画面。then が true なら、保存したらそのまま更新する
   function openUs(then){
     usThen=!!then;
     var cur=updSel(),def=cur||usedStores().filter(function(k){return UPD.indexOf(k)>-1}),box=$('#us_l');box.replaceChildren();
