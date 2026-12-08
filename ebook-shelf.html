@@ -170,6 +170,9 @@ dialog input,dialog select{margin-bottom:10px}
 /* 長押しで「画像を保存」「リンクをコピー」などが出ないようにする(並べ替えのドラッグを使えるように) */
 .cover,.cover img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .cover img{pointer-events:none}
+/* スマホ・iPad(マウスのない端末):本の下のタイトル・著者は出さない */
+@media(hover:none){.grid .book .info{display:none}}
+.cover,.cover img,.cover a{-webkit-user-drag:none}
 /* スマホ(幅600px以下):横に4冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
 @media(max-width:600px){
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
@@ -930,37 +933,95 @@ dialog input,dialog select{margin-bottom:10px}
   }
   // 要素を「外に出す」ドロップ先にする。getFid は出し先のフォルダID('' なら一番上)を返す
   function outTarget(elm,getFid){
-    elm.addEventListener('dragover',function(e){if(drag&&curParent()){e.preventDefault();elm.classList.add('dropt')}});
-    elm.addEventListener('dragleave',function(){elm.classList.remove('dropt')});
-    elm.addEventListener('drop',function(e){
-      if(!drag||!curParent())return;e.preventDefault();
-      var it=drag,fid=getFid(),nm=nameOf(it),u=snap();endDrag();outTo(it,fid);save();render();
-      toast('「'+nm+'」を'+(fid&&fdata[fid]?'「'+fdata[fid].name+'」に':'フォルダの外に')+'出しました。',u);
-    });
+    var h={
+      over:function(e){if(drag&&curParent()){e.preventDefault();elm.classList.add('dropt')}},
+      leave:function(){elm.classList.remove('dropt')},
+      drop:function(e){
+        if(!drag||!curParent())return;e.preventDefault();
+        var it=drag,fid=getFid(),nm=nameOf(it),u=snap();endDrag();outTo(it,fid);save();render();
+        toast('「'+nm+'」を'+(fid&&fdata[fid]?'「'+fdata[fid].name+'」に':'フォルダの外に')+'出しました。',u);
+      }
+    };
+    elm._dnd=h;
+    elm.addEventListener('dragover',h.over);elm.addEventListener('dragleave',h.leave);elm.addEventListener('drop',h.drop);
   }
   function upFid(){return fdata[folder]?(fdata[folder].parent||''):''}
   outTarget($('#outzone'),upFid);
   outTarget($('#back'),upFid);
+  function startDrag(card,item){
+    drag=item;card.classList.add('dragging');
+    // フォルダの中にいるときは「外に出す」枠を出す(ドラッグ開始と同時に画面を変えると止まることがあるので少し遅らせる)
+    if(curParent())setTimeout(function(){if(drag)$('#outzone').hidden=false},0);
+  }
   function mkDnd(card,item){
     if(!dndOk())return;
+    var h={
+      over:function(e){
+        if(!drag||(drag.t===item.t&&drag.id===item.id))return;e.preventDefault();
+        var z=dropZone(e,card);card.classList.toggle('dropt',z==='c');card.classList.toggle('ins-b',z==='b');card.classList.toggle('ins-a',z==='a');
+      },
+      leave:function(){card.classList.remove('dropt','ins-a','ins-b')},
+      drop:function(e){
+        e.preventDefault();card.classList.remove('dropt','ins-a','ins-b');
+        if(!drag||(drag.t===item.t&&drag.id===item.id))return;
+        var z=dropZone(e,card);
+        // 端なら並び替え、真ん中ならフォルダに入れる/まとめる
+        if(z!=='c'){var it=drag;endDrag();reorder(it,item,z==='a')}else dropOn(item);
+      }
+    };
+    card._dnd=h;
+    // スマホ・iPad は長押しで動かす(下の touchDnd)。ブラウザのドラッグは使わない
+    if(MOBILE){card._item=item;return}
     card.draggable=true;
-    card.addEventListener('dragstart',function(e){drag=item;card.classList.add('dragging');try{e.dataTransfer.setData('text/plain',item.t+':'+item.id);e.dataTransfer.effectAllowed='move'}catch(x){}
-      // フォルダの中にいるときは「外に出す」枠を出す(ドラッグ開始と同時に画面を変えると止まることがあるので少し遅らせる)
-      if(curParent())setTimeout(function(){if(drag)$('#outzone').hidden=false},0)});
+    card.addEventListener('dragstart',function(e){startDrag(card,item);try{e.dataTransfer.setData('text/plain',item.t+':'+item.id);e.dataTransfer.effectAllowed='move'}catch(x){}});
     card.addEventListener('dragend',function(){endDrag();card.classList.remove('dragging')});
-    card.addEventListener('dragover',function(e){
-      if(!drag||(drag.t===item.t&&drag.id===item.id))return;e.preventDefault();
-      var z=dropZone(e,card);card.classList.toggle('dropt',z==='c');card.classList.toggle('ins-b',z==='b');card.classList.toggle('ins-a',z==='a');
-    });
-    card.addEventListener('dragleave',function(){card.classList.remove('dropt','ins-a','ins-b')});
-    card.addEventListener('drop',function(e){
-      e.preventDefault();card.classList.remove('dropt','ins-a','ins-b');
-      if(!drag||(drag.t===item.t&&drag.id===item.id))return;
-      var z=dropZone(e,card);
-      // 端なら並び替え、真ん中ならフォルダに入れる/まとめる
-      if(z!=='c'){var it=drag;endDrag();reorder(it,item,z==='a')}else dropOn(item);
-    });
+    card.addEventListener('dragover',h.over);card.addEventListener('dragleave',h.leave);card.addEventListener('drop',h.drop);
   }
+  // スマホ・iPad:本やフォルダを長押し(0.4秒)すると持ち上がり、指を動かして離したところに移す。
+  // (iPad の Safari などはブラウザのドラッグがうまく動かないので、指の動きを自分で追う)
+  (function touchDnd(){
+    if(!MOBILE)return;
+    var timer=0,card=null,sx=0,sy=0,cur=null,moved=false,justDragged=0;
+    function fake(t){return {clientX:t.clientX,clientY:t.clientY,preventDefault:function(){}}}
+    function targetAt(x,y){
+      var e=document.elementFromPoint(x,y);
+      while(e&&!e._dnd)e=e.parentElement;
+      return e;
+    }
+    function cancel(){clearTimeout(timer);timer=0}
+    function finish(){if(card)card.classList.remove('dragging');card=null;cur=null}
+    $('#grid').addEventListener('touchstart',function(e){
+      if(e.touches.length!==1||selMode){cancel();return}
+      var c=e.target.closest('.book');
+      if(!c||!c._item||e.target.closest('button,input,select,textarea,label'))return;
+      var t=e.touches[0];sx=t.clientX;sy=t.clientY;moved=false;cancel();
+      timer=setTimeout(function(){timer=0;card=c;startDrag(c,c._item);if(navigator.vibrate)try{navigator.vibrate(15)}catch(x){}},400);
+    },{passive:true});
+    document.addEventListener('touchmove',function(e){
+      var t=e.touches[0];if(!t)return;
+      if(timer){if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)cancel();return}
+      if(!drag||!card)return;
+      e.preventDefault();moved=true;
+      var tg=targetAt(t.clientX,t.clientY);
+      if(cur&&cur!==tg)cur._dnd.leave();
+      cur=tg;if(tg)tg._dnd.over(fake(t));
+      // 画面の上下の端では少しずつスクロールする
+      if(t.clientY<60)window.scrollBy(0,-12);else if(t.clientY>innerHeight-60)window.scrollBy(0,12);
+    },{passive:false});
+    function up(e){
+      if(timer){cancel();return}
+      if(!drag||!card)return;
+      e.preventDefault();justDragged=Date.now();
+      var t=e.changedTouches[0],tg=t?targetAt(t.clientX,t.clientY):null;
+      finish();
+      if(tg&&moved)tg._dnd.drop(fake(t));
+      if(drag)endDrag();
+    }
+    document.addEventListener('touchend',up,{passive:false});
+    document.addEventListener('touchcancel',function(){cancel();if(drag){finish();endDrag()}});
+    // 長押しで動かしたあとに、表紙のリンクなどが開かないようにする
+    document.addEventListener('click',function(e){if(Date.now()-justDragged<600){e.preventDefault();e.stopPropagation()}},true);
+  })();
   // 自由な並び替え
   var curSeq=[];
   function itemObj(x){return x.t==='b'?(x.b||books.filter(function(b){return b.id===x.id})[0]):fdata[x.id]}
