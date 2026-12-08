@@ -1332,7 +1332,7 @@ dialog input,dialog select{margin-bottom:10px}
   };
   // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
   // コードは8文字(約1兆通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
-  var SYNC_URL='';// Cloudflare Workers のアドレス(例: https://ebook-shelf-sync.xxxx.workers.dev)
+  var SYNC_URL='https://square-voice-f9f1.setukhk.workers.dev';// Cloudflare Workers のアドレス(例: https://ebook-shelf-sync.xxxx.workers.dev)
   var CODE_CH='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   function syncMsg(t,bad){var m=$('#syncMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
   function newCode(){var r=new Uint8Array(8),c='';crypto.getRandomValues(r);for(var i=0;i<8;i++)c+=CODE_CH[r[i]&31];return c}
