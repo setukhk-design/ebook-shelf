@@ -192,6 +192,22 @@ dialog input,dialog select{margin-bottom:10px}
   .mw{position:static}
   .menu,.menu.left,.menu.help{left:0;right:0;width:auto;min-width:0;max-height:70vh;overflow:auto}
   .menu button{white-space:normal}
+  /* ① サービスの選択は1行目、検索〜? は2行目に1列で並べる */
+  #tools{gap:6px}
+  #tools>.mw:first-child{flex:1 0 100%}
+  #tools #q{flex:1 1 0;min-width:0;max-width:none}
+  #tools>.btn,#tools>.mw:not(:first-child){flex:none}
+  #tools .btn{padding:7px 10px}
+  /* ② 編集画面の下のボタンを1行に */
+  dialog .row{flex-wrap:nowrap;align-items:center;gap:6px}
+  dialog .row .btn{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none}
+  dialog .row .del{font-size:12px;white-space:nowrap}
+  dialog .row #f_del{white-space:normal;min-width:0;flex:1;text-align:left}
+  dialog .row #e_rf{border:0;background:none;padding:2px 0;font-size:12px;text-decoration:underline;color:var(--mute)}
+  /* ③ コピー・追加・取り込み・開き方の切り替えを1行に(名前を短くする) */
+  .seg{flex-wrap:nowrap}
+  .seg button{padding:7px 10px;font-size:13px;white-space:nowrap}
+  .seg .lg{display:none}
   /* フォルダを開いたときの「← 上へ」「フォルダを編集」「フォルダを解除」を小さく */
   #crumb{gap:6px}
   #crumb .btn{padding:4px 10px;font-size:12px;border-radius:6px}
@@ -212,12 +228,12 @@ dialog input,dialog select{margin-bottom:10px}
 
   <!-- 本棚のコピー・本の追加・取り込みは、ボタン1つにまとめる(開くと中で切り替え) -->
   <details id="manage">
-    <summary>＋ コピー・追加・取り込み</summary>
+    <summary id="manSum">＋ コピー・追加・取り込み</summary>
     <div class="seg" role="tablist" aria-label="切り替え">
       <button type="button" role="tab" data-p="bak" aria-selected="true">コピー</button>
-      <button type="button" role="tab" data-p="add" aria-selected="false">本を追加</button>
-      <button type="button" role="tab" data-p="imp" aria-selected="false">購入済み一覧から取り込む</button>
-      <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden>スマホでの開き方</button>
+      <button type="button" role="tab" data-p="add" aria-selected="false"><span class="lg">本を</span>追加</button>
+      <button type="button" role="tab" data-p="imp" aria-selected="false"><span class="lg">購入済み一覧から</span>取り込む</button>
+      <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden><span class="lg">スマホでの</span>開き方</button>
     </div>
     <section class="mp" data-p="add" hidden>
     <form id="f" autocomplete="off">
@@ -276,7 +292,7 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
   </details>
 
-  <div class="bar">
+  <div class="bar" id="tools">
     <div class="mw">
       <button class="chip" id="stBtn" type="button" aria-haspopup="true" aria-expanded="false" title="表示するサービスを選ぶ"></button>
       <div class="menu left" id="stMenu" role="menu" hidden></div>
@@ -480,7 +496,7 @@ dialog input,dialog select{margin-bottom:10px}
     return 'https://book.dmm.com/streaming/?cid='+btoa(r).replace(/\+/g,'*').replace(/=/g,'_')+'&lin=0&sd=0';
   }
   // スマホ(iPhone・iPad・Android)かどうか
-  var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ANDROID=/Android/i.test(navigator.userAgent);
+  var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches),ANDROID=/Android/i.test(navigator.userAgent);
   // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類(host:その後ろに付ける部分。なければ home)、
   // (Android で kindle:// と kobo:// は起動できることを確認済み。DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
   var APPS={
@@ -849,7 +865,7 @@ dialog input,dialog select{margin-bottom:10px}
   }});
   // スマホでの開き方の設定(スマホのときだけ出す)
   if(MOBILE){
-    $('#segMob').hidden=false;
+    $('#segMob').hidden=false;$('#manSum').textContent='＋ コピー・追加・取り込み・開き方';
     var ml=$('#mobl');
     Object.keys(APPS).forEach(function(k){
       var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
