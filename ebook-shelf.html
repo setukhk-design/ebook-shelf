@@ -114,7 +114,7 @@ a.cover{text-decoration:none}
 .hidx:hover{background:rgba(0,0,0,.8)}
 .book:hover .hidx,.hidx:focus-visible{opacity:1}
 .book:hover .cover .tag{opacity:0}
-@media(hover:none){.hidx{opacity:1}.book .cover .tag{right:50px}}
+@media(hover:none){.hidx{opacity:1}.grid .book .cover .tag{top:auto;bottom:8px;left:8px;right:auto;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .list .hidx{top:50%;transform:translateY(-50%);right:52px}
 .list .book:hover .hidx{opacity:1}
 .fav:hover{background:rgba(0,0,0,.75)}
@@ -215,11 +215,15 @@ dialog input,dialog select{margin-bottom:10px}
   #crumb{gap:6px}
   #crumb .btn{padding:4px 10px;font-size:12px;border-radius:6px}
 }
+/* 画面の色の切り替えボタン(見出しの右) */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.thm{padding:6px 12px;font-size:13px;white-space:nowrap;flex:none}
 </style>
+<script>/* 画面の色(自動・ライト・ダーク)。保存は ebookshelf:theme */try{var T=localStorage.getItem('ebookshelf:theme');if(T==='light'||T==='dark')document.documentElement.setAttribute('data-theme',T)}catch(e){}</script>
 </head>
 <body>
 <main>
-  <h1>電子本棚</h1>
+  <div class="hd"><h1>電子本棚</h1><button type="button" class="btn ghost thm" id="thmBtn" title="画面の色を切り替える(自動→ライト→ダーク)"></button></div>
   <p class="sub">お持ちの書籍を全て下の本棚にまとめられます。</p>
 
   <div class="bar" id="updbar" hidden>
@@ -893,6 +897,13 @@ dialog input,dialog select{margin-bottom:10px}
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#stMenu').hidden){stMenu(false);$('#stBtn').focus()}});
   // 表示の切り替え:表紙を並べる(grid) / リスト(list)
   function layUi(){var t=layout==='list'?'表紙の表示に切り替え':'リスト表示に切り替え';$('#layBtn').textContent=layout==='list'?'▦':'☰';$('#layBtn').title=t;$('#layBtn').setAttribute('aria-label',t)}
+  // 画面の色:自動(端末の設定に合わせる)→ライト→ダーク の順に切り替える
+  var THEMES=[['auto','◐ 自動'],['light','☀ ライト'],['dark','☾ ダーク']];
+  function thmGet(){try{var t=localStorage.getItem('ebookshelf:theme');return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}
+  function thmUi(){var t=thmGet(),l=THEMES.filter(function(x){return x[0]===t})[0];$('#thmBtn').textContent=l[1];$('#thmBtn').setAttribute('aria-label','画面の色:'+l[1].slice(2)+'(押すと切り替え)');
+    if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
+  $('#thmBtn').onclick=function(){var i=THEMES.map(function(x){return x[0]}).indexOf(thmGet()),n=THEMES[(i+1)%3][0];try{if(n==='auto')localStorage.removeItem('ebookshelf:theme');else localStorage.setItem('ebookshelf:theme',n)}catch(e){}thmUi()};
+  thmUi();
   $('#layBtn').onclick=function(){layout=layout==='list'?'grid':'list';try{localStorage.setItem('ebookshelf:layout',layout)}catch(e){}layUi();render()};
   layUi();
   $('#back').onclick=function(){folder=fdata[folder]?(fdata[folder].parent||''):'';render()};
