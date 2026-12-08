@@ -156,7 +156,8 @@ dialog input,dialog select{margin-bottom:10px}
 #outzone.dropt,#crumb .dropt{outline:3px dashed var(--k);outline-offset:2px}
 #bc{flex:1 1 auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .fold{--mute:var(--foldmute);--line:var(--foldline);background:var(--fold);margin:0 -14px;padding:16px 14px;border-radius:14px}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}.tab{background:none;border:0;padding:8px 18px;cursor:pointer;color:var(--mute);border-bottom:3px solid transparent;font-weight:700}.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{background:none;border:0;padding:8px 18px;cursor:pointer;color:var(--mute);border-bottom:3px solid transparent;font-weight:700;white-space:nowrap;flex:none}
+@media(max-width:600px){.tab{padding:8px 12px}}.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
 @media(max-width:560px){form{grid-template-columns:1fr}.bar input{max-width:none}}
 </style>
 </head>
@@ -223,16 +224,6 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
   </details>
 
-  <div class="tabs" role="tablist">
-    <button class="tab" id="tabAll" role="tab" type="button" aria-selected="true">すべて</button>
-    <button class="tab" id="tabBooks" role="tab" type="button" aria-selected="false">本</button>
-    <button class="tab" id="tabFolders" role="tab" type="button" aria-selected="false">フォルダ</button>
-    <button class="tab" id="tabUnf" role="tab" type="button" aria-selected="false">未分類</button>
-    <button class="tab" id="tabFav" role="tab" type="button" aria-selected="false">お気に入り</button>
-    <button class="tab" id="tabHid" role="tab" type="button" aria-selected="false" hidden>隠したもの</button>
-    <button class="tab" id="tabLists" role="tab" type="button" aria-selected="false">購入一覧</button>
-  </div>
-
   <div class="bar">
     <div class="mw">
       <button class="chip" id="stBtn" type="button" aria-haspopup="true" aria-expanded="false" title="表示するサービスを選ぶ"></button>
@@ -268,6 +259,17 @@ dialog input,dialog select{margin-bottom:10px}
         </ul>
       </div>
     </div>
+  </div>
+
+<!-- タブは、サービス・検索などのボタンの行の下に置く -->
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabAll" role="tab" type="button" aria-selected="true">すべて</button>
+    <button class="tab" id="tabBooks" role="tab" type="button" aria-selected="false">本</button>
+    <button class="tab" id="tabFolders" role="tab" type="button" aria-selected="false">フォルダ</button>
+    <button class="tab" id="tabUnf" role="tab" type="button" aria-selected="false">未分類</button>
+    <button class="tab" id="tabFav" role="tab" type="button" aria-selected="false">お気に入り</button>
+    <button class="tab" id="tabHid" role="tab" type="button" aria-selected="false" hidden>隠したもの</button>
+    <button class="tab" id="tabLists" role="tab" type="button" aria-selected="false">購入一覧</button>
   </div>
 
   <div class="bar" id="selbar" hidden>
