@@ -816,7 +816,7 @@ dialog input,dialog select{margin-bottom:10px}
     var syncing=false;try{syncing=!!localStorage.getItem('ebookshelf:sync')}catch(e){}
     var syncBox=function(top){
       if(syncing)return;
-      w.appendChild(el('p','',(top&&navigator.standalone?'ホーム画面から開いた電子本棚は、Safari で開いたときとは本棚が別になります。':'')+'ほかの端末(パソコン・スマホなど)でも電子本棚を使っているなら、そちらで出した合言葉を「本棚を同期」に入れると、同じ本棚になり、これからもずっとそろいます。'));
+      w.appendChild(el('p','',(navigator.standalone?'ホーム画面から開いた電子本棚は、Safari で開いたときとは本棚が別になります。':'')+'ほかの端末(パソコン・スマホなど)でも電子本棚を使っているなら、そちらで出した合言葉を「本棚を同期」に入れると、同じ本棚になり、これからもずっとそろいます。'));
       var bs=el('button',top?'btn':'btn ghost','ほかの本棚と同期する');bs.type='button';bs.style.marginBottom='16px';
       bs.onclick=function(e){e.stopPropagation();openBak('#saIn')};w.appendChild(bs);
     };
@@ -825,18 +825,22 @@ dialog input,dialog select{margin-bottom:10px}
       w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックスで買った本が、まとめて本棚に入ります。'));
       var b=el('button','btn','↻ ストアから本を読み込む');b.type='button';b.onclick=function(e){e.stopPropagation();$('#upd').click()};w.appendChild(b);
     }else{
-      // スマホ・タブレット:パソコンの本棚をコードで移すのを先に案内する
-      // (iPhone・iPad でホーム画面から開いたときは、Safari とは別の保存場所になるので、Safari の本棚もコードで移す)
+      // スマホ・タブレット:ブックマークで取り込むのを一番にすすめ、ほかの端末と同期・コピーも案内する
       if(MOBILE){
-        syncBox(true);
+        w.appendChild(el('p','','ストアで買った本は、ブックマークを使って、購入済み一覧からまとめて取り込めます(ブックマークは最初に1回作るだけ)。'));
+        var bb=el('button','btn','ブックマークで本を取り込む');bb.type='button';bb.style.marginBottom='16px';
+        bb.onclick=function(e){e.stopPropagation();$('#bmOpen').click()};w.appendChild(bb);
+        syncBox(false);
         w.appendChild(el('p','','1回だけ同じにするなら、コピー元で「コードを発行」し、ここでそのコードを入力します。'));
         var bc=el('button','btn ghost','コードで本棚をコピー');bc.type='button';bc.style.marginBottom='16px';
         bc.onclick=function(e){e.stopPropagation();openBak('#syncIn')};w.appendChild(bc);
+        w.appendChild(el('p','a','紙の本は、下の「＋ 紙書籍」で追加できます。'));
+      }else{
+        w.appendChild(el('p','','買った本は、各ストアの購入済み一覧から取り込めます。紙の本は、下の「＋ 紙書籍」で追加できます。'));
+        var b2=el('button','btn','ストアから本を取り込む');b2.type='button';
+        b2.onclick=function(e){e.stopPropagation();$('#bmOpen').click()};w.appendChild(b2);
+        w.appendChild(el('p','a','拡張機能「電子本棚 更新」を入れると、ボタン1つでまとめて読み込めるようになります(入れ方は README を見てください)。'));
       }
-      w.appendChild(el('p','','買った本は、各ストアの購入済み一覧から取り込めます。紙の本は、下の「＋ 紙書籍」で追加できます。'));
-      var b2=el('button','btn','ストアから本を取り込む');b2.type='button';
-      b2.onclick=function(e){e.stopPropagation();$('#bmOpen').click()};w.appendChild(b2);
-      w.appendChild(el('p','a','拡張機能「電子本棚 更新」を入れると、ボタン1つでまとめて読み込めるようになります(入れ方は README を見てください)。'));
     }
     if(!MOBILE){var hr=el('div','');hr.style.cssText='height:1px;background:var(--line);margin:18px auto;max-width:420px';if(!syncing)w.appendChild(hr);syncBox(false)}
     return w;
@@ -2051,13 +2055,15 @@ dialog input,dialog select{margin-bottom:10px}
   // 「ストアから本を取り込む」(拡張機能がないとき):ブックマークの作り方と、各ストアの購入済み一覧へのリンクを出す
   (function(){
     var IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    var steps=IOS?['下の「コードをコピー」を押す','このページをブックマークに追加する(共有ボタン →「ブックマークを追加」)。名前は「電子本棚に取り込む」にする','ブックマークの一覧を開いて「編集」→ いま追加したブックマークを選び、アドレスを消して、コピーしたコードを貼り付けて保存する']
-      :ANDROID?['下の「コードをコピー」を押す','このページをブックマークに追加する(右上の ⋮ → ☆)','⋮ →「ブックマーク」→ いま追加したブックマークの ⋮ →「編集」で、名前を「電子本棚に取り込む」に、URL をコピーしたコードに置き換えて保存する','使うときは、ストアのページでアドレス欄に「電子本棚に取り込む」と入力し、候補に出るブックマーク(☆の付いたもの)を押す']
+    var steps=IOS?['下の「コードをコピー」を押す','この電子本棚のページのまま、共有ボタン →「ブックマークを追加」。名前を「電子本棚に取り込む」にして保存する(ほかのページを開いているときに追加すると、そのページのブックマークになります)','ブックマークの一覧 →「編集」→ いま追加したブックマークを選び、アドレスを全部消して、コピーしたコードを貼り付けて保存する','使うときは、ストアの購入済み一覧で、ブックマークの一覧から「電子本棚に取り込む」を押す']
+      :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの ⋮ →「編集」で、名前を「ebs」に、URL をコピーしたコードに置き換えて保存する','使うときは、ストアの購入済み一覧で、アドレス欄に「ebs」と入力し、候補に出る ☆ 付きの「ebs」を押す(ブックマークの一覧から押しても動きません。Chrome の仕様です)']
       :['下の「📚 電子本棚に取り込む」を、ブックマークバーにドラッグする(バーが出ていなければ Ctrl+Shift+B)'];
     var ol=$('#bmd_steps');steps.forEach(function(t){ol.appendChild(el('li','',t))});
+    var PWA=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    if(PWA){var wn=el('p','warn','ホーム画面から開いた電子本棚では、ブックマークを使えません。'+(IOS?'Safari':'Chrome')+' で電子本棚('+location.href.split('#')[0]+')を開いて、そこで作ってください。取り込んだ本は「本棚を同期」でこちらにもそろえられます。');wn.style.margin='0 0 8px';ol.parentNode.insertBefore(wn,ol)}
     var a=$('#bmd_drag');a.href=BMC;a.hidden=MOBILE;a.onclick=function(e){e.preventDefault();toast('このボタンは、ブックマークバーにドラッグして使います。')};
     $('#bmd_cp').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BMC).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});else b.textContent='コピーできませんでした'};
-    var ls=$('#bmd_ls');Object.keys(LISTS).forEach(function(k){LISTS[k].forEach(function(x){var l=el('a','btn ghost',/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]);l.href=x[1];l.target='_blank';l.rel='noopener noreferrer';ls.appendChild(l)})});
+    var ls=$('#bmd_ls');Object.keys(LISTS).forEach(function(k){LISTS[k].forEach(function(x){var l=el('a','btn ghost',/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]);l.href=x[1];if(PWA){l.target='_blank';l.rel='noopener noreferrer'}ls.appendChild(l)})});
     $('#bmOpen').onclick=function(){$('#bmd_cp').textContent='コードをコピー';$('#bmd').showModal()};
     $('#bmd_x').onclick=function(){$('#bmd').close()};
     // 拡張機能があれば、そちらのボタンを出す(少し待ってから判定)
