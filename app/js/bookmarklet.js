@@ -279,6 +279,70 @@ function ebsBookmarklet(S){
       })['catch'](fail);
     };
     dm();
+  }else if(/(^|\.)honto\.jp$/.test(H)&&P.indexOf('/my/shelf')===0){
+    // honto の My本棚:ページの HTML から読み取る。本棚にはシリーズごとに表紙が1つだけ出るので、シリーズの本棚から巻を1冊ずつ取り出す
+    var sh=[],
+      hs={};
+    var tx=function(x){return (x||'').replace(/\s+/g,' ').trim()};
+    var hd=function(u){
+      return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+    };
+    var pd=function(id){return 'https://honto.jp/ebook/pd_'+id+'.html'};
+    var cv=function(id){return 'https://img.honto.jp/item/7/265/400/'+id+'_1.jpg'};
+    // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
+    var hi=function(e){
+      var p=e.closest('picture'),
+        so=p&&p.querySelector('source'),
+        m=[e.getAttribute('src'),e.getAttribute('data-src'),so&&so.getAttribute('srcset')].join(' ').match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./);
+      return m?m[1]:''
+    };
+    var hv=function(i){
+      if(i>=sh.length){out();return}
+      var b=sh[i],
+        vs=[];
+      var fin=function(){
+        if(vs.length)vs.forEach(function(y){add(y.t,'',pd(y.id),b.au,cv(y.id),{series:b.se,simg:cv(b.id)})});
+        else add(b.t,'',pd(b.id),b.au,cv(b.id));
+        prog();
+        setTimeout(function(){hv(i+1)},300)
+      };
+      if(!b.sr){fin();return}
+      hd('/my/shelf/series.html?srsid='+encodeURIComponent(b.sr)).then(function(d){
+        var box=d.getElementById('contentTarget2_'+b.sr),
+          z={};
+        if(box)[].forEach.call(box.querySelectorAll('img'),function(e){
+          var id=hi(e),
+            t=tx(e.alt);
+          if(id&&t&&!z[id]){z[id]=1;vs.push({id:id,t:t})}
+        });
+        fin()
+      },function(){fin()});
+    };
+    var hl=function(){
+      prog();
+      hd('/my/shelf.html?icl=2&srt=1&pgno='+pg).then(function(d){
+        var lis=d.querySelectorAll('li.stShelfList'),
+          tot=d.getElementById('paginationTotal'),
+          nw=0;
+        if(pg===1&&!lis.length&&!tot&&!d.getElementById('stShelf'))throw 0;
+        [].forEach.call(lis,function(li){
+          var id=li.id,
+            e=li.querySelector('img');
+          if(!/^\d+$/.test(id)||hs[id]||!e)return;
+          hs[id]=1;
+          nw++;
+          var a=li.querySelector('a[href*="#tooltip"]'),
+            tp=a&&d.getElementById((a.getAttribute('href')||'').split('#')[1]||''),
+            h=tp&&tp.querySelector('h2 a'),
+            w=tp&&tp.querySelector('.stAuthor'),
+            sl=tp&&tp.querySelector('a[href*="series.html?srsid="]'),
+            m=sl&&(sl.getAttribute('href')||'').match(/[?&]srsid=([^&#]+)/);
+          sh.push({id:id,t:tx(e.alt),se:h?tx(h.textContent):'',au:w?tx(w.textContent).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g,''):'',sr:m?decodeURIComponent(m[1]):''})
+        });
+        if(nw&&sh.length<(+((tot&&tot.textContent)||'').replace(/\D/g,'')||0)&&pg<50){pg++;setTimeout(hl,400)}else hv(0)
+      })['catch'](fail);
+    };
+    hl();
   }else dom();
 }
 // ブックマークのコード。改行は %0A にして残す(javascript: のアドレスは、開くときに %xx が元の文字に戻る)

@@ -7,6 +7,7 @@ const SITES = {
   kindle: { url: 'https://www.amazon.co.jp/hz/mycd/digital-console/contentlist/booksPurchases/dateDsc/', ok: (u) => u.startsWith('https://www.amazon.co.jp/hz/mycd/') },
   kobo: { url: 'https://books.rakuten.co.jp/e-book/kobo/library/#ebs-update', ok: (u) => u.startsWith('https://books.rakuten.co.jp/e-book/kobo/library') },
   dmm: { url: 'https://book.dmm.com/shelf/', ok: (u) => u.startsWith('https://book.dmm.com/shelf') },
+  honto: { url: 'https://honto.jp/my/shelf.html?icl=2', ok: (u) => u.startsWith('https://honto.jp/my/shelf') },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -194,6 +195,64 @@ async function grab(s) {
         } else {
           o.push({ title: st, asin: '', url: b.product_url || '', author: sa, img: si });
         }
+      }
+    } else if (s === 'honto') {
+      // My本棚(電子):ページの HTML から読み取る。本棚にはシリーズごとに表紙が1つだけ出るので、
+      // シリーズの本棚(series.html)から巻を1冊ずつ取り出す
+      const doc = async (u) => {
+        const r = await fetch(u, { credentials: 'include' });
+        if (!r.ok) throw new Error('http ' + r.status);
+        return new DOMParser().parseFromString(await r.text(), 'text/html');
+      };
+      const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
+      const cover = (id) => 'https://img.honto.jp/item/7/265/400/' + id + '_1.jpg';
+      // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
+      const idOf = (e) => {
+        const p = e.closest('picture'), so = p && p.querySelector('source');
+        const m = [e.getAttribute('src'), e.getAttribute('data-src'), so && so.getAttribute('srcset')].join(' ').match(/img\.honto\.jp\/item\/[\d/]+\/(\d+)_\d+\./);
+        return m ? m[1] : '';
+      };
+      // 著者名の後ろの(著)などは取る
+      const ha = (x) => tt(x).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g, '');
+      const sh = [], seen = {};
+      for (let pg = 1; pg <= 50; pg++) {
+        const d = await doc('/my/shelf.html?icl=2&srt=1&pgno=' + pg);
+        const lis = d.querySelectorAll('li.stShelfList'), tot = d.getElementById('paginationTotal');
+        // 本棚のページでなければ、ログインが必要
+        if (pg === 1 && !lis.length && !tot && !d.getElementById('stShelf')) return { ok: false, err: 'login', items: o };
+        let nw = 0;
+        lis.forEach((li) => {
+          const id = li.id, im = li.querySelector('img');
+          if (!/^\d+$/.test(id) || seen[id] || !im) return;
+          seen[id] = 1;
+          nw++;
+          // 表紙を押すと出る小窓(#tooltipN)に、シリーズ名・著者・シリーズの本棚へのリンクがある
+          const a = li.querySelector('a[href*="#tooltip"]');
+          const tip = a && d.getElementById((a.getAttribute('href') || '').split('#')[1] || '');
+          const h = tip && tip.querySelector('h2 a'), w = tip && tip.querySelector('.stAuthor');
+          const sl = tip && tip.querySelector('a[href*="series.html?srsid="]');
+          const m = sl && (sl.getAttribute('href') || '').match(/[?&]srsid=([^&#]+)/);
+          sh.push({ id, title: tt(im.alt), series: h ? tt(h.textContent) : '', author: w ? ha(w.textContent) : '', srsid: m ? decodeURIComponent(m[1]) : '' });
+        });
+        if (!nw || sh.length >= (+((tot && tot.textContent) || '').replace(/\D/g, '') || 0)) break;
+        await sleep(400);
+      }
+      for (const b of sh) {
+        const vols = [];
+        if (b.srsid) {
+          try {
+            const d = await doc('/my/shelf/series.html?srsid=' + encodeURIComponent(b.srsid));
+            // シリーズの本の並び(#contentTarget2_シリーズID)の中の表紙だけを使う(おすすめなどの表紙は使わない)
+            const box = d.getElementById('contentTarget2_' + b.srsid), vs = {};
+            if (box) box.querySelectorAll('img').forEach((e) => {
+              const id = idOf(e), t = tt(e.alt);
+              if (id && t && !vs[id]) { vs[id] = 1; vols.push({ id, title: t }); }
+            });
+          } catch (e) { /* 読み取れなければ、本棚に出ている1冊だけにする */ }
+          await sleep(300);
+        }
+        if (vols.length) vols.forEach((y) => o.push({ title: y.title, asin: '', url: pd(y.id), author: b.author, img: cover(y.id), series: b.series, simg: cover(b.id) }));
+        else if (b.title) o.push({ title: b.title, asin: '', url: pd(b.id), author: b.author, img: cover(b.id) });
       }
     }
     return { ok: true, items: o };

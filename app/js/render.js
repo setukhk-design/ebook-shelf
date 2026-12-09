@@ -57,7 +57,7 @@ function firstGuide(){
   };
   w.appendChild(el('p','gt','まだ本がありません'));
   if(ext){
-    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックスで買った本が、まとめて本棚に入ります。'));
+    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックス・hontoで買った本が、まとめて本棚に入ります。'));
     var b=el('button','btn','↻ ストアから本を読み込む');
     b.type='button';
     b.onclick=function(e){e.stopPropagation();$('#upd').click()};
@@ -227,14 +227,14 @@ var LISTS={
   kobo:[['マイライブラリ','https://books.rakuten.co.jp/e-book/kobo/library/']],
   dmm:[['本棚','https://book.dmm.com/shelf/']],
   ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['トップページ','https://www.cmoa.jp/']],booklive:[['トップページ','https://booklive.jp/']],
-  bookwalker:[['トップページ','https://bookwalker.jp/']],honto:[['トップページ','https://honto.jp/ebook.html']],reader:[['トップページ','https://ebookstore.sony.jp/']],
+  bookwalker:[['トップページ','https://bookwalker.jp/']],honto:[['My本棚','https://honto.jp/my/shelf.html?icl=2']],reader:[['トップページ','https://ebookstore.sony.jp/']],
   gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['トップページ','https://manga.line.me/']],piccoma:[['トップページ','https://piccoma.com/web/']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
   kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['トップページ','https://shonenjumpplus.com/']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
 };
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm'];
+var BM_FULL=['kindle','kobo','dmm','honto'];
 // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
 function renderLists(g,ls){
   g.className='';

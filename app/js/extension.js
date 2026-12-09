@@ -4,7 +4,7 @@
 // 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
-var UPD=['kindle','kobo','dmm'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+var UPD=['kindle','kobo','dmm','honto'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
 // 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
 function updSel(){
   try{
