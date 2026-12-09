@@ -131,7 +131,8 @@ a.cover{text-decoration:none}
 .hidx{position:absolute;top:6px;right:6px;z-index:2;height:24px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0 9px;cursor:pointer;opacity:0;transition:opacity .15s}
 .hidx:hover{background:rgba(0,0,0,.8)}
 .book:hover .hidx,.hidx:focus-visible{opacity:1}
-.book:hover .cover .tag{opacity:0}
+/* マウスを乗せたときだけサービス名を消して「隠す」を見せる(スマホ・タブレットは触ると hover のままになるので対象外) */
+@media(hover:hover){.book:hover .cover .tag{opacity:0}}
 @media(hover:none){.hidx{opacity:1}.grid .book .cover .tag{top:auto;bottom:8px;left:8px;right:auto;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .list .hidx{top:50%;transform:translateY(-50%);right:52px}
 .list .book:hover .hidx{opacity:1}
