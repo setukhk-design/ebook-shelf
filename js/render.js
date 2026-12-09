@@ -376,9 +376,11 @@ function render(){
   $('#tabBooks').textContent='本 '+vb.length;
   $('#tabFolders').textContent='フォルダ '+vf.length;
   $('#tabUnf').textContent='未分類 '+vb.filter(function(b){return !b.fids.length}).length;
-  // 未読:「読了済み」にしていない本(フォルダには関係なく、全部の本から)
-  $('#tabUnread').textContent='未読 '+vb.filter(function(b){return !b.done}).length;
+  // 未読了:「読了済み」にしていない本。読了済み:「読了済み」にした本(どちらもフォルダには関係なく、全部の本から)
+  $('#tabUnread').textContent='未読了 '+vb.filter(function(b){return !b.done}).length;
   $('#tabUnread').setAttribute('aria-selected',String(view==='unread'));
+  $('#tabDone').textContent='読了済み '+vb.filter(function(b){return b.done}).length;
+  $('#tabDone').setAttribute('aria-selected',String(view==='done'));
   $('#tabFav').textContent='★ お気に入り '+(vb.filter(function(b){return b.fav}).length+vf.filter(function(i){return fdata[i].fav}).length);
   // 隠したものがあるときだけ「隠したもの」タブを出す
   // ゴミ箱に何かあるときだけ「ゴミ箱」タブを出す
@@ -434,6 +436,7 @@ function render(){
   }else if(view==='books')items=list;
   else if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
   else if(view==='unread')items=list.filter(function(b){return !b.done});
+  else if(view==='done')items=list.filter(function(b){return b.done});
   else if(view==='fav'){
     // お気に入り:お気に入りにしたフォルダと本
     tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&!fHid(i)&&hit(i)}).sort(byName);
@@ -454,7 +457,8 @@ function render(){
     if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
     var msg;
     if(view==='books')msg=books.length?'条件に合う本がありません。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
-    else if(view==='unread')msg=books.some(function(b){return !b.done})?'条件に合う未読の本がありません。':'未読の本はありません。';
+    else if(view==='unread')msg=books.some(function(b){return !b.done})?'条件に合う未読了の本がありません。':'未読了の本はありません。';
+    else if(view==='done')msg=books.some(function(b){return b.done})?'条件に合う読了済みの本がありません。':'読了済みの本はありません。本の編集画面で「読了済み」にすると、ここに出ます。';
     else if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
     else if(view==='hidden')msg='条件に合う隠したものがありません。';
     else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';

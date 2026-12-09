@@ -137,6 +137,7 @@ $('#tabBooks').onclick=function(){view='books';folder='';sel={};selF={};selMode=
 $('#tabFolders').onclick=function(){view='folders';folder='';sel={};selF={};selMode=false;render()};
 $('#tabUnf').onclick=function(){view='unfiled';folder='';sel={};selF={};selMode=false;render()};
 $('#tabUnread').onclick=function(){view='unread';folder='';sel={};selF={};selMode=false;render()};
+$('#tabDone').onclick=function(){view='done';folder='';sel={};selF={};selMode=false;render()};
 $('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=false;render()};
 $('#tabHid').onclick=function(){view='hidden';folder='';sel={};selF={};selMode=false;render()};
 $('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
