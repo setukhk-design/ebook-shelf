@@ -344,7 +344,7 @@ dialog input,dialog select{margin-bottom:10px}
     <!-- 本棚をコピー:コードで1回だけ、まだない本を追加する -->
     <div class="sync" id="cp">
       <p class="t2">本棚をコピー</p>
-      <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。まだない本だけ追加されます(コードは10分間有効)。</p>
+      <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。コピー先の本棚が、その時点のコピー元と同じになります(コードは10分間有効)。</p>
       <div class="srow">
         <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
         <input type="text" id="syncIn" placeholder="6桁のコード" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" aria-label="コード">
@@ -810,7 +810,7 @@ dialog input,dialog select{margin-bottom:10px}
       // (iPhone・iPad でホーム画面から開いたときは、Safari とは別の保存場所になるので、Safari の本棚もコードで移す)
       if(MOBILE){
         syncBox(true);
-        w.appendChild(el('p','','1回だけ移すなら、コピー元で「コードを発行」し、ここでそのコードを入力します。'));
+        w.appendChild(el('p','','1回だけ同じにするなら、コピー元で「コードを発行」し、ここでそのコードを入力します。'));
         var bc=el('button','btn ghost','コードで本棚をコピー');bc.type='button';bc.style.marginBottom='16px';
         bc.onclick=function(e){e.stopPropagation();openBak('#syncIn')};w.appendChild(bc);
       }
@@ -1840,9 +1840,15 @@ dialog input,dialog select{margin-bottom:10px}
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});
     else b.textContent='コピーできませんでした';
   };
+  // 読み込む:この端末の本棚を、コピー元の本棚とまったく同じにする(本・フォルダ・ゴミ箱を置き換える。「元に戻す」で戻せる)
+  // 本棚に本があるときは2回押しで実行
+  var getArm=false;
+  $('#syncIn').addEventListener('input',function(){if(getArm){getArm=false;$('#syncGet').textContent='読み込む'}});
   $('#syncGet').onclick=function(){
     if(!syncReady())return;
     var code=normCode($('#syncIn').value);if(!code){syncMsg('6桁の数字のコードを入力してください(例: 123456)。',1);return}
+    if((books.length||Object.keys(fdata).length)&&!getArm){getArm=true;this.textContent='もう一度押すと置き換え';syncMsg('この端末の今の本棚は、コピー元の本棚に置き換わります。',1);return}
+    getArm=false;this.textContent='読み込む';
     var btn=this;btn.disabled=true;syncMsg('読み込んでいます…');
     codeId(code).then(function(id){return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+id,{cache:'no-store'})}).then(function(res){
       if(res.status===404)throw new Error('nf');if(!res.ok)throw new Error('サーバーの応答 '+res.status);
@@ -1851,9 +1857,16 @@ dialog input,dialog select{margin-bottom:10px}
       var u8=new Uint8Array(r[0]);
       return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(1,13)},r[1],u8.slice(13)).then(function(pt){return unpack(u8[0],new Uint8Array(pt))});
     }).then(function(pt){
-      // あとは「バックアップ」の読み込みと同じ(まだない本・フォルダだけ追加)
-      $('#io').value=new TextDecoder().decode(pt);$('#imp').click();$('#io').value='';
-      var m=$('#ioMsg');syncMsg(m.style.color==='var(--ko)'?'データを読み込めませんでした。':'読み込みました。'+m.textContent,m.style.color==='var(--ko)');m.textContent='';
+      // 本・フォルダ・ゴミ箱を、コピー元とまったく同じにする
+      var d=JSON.parse(new TextDecoder().decode(pt)),bs=Array.isArray(d)?d:d&&d.books;
+      if(!Array.isArray(bs))throw new Error('データの形が違います');
+      var u=snap();
+      books=bs.filter(function(b){return b&&typeof b.title==='string'&&b.id});books.forEach(function(b){if(!Array.isArray(b.fids))b.fids=[]});
+      fdata=(d.folders&&typeof d.folders==='object'&&!Array.isArray(d.folders))?d.folders:{};
+      trash=Array.isArray(d.trash)?d.trash:[];
+      folder='';sel={};selF={};
+      save();render();toast('本棚をコピー元と同じにしました。',u);
+      syncMsg('読み込みました。本棚をコピー元と同じにしました('+books.length+'冊)。');
       $('#syncIn').value='';
     }).catch(function(e){syncMsg(e&&e.message==='nf'?'コードが見つかりません。打ち間違いか、10分を過ぎて消えた可能性があります。コピー元でもう一度発行してください。':'読み込めませんでした('+(e&&e.message||'コードが違う可能性があります')+')。',1)})
     .then(function(){btn.disabled=false});
