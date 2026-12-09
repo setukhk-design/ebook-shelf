@@ -674,8 +674,8 @@ dialog input,dialog select{margin-bottom:10px}
     var m={},at=Date.now();ids.forEach(function(i){m[i]=1});
     books=books.filter(function(b){if(!m[b.id])return true;trash.push({t:'b',b:b,at:at});return false});
   }
-  // フォルダをゴミ箱へ。中のフォルダと中の本も一緒に入れる
-  // (ほかのフォルダにも入っている本は、本棚に残してこのフォルダから外すだけ)。戻り値は一つ上のフォルダ
+  // フォルダをゴミ箱へ。中のフォルダと中の本も一緒に入れる(ほかのフォルダにも入っている本も入れる。
+  // 元に戻すと、まだあるほかのフォルダにも入れ直す)。戻り値は一つ上のフォルダ
   function trashFolder(id){
     var d=fdata[id];if(!d)return '';
     var p=d.parent||'';if(p&&!fdata[p])p='';
@@ -683,9 +683,7 @@ dialog input,dialog select{margin-bottom:10px}
     var bks=[],keep={},mem=[];
     books=books.filter(function(b){
       var inT=b.fids.filter(function(i){return tree[i]});if(!inT.length)return true;
-      mem.push(b.id);
-      if(b.fids.length>inT.length){keep[b.id]=inT;b.fids=b.fids.filter(function(i){return !tree[i]});return true}
-      bks.push(b);return false;
+      mem.push(b.id);bks.push(b);return false;
     });
     trash.push({t:'f',id:id,f:d,subs:subs,bks:bks,keep:keep,members:mem,at:Date.now()});
     Object.keys(tree).forEach(function(k){delete fdata[k]});
@@ -981,7 +979,7 @@ dialog input,dialog select{margin-bottom:10px}
     $('#tabTrash').hidden=!trash.length;$('#tabTrash').textContent='ゴミ箱 '+trash.length;$('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
     var nh=nHidden();$('#tabHid').hidden=!nh;$('#tabHid').textContent='隠したもの '+nh;$('#tabHid').setAttribute('aria-selected',String(view==='hidden'));
     $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
-    $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';$('#sDel').textContent='削除';sdArm=false;$('#sUnf').textContent='フォルダを解除';suArm=false;$('#sDel').hidden=!Object.keys(sel).length;$('#sHide').textContent=view==='hidden'?'表示する':'隠す';$('#sHide').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sUnf').hidden=!Object.keys(selF).length;$('#selBtn').textContent=selMode?'選択を終了':'選択';
+    $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';$('#sDel').textContent='削除';sdArm=false;$('#sUnf').textContent='フォルダを解除';suArm=false;$('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sHide').textContent=view==='hidden'?'表示する':'隠す';$('#sHide').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sUnf').hidden=!Object.keys(selF).length;$('#selBtn').textContent=selMode?'選択を終了':'選択';
     var al=$('#al');al.replaceChildren();var au={};books.forEach(function(b){if(b.author)au[b.author]=1});Object.keys(au).sort().forEach(function(n){addOpt(al,n,'')});
     var g=$('#grid');g.replaceChildren();
     $('#tabLists').setAttribute('aria-selected',String(view==='lists'));
@@ -1390,8 +1388,7 @@ dialog input,dialog select{margin-bottom:10px}
     if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すと中の本ごとゴミ箱へ';return}
     var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
     if(folder===fdId||dd[folder])folder=p;
-    var nk=Object.keys(tx.keep).length;
-    fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。'+(nk?'(ほかのフォルダにも入っている'+nk+'冊は本棚に残しました)':''),u);
+    fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。',u);
   };
   $('#fedit').onclick=function(){openFd(folder)};
   $('#f_x').onclick=function(){fd.close()};
@@ -1427,13 +1424,17 @@ dialog input,dialog select{margin-bottom:10px}
     if(!suArm){suArm=true;this.textContent='もう一度押すと'+ids.length+'フォルダを解除';return}
     var u=snap();ids.forEach(function(id){if(fdata[id])disbandQuiet(id)});selF={};suArm=false;save();render();toast(ids.length+'フォルダを解除しました。',u);
   };
+  // 選んだ本・フォルダをゴミ箱へ(フォルダは中のフォルダ・本ごと)
   $('#sDel').onclick=function(){
-    var n=selIds().length;if(!n)return;
-    if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+n+'冊をゴミ箱へ';return}
-    var u=snap();trashBooks(Object.keys(sel));sel={};selF={};
+    var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
+    var lb=[n?n+'冊':'',fs.length?fs.length+'フォルダ(中の本ごと)':''].filter(Boolean).join('・');
+    if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+lb+'をゴミ箱へ';return}
+    var u=snap(),nb0=books.length;
+    fs.forEach(function(id){if(fdata[id]){var p=trashFolder(id);if(folder&&!fdata[folder])folder=p}});
+    trashBooks(Object.keys(sel));sel={};selF={};
     // 本棚が空になったら選択モードを終える(そのままだと、次に本を入れたとき編集ボタンが出ない)
     if(!books.length&&!Object.keys(fdata).length)selMode=false;
-    save();render();toast(n+'冊をゴミ箱に移しました。',u);
+    save();render();toast((fs.length?fs.length+'フォルダと':'')+(nb0-books.length)+'冊をゴミ箱に移しました。',u);
   };
   $('#sHide').onclick=function(){
     var on=view!=='hidden',nB=0,nF=0,u=snap();
