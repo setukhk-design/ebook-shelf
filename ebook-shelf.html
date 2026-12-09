@@ -263,7 +263,7 @@ dialog input,dialog select{margin-bottom:10px}
       <button type="button" role="tab" data-p="bak" aria-selected="true">コピー</button>
       <button type="button" role="tab" data-p="add" aria-selected="false"><span class="lg">本を</span>追加</button>
       <button type="button" role="tab" data-p="imp" aria-selected="false"><span class="lg">購入済み一覧から</span>取り込む</button>
-      <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden>開き方</button>
+      <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden>本の開き方</button>
     </div>
     <section class="mp" data-p="add" hidden>
     <form id="f" autocomplete="off">
@@ -982,7 +982,7 @@ dialog input,dialog select{margin-bottom:10px}
   if(MOBILE){
     // 開き方を一番左にして、開いたときに選ばれているようにする
     var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
-    $('#manSum').textContent='＋ 開き方・コピー・追加・取り込み';
+    $('#manSum').textContent='＋ 本の開き方・コピー・追加・取り込み';
     var ml=$('#mobl');
     Object.keys(APPS).forEach(function(k){
       var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
