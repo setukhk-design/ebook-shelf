@@ -779,9 +779,19 @@ dialog input,dialog select{margin-bottom:10px}
     var b=el('button','unh','表示する');b.type='button';b.title=name+' を本棚に表示する';b.setAttribute('aria-label',b.title);
     b.onclick=function(e){e.stopPropagation();var u=snap();fn();save();render();toast(name+' を本棚に表示しました。',u)};return b;
   }
-  // 初めての人向けの案内(本棚が空のとき)。拡張機能があれば「ストアから本を読み込む」へ、なければ取り込みの画面へ案内する
+  // 「同期」タブを開いて、入力欄にカーソルを置く(id:入力欄)
+  function openBak(id){var m=$('#manage');m.open=true;document.querySelector('.seg [data-p=bak]').click();m.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){$(id).focus()},300)}
+  // 初めての人向けの案内(本棚が空のとき)。拡張機能があれば「ストアから本を読み込む」へ、なければ取り込みの画面へ案内する。
+  // ほかの端末で使っている人向けに、「本棚を同期」もすすめる(スマホ・タブレットでは一番上、パソコンでは下)
   function firstGuide(){
     var ext=!$('#updbar').hidden,w=el('div','empty guide');w.style.gridColumn='1/-1';
+    var syncing=false;try{syncing=!!localStorage.getItem('ebookshelf:sync')}catch(e){}
+    var syncBox=function(top){
+      if(syncing)return;
+      w.appendChild(el('p','',(top&&navigator.standalone?'ホーム画面から開いた電子本棚は、Safari で開いたときとは本棚が別になります。':'')+'ほかの端末(パソコン・スマホなど)でも電子本棚を使っているなら、そちらで出した合言葉を「本棚を同期」に入れると、同じ本棚になり、これからもずっとそろいます。'));
+      var bs=el('button',top?'btn':'btn ghost','ほかの本棚と同期する');bs.type='button';bs.style.marginBottom='16px';
+      bs.onclick=function(e){e.stopPropagation();openBak('#saIn')};w.appendChild(bs);
+    };
     w.appendChild(el('p','gt','まだ本がありません'));
     if(ext){
       w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックスで買った本が、まとめて本棚に入ります。'));
@@ -790,15 +800,17 @@ dialog input,dialog select{margin-bottom:10px}
       // スマホ・タブレット:パソコンの本棚をコードで移すのを先に案内する
       // (iPhone・iPad でホーム画面から開いたときは、Safari とは別の保存場所になるので、Safari の本棚もコードで移す)
       if(MOBILE){
-        w.appendChild(el('p','',(navigator.standalone?'ホーム画面から開いた電子本棚は、Safari で開いたときとは本棚が別になります。Safari やパソコンの本棚は、':'パソコンなどの本棚は、')+'コピー元で「コードを発行」し、ここでそのコードを入力すると移せます。'));
-        var bc=el('button','btn','コードで本棚をコピー');bc.type='button';bc.style.marginBottom='16px';
-        bc.onclick=function(e){e.stopPropagation();var m=$('#manage');m.open=true;document.querySelector('.seg [data-p=bak]').click();m.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){$('#syncIn').focus()},300)};w.appendChild(bc);
+        syncBox(true);
+        w.appendChild(el('p','','1回だけ移すなら、コピー元で「コードを発行」し、ここでそのコードを入力します。'));
+        var bc=el('button','btn ghost','コードで本棚をコピー');bc.type='button';bc.style.marginBottom='16px';
+        bc.onclick=function(e){e.stopPropagation();openBak('#syncIn')};w.appendChild(bc);
       }
       w.appendChild(el('p','','買った本は、各ストアの購入済み一覧から取り込めます。紙の本は、下の「＋ 紙書籍」で追加できます。'));
       var b2=el('button','btn','購入済み一覧から取り込む');b2.type='button';
       b2.onclick=function(e){e.stopPropagation();var m=$('#manage');m.open=true;document.querySelector('.seg [data-p=imp]').click();m.scrollIntoView({behavior:'smooth',block:'start'})};w.appendChild(b2);
       w.appendChild(el('p','a','拡張機能「電子本棚 更新」を入れると、ボタン1つでまとめて読み込めるようになります(入れ方は README を見てください)。'));
     }
+    if(!MOBILE){var hr=el('div','');hr.style.cssText='height:1px;background:var(--line);margin:18px auto;max-width:420px';if(!syncing)w.appendChild(hr);syncBox(false)}
     return w;
   }
   // 本・フォルダの上で長押ししたときの「画像を保存」などのメニューを出さない(並べ替えのドラッグのため)
