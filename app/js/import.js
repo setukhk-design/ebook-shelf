@@ -206,22 +206,37 @@ $('#imp').onclick=function(){
   try{
     var raw=JSON.parse($('#io').value),arr=Array.isArray(raw)?raw:raw&&raw.books;if(!Array.isArray(arr))throw 0;var n=0;
     var fo=(raw&&!Array.isArray(raw)&&raw.folders&&typeof raw.folders==='object')?raw.folders:{};
-    Object.keys(fo).forEach(function(k){
-      var d=fo[k];if(!d||typeof d.name!=='string'||fdata[k])return;
+    // fmap:読み込むフォルダのID → この本棚のフォルダのID。
+    // 同じ場所(親)に同じ名前のフォルダがあれば、新しく作らずにそれを使う
+    // (2台で別々に作ったシリーズのフォルダなどが、同期でつないだときに空のフォルダとして増えないように)。
+    // 親が先に決まるよう、浅いフォルダから順に見る
+    var fmap={},fdep=function(k){var n=0,p=fo[k].parent;while(typeof p==='string'&&p&&fo[p]&&n<30){p=fo[p].parent;n++}return n};
+    Object.keys(fo).filter(function(k){return fo[k]&&typeof fo[k].name==='string'}).sort(function(a,b){return fdep(a)-fdep(b)}).forEach(function(k){
+      var d=fo[k];if(fdata[k]){fmap[k]=k;return}
+      var par=(typeof d.parent==='string'&&d.parent!==k)?d.parent:'',mp=par?(fmap[par]||par):'',nm=d.name.slice(0,100);
+      var im=/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:'';
+      var same=Object.keys(fdata).filter(function(i){return fdata[i].name===nm&&(fdata[i].parent||'')===mp})[0];
+      if(same){fmap[k]=same;if(!fdata[same].img&&im)fdata[same].img=im;return}
+      fmap[k]=k;
       fdata[k]={
-        name:d.name.slice(0,100),
-        parent:(typeof d.parent==='string'&&d.parent!==k)?d.parent:'',
-        img:/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:''
+        name:nm,
+        parent:mp,
+        img:im
       };
       if(d.fav===true)fdata[k].fav=true;
       if(d.hid===true)fdata[k].hid=true;
       if(typeof d.ord==='number')fdata[k].ord=d.ord;
       if(typeof d.added==='number')fdata[k].added=d.added;
     });
+    // 読み込む本が入っているフォルダを、この本棚のフォルダのIDにする(この本棚にあるものだけ)
+    var fidsOf=function(b){
+      var r=[];(Array.isArray(b.fids)?b.fids:[]).forEach(function(x){var t=fmap[x]||x;if(fdata[t]&&r.indexOf(t)<0)r.push(t)});
+      return r;
+    };
     // 読み込む本を、この本棚の形に整える(フォルダはこの本棚にあるものだけ)
     var mk=function(b,nn){
       var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
-      var ids=Array.isArray(b.fids)?b.fids.filter(function(x){return fdata[x]}):[];
+      var ids=fidsOf(b);
       if(typeof b.folder==='string'&&b.folder){var fid=folderByName(b.folder,fo);if(ids.indexOf(fid)<0)ids.push(fid)}
       var nb={
         id:uid(),
@@ -252,9 +267,13 @@ $('#imp').onclick=function(){
       return hit;
     };
     arr.forEach(function(b){
-      if(!b||typeof b.title!=='string'||have(b))return;
+      if(!b||typeof b.title!=='string')return;
+      // 本棚にある本は追加しないが、読み込む側で入っていたフォルダには入れる(フォルダが空にならないように)
+      var hit=have(b);
+      if(hit){if(books.indexOf(hit)>-1)fidsOf(b).forEach(function(i){if(hit.fids.indexOf(i)<0)hit.fids.push(i)});return}
       var nb=mk(b,n);if(b.id)idm[b.id]=nb.id;books.push(nb);n++;
     });
+    dropEmptyDupFolders();
     // ゴミ箱の中身も、まだないものを足す
     var tn=0,tr=(raw&&!Array.isArray(raw)&&Array.isArray(raw.trash))?raw.trash:[];
     tr.forEach(function(x){

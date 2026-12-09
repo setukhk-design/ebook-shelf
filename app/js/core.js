@@ -388,6 +388,18 @@ function folderByName(name,meta){
   if(/^data:image\//.test(im||'')&&!fdata[id].img)fdata[id].img=im;
   return id
 }
+// 同じ場所(親)に同じ名前のフォルダがあり、片方が空(本も中のフォルダもない)なら、空の方を消す。消した数を返す。
+// (以前、同期でつないだときに、別々に作った同じフォルダが空のまま増えてしまったものを片づける)
+function dropEmptyDupFolders(){
+  var gone=0;
+  Object.keys(fdata).forEach(function(id){
+    var d=fdata[id];if(!d)return;
+    if(books.some(function(b){return b.fids.indexOf(id)>-1})||Object.keys(fdata).some(function(k){return fdata[k].parent===id}))return;
+    var twin=Object.keys(fdata).some(function(k){return k!==id&&fdata[k].name===d.name&&(fdata[k].parent||'')===(d.parent||'')});
+    if(twin){delete fdata[id];gone++}
+  });
+  return gone;
+}
 function migrate(){
   var old={},ch=false;try{old=JSON.parse(localStorage.getItem(OLDF)||'{}')||{}}catch(e){}
   books.forEach(function(b){
@@ -397,5 +409,6 @@ function migrate(){
       delete b.folder;ch=true;
     }
   });
+  if(dropEmptyDupFolders())ch=true;
   if(ch)save();
 }
