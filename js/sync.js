@@ -165,13 +165,14 @@ function syncRun(manual){
     var c2=saConf();
     if(saEnded){
       saEnded=false;
-      saMsg('この合言葉の同期は終わりました(ほかの端末で、新しい合言葉にはじめ直しました)。この端末の本棚はそのまま残ります。続けるときは、新しい合言葉を入れて「同期する」を押してください。',1);
-      toast('同期が終わりました。新しい合言葉を入れて、同期し直してください。');
+      saMsg('ほかの端末で同期をやめたため、この端末の同期も終わりました。この端末の本棚はそのまま残ります。また同期するときは、「同期する」からはじめてください。',1);
+      toast('ほかの端末で同期をやめたので、この端末の同期も終わりました。');
       return
     }
     if(saHold){saMsg('ほかの端末の本棚にそろえるか、確認を待っています。',1);return}
-    saMsg(c2?'最後に同期:'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'');
-  }).catch(function(e){saMsg('同期できませんでした('+(e&&e.message||e)+')。通信できるときに、また自動で試します。',1)})
+    // 途中で「同期をやめる」を押したときは、そちらのお知らせを残す
+    if(c2)saMsg('最後に同期:'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
+  }).catch(function(e){if(saConf())saMsg('同期できませんでした('+(e&&e.message||e)+')。通信できるときに、また自動で試します。',1)})
   // 同期中に本棚を変えていたら、続けてもう一度(通信できなかったときは、1分ごとの同期に任せる)
   .then(function(){
     saBusy=false;
@@ -217,22 +218,39 @@ $('#saGo').onclick=function(){
   })
   .then(function(){btn.disabled=false});
 };
-// 前にやめた合言葉の本棚をサーバーから消す(keep:いまつないだ合言葉なら消さない)。前の合言葉で同期していた端末は、次の同期で終わる
+// やめた合言葉の本棚をサーバーから消す(keep:いまつないだ合言葉なら消さない)。同じ合言葉で同期していたほかの端末は、次の同期で終わる。
+// 消せたら(もうなかったときも)覚えていた合言葉を忘れる。通信できなかったときは、次に開いたときにもう一度試す。
+// 結果:'ok' 消した / 'old' サーバー(Worker)が古くて消せない / 'fail' 通信できない / '' 消すものがない
 function saDelOld(keep){
   var o='';try{o=localStorage.getItem(SOLD)||''}catch(e){}
-  if(!normSa(o))return;try{localStorage.removeItem(SOLD)}catch(e){}
-  if(o===keep)return;
-  saId(o).then(function(id){return fetch(saUrl(id),{method:'DELETE'})}).catch(function(){});
+  var forget=function(){try{localStorage.removeItem(SOLD)}catch(e){}};
+  if(!normSa(o))return Promise.resolve('');
+  if(o===keep){forget();return Promise.resolve('')}
+  return saId(o).then(function(id){return fetch(saUrl(id),{method:'DELETE'})}).then(function(res){
+    if(res.ok||res.status===404){forget();return 'ok'}
+    return res.status===405?'old':'fail';
+  },function(){return 'fail'});
 }
 $('#saShow').onclick=saShow;
 var saStopArm=false;
 $('#saStop').onclick=function(){
-  if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと同期をやめます';return}
+  if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと、すべての端末で同期をやめます';return}
+  // サーバーの本棚を消すと、同じ合言葉で同期していたほかの端末も、次の同期で終わる
   var c=saConf();if(c)try{localStorage.setItem(SOLD,c.code)}catch(e){}
   saStopArm=false;this.textContent='同期をやめる';saSet(null);saHold=null;clearTimeout(saT);saUi();
-  saMsg('同期をやめました。この端末の本棚はそのまま残ります(ほかの端末の同期は続きます)。もう一度はじめると新しい合言葉になり、前の合言葉の本棚はサーバーから消えます。');
+  saMsg('同期をやめています…');
+  // 同期の途中なら、終わってから消す(途中の預け入れで、消した本棚がまたできないように。10秒まで待つ)
+  var waited=0;
+  (function idle(){return saBusy&&waited++<100?new Promise(function(ok){setTimeout(ok,100)}).then(idle):Promise.resolve()})()
+  .then(function(){return saDelOld()}).then(function(r){
+    if(r==='old')saMsg('この端末の同期をやめました。サーバーが古いため、ほかの端末の同期は続いています(Cloudflare の Worker を入れ直すと、ほかの端末も止まるようになります)。',1);
+    else if(r==='fail')saMsg('この端末の同期をやめました。通信できなかったため、ほかの端末の同期は、次にこの電子本棚を開いて通信できたときに終わります。',1);
+    else saMsg('同期をやめました。この端末の本棚はそのまま残ります。ほかの端末も、次に開いたとき(開いていれば数分以内)に同期が終わります。');
+  });
 };
 saUi();
+// 前にやめた合言葉の本棚を消せていなければ、もう一度試す
+if(!saConf())saDelOld();
 // 開いたとき・画面に戻ったとき・1分ごと(画面が見えている間)に受け取る
 if(saConf())syncRun(false).then(function(){saLive=true});else saLive=true;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)syncRun(false)});
