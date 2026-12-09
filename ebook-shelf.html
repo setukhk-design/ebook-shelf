@@ -1903,7 +1903,7 @@ dialog input,dialog select{margin-bottom:10px}
   // 合言葉(英小文字と数字の10文字。見間違えやすい 0・o・1・l・i は使わない)から、預け先の番号と暗号の鍵を端末の中で作る。
   // 本棚を変えると数秒後に預け、開いたとき・画面に戻ったとき・1分ごとに受け取る。2台で食い違ったら、新しく保存した方にそろえる。
   // 保存:ebookshelf:sync = {code:合言葉, ver:最後にそろえた版(保存した時刻), mod:まだ預けていない変更の時刻(なければ0)}
-  var SKEY='ebookshelf:sync',SA='23456789abcdefghjkmnpqrstuvwxyz',saLive=false,saApplying=false,saT=0,saBusy=false,saKeyC={};
+  var SKEY='ebookshelf:sync',SOLD='ebookshelf:syncold',saEnded=false,SA='23456789abcdefghjkmnpqrstuvwxyz',saLive=false,saApplying=false,saT=0,saBusy=false,saKeyC={};
   function saConf(){try{var c=JSON.parse(localStorage.getItem(SKEY));return c&&normSa(c.code)?c:null}catch(e){return null}}
   function saSet(c){try{if(c)localStorage.setItem(SKEY,JSON.stringify(c));else localStorage.removeItem(SKEY)}catch(e){}}
   function newSa(){var c='';while(c.length<10){var r=new Uint8Array(16);crypto.getRandomValues(r);for(var i=0;i<16&&c.length<10;i++)if(r[i]<248)c+=SA[r[i]%31]}return c}
@@ -1959,14 +1959,16 @@ dialog input,dialog select{margin-bottom:10px}
     save();render();saApplying=false;
     if(saData()!==before)toast('ほかの端末の本棚にそろえました。',u);
   }
-  // 受け取る本棚にそろえると、本棚からもゴミ箱からも消える本の数(同じ本はIDで見る)
+  // 受け取る本棚にそろえると、本棚からもゴミ箱からも消える本の数(同じ本は、IDか ASIN・URL・ストアとタイトルで見る)
   var SA_LOST=5,saHold=null;
+  function saBk(b){return b.asin?'a:'+b.asin:b.url?'u:'+b.url:'t:'+(b.store||'')+'|'+b.title}
   function saLost(d){
     if(!d||!Array.isArray(d.books))return 0;
     var inc={},tr=Array.isArray(d.trash)?d.trash:[];
-    d.books.forEach(function(b){if(b&&b.id)inc[b.id]=1});
-    tr.forEach(function(x){if(!x)return;if(x.t==='b'&&x.b)inc[x.b.id]=1;else if(Array.isArray(x.bks))x.bks.forEach(function(b){if(b)inc[b.id]=1})});
-    return books.concat(trashBks()).filter(function(b){return !inc[b.id]}).length;
+    var put=function(b){if(b&&typeof b==='object'){if(b.id)inc['i:'+b.id]=1;inc[saBk(b)]=1}};
+    d.books.forEach(put);
+    tr.forEach(function(x){if(!x)return;if(x.t==='b')put(x.b);else if(Array.isArray(x.bks))x.bks.forEach(put)});
+    return books.concat(trashBks()).filter(function(b){return !inc['i:'+b.id]&&!inc[saBk(b)]}).length;
   }
   // 5冊以上消えるときは、すぐにそろえず確かめる(答えるまで同期を止める)
   function saAsk(r,n){
@@ -1992,6 +1994,9 @@ dialog input,dialog select{margin-bottom:10px}
     return saHead(c.code).then(function(sv){
       c=saConf();if(!c)return;
       var mod=c.mod||0;
+      // 一度そろえたのにサーバーに本棚がない → ほかの端末で新しい合言葉にはじめ直した(古い合言葉の本棚は消えた)
+      // (預けた直後は、サーバーの反映待ちで見つからないことがあるので、2分たってから判断する。その間は預けない)
+      if(sv<0&&c.ver>0){if(Date.now()-c.ver<120000)return;saSet(null);saUi();saEnded=true;return}
       // サーバーの方が新しい(ほかの端末で変えた)→受け取る。ただし、こちらにもっと新しい変更があれば、こちらを預ける
       if(sv>c.ver&&!(mod>sv))return saGet(c.code).then(function(r){
         if(!r)return;
@@ -2001,7 +2006,7 @@ dialog input,dialog select{margin-bottom:10px}
       // 預けるときの版は、サーバーの版より必ず大きくする(端末の時計がずれていても、預けた方が新しくなるように)
       if(mod||sv<0){var v=Math.max(mod||Date.now(),sv+1);return saPut(c,v).then(function(v2){var c2=saConf();if(!c2)return;c2.ver=v2;if(c2.mod===mod)c2.mod=0;saSet(c2)})}
     }).then(function(){
-      ok=true;var c2=saConf();if(saHold){saMsg('ほかの端末の本棚にそろえるか、確認を待っています。',1);return}saMsg(c2?'最後に同期:'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'');
+      ok=true;var c2=saConf();if(saEnded){saEnded=false;saMsg('この合言葉の同期は終わりました(ほかの端末で、新しい合言葉にはじめ直しました)。この端末の本棚はそのまま残ります。続けるときは、新しい合言葉を入れて「同期する」を押してください。',1);toast('同期が終わりました。新しい合言葉を入れて、同期し直してください。');return}if(saHold){saMsg('ほかの端末の本棚にそろえるか、確認を待っています。',1);return}saMsg(c2?'最後に同期:'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'');
     }).catch(function(e){saMsg('同期できませんでした('+(e&&e.message||e)+')。通信できるときに、また自動で試します。',1)})
     // 同期中に本棚を変えていたら、続けてもう一度(通信できなかったときは、1分ごとの同期に任せる)
     .then(function(){saBusy=false;var c3=saConf();if(ok&&c3&&c3.mod){clearTimeout(saT);saT=setTimeout(function(){syncRun(false)},3000)}});
@@ -2013,6 +2018,7 @@ dialog input,dialog select{margin-bottom:10px}
     if(!v){
       var nc=newSa();btn.disabled=true;saMsg('はじめています…');
       saSet({code:nc,ver:0,mod:Date.now()});saUi();
+      saDelOld();
       syncRun(false).then(function(){btn.disabled=false;var c=saConf();if(c&&c.ver){saMsg('同期をはじめました。合言葉は「合言葉を見る」でいつでも見られます。');saShow()}});
       return;
     }
@@ -2020,20 +2026,33 @@ dialog input,dialog select{margin-bottom:10px}
     btn.disabled=true;saMsg('つないでいます…');
     saGet(code).then(function(r){
       if(!r)throw new Error('nf');
-      // つなぐときは、この端末の本棚にない本・フォルダ・ゴミ箱を足してから、そろえた本棚を預ける(どちらの本も消えないように)
-      $('#io').value=JSON.stringify(r.data);$('#imp').click();$('#io').value='';$('#ioMsg').textContent='';
+      if(!Array.isArray(r.data.books))throw new Error('データが読めません');
+      // つなぐときは、まずサーバーの本棚(本のIDもそのまま)にそろえ、この端末にしかない本・フォルダ・ゴミ箱を足してから預ける。
+      // 本のIDをそろえておかないと、ほかの端末で「本が消える」と見えてしまう
+      var mine=saData();
+      saApplying=true;books=r.data.books;fdata=(r.data.folders&&typeof r.data.folders==='object')?r.data.folders:{};trash=Array.isArray(r.data.trash)?r.data.trash:[];save();
+      $('#io').value=mine;$('#imp').click();$('#io').value='';$('#ioMsg').textContent='';saApplying=false;render();
+      saDelOld(code);
       saSet({code:code,ver:r.ver,mod:Date.now()});$('#saIn').value='';saUi();
       return syncRun(false);
     }).then(function(){saMsg('同期しました。これからは本棚が自動でそろいます。')})
     .catch(function(e){saMsg(e&&e.message==='nf'?'この合言葉は見つかりません。打ち間違いがないか確かめてください。':'つなげませんでした('+(e&&e.message||e)+')。',1)})
     .then(function(){btn.disabled=false});
   };
+  // 前にやめた合言葉の本棚をサーバーから消す(keep:いまつないだ合言葉なら消さない)。前の合言葉で同期していた端末は、次の同期で終わる
+  function saDelOld(keep){
+    var o='';try{o=localStorage.getItem(SOLD)||''}catch(e){}
+    if(!normSa(o))return;try{localStorage.removeItem(SOLD)}catch(e){}
+    if(o===keep)return;
+    saId(o).then(function(id){return fetch(saUrl(id),{method:'DELETE'})}).catch(function(){});
+  }
   $('#saShow').onclick=saShow;
   var saStopArm=false;
   $('#saStop').onclick=function(){
     if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと同期をやめます';return}
+    var c=saConf();if(c)try{localStorage.setItem(SOLD,c.code)}catch(e){}
     saStopArm=false;this.textContent='同期をやめる';saSet(null);saHold=null;clearTimeout(saT);saUi();
-    saMsg('同期をやめました。この端末の本棚はそのまま残ります(ほかの端末の同期は続きます)。');
+    saMsg('同期をやめました。この端末の本棚はそのまま残ります(ほかの端末の同期は続きます)。もう一度はじめると新しい合言葉になり、前の合言葉の本棚はサーバーから消えます。');
   };
   saUi();
   // 開いたとき・画面に戻ったとき・1分ごと(画面が見えている間)に受け取る

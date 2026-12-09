@@ -2,13 +2,14 @@
 // 端末で暗号化したデータを預かる。暗号の鍵はコード・合言葉から端末側で作るので、ここでは中身を読めない。
 // 使うもの:KV(名前空間)を変数名 SHELF でつなぐ。
 //   /s/<64桁の16進数> … コードでのコピー。10分だけ預かる
-//   /k/<64桁の16進数> … 自動で同期。最後に書き込んでから400日預かる。版(保存した時刻)を X-Ver で受け渡す
+//   /k/<64桁の16進数> … 自動で同期。最後に書き込んでから400日預かる。版(保存した時刻)を X-Ver で受け渡す。
+//                         DELETE で消す(同期をやめて新しい合言葉ではじめ直したとき、前の合言葉の本棚を消す)
 const TTL_COPY = 600; // コピー:預かる時間(秒)
 const TTL_SYNC = 400 * 24 * 60 * 60; // 同期:最後の書き込みから預かる時間(秒)
 const MAX = 10 * 1024 * 1024; // 1回に預かれる大きさ(10MB)
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,PUT,DELETE,OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, X-Ver',
   'Access-Control-Expose-Headers': 'X-Ver',
   'Access-Control-Max-Age': '86400',
@@ -38,6 +39,10 @@ export default {
         return res('ok', 200, { 'X-Ver': String(v) });
       }
       await env.SHELF.put(key, body, { expirationTtl: TTL_COPY });
+      return res('ok');
+    }
+    if (req.method === 'DELETE' && sync) {
+      await env.SHELF.delete(key);
       return res('ok');
     }
     if (req.method === 'GET') {
