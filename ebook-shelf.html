@@ -1551,7 +1551,7 @@ dialog input,dialog select{margin-bottom:10px}
   // バックアップ:本棚をファイル(JSON)に保存する
   $('#expF').onclick=function(){
     var d=new Date(),ymd=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata})],{type:'application/json'}));
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata,trash:trash})],{type:'application/json'}));
     a.download='電子本棚-バックアップ-'+ymd+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
     var m=$('#ioMsg');m.style.color='var(--mute)';m.textContent='ファイルに保存しました('+books.length+'冊)。';
   };
@@ -1573,24 +1573,51 @@ dialog input,dialog select{margin-bottom:10px}
         if(typeof d.ord==='number')fdata[k].ord=d.ord;
         if(typeof d.added==='number')fdata[k].added=d.added;
       });
-      arr.forEach(function(b){
-        if(!b||typeof b.title!=='string')return;
+      // 読み込む本を、この本棚の形に整える(フォルダはこの本棚にあるものだけ)
+      var mk=function(b,nn){
         var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
-        if(exists(a,u)||(!a&&!u&&books.some(function(x){return x.title===b.title})))return;
         var ids=Array.isArray(b.fids)?b.fids.filter(function(x){return fdata[x]}):[];
         if(typeof b.folder==='string'&&b.folder){var fid=folderByName(b.folder,fo);if(ids.indexOf(fid)<0)ids.push(fid)}
-        var nb={id:uid(),title:b.title.slice(0,200),author:String(b.author||''),asin:a,url:u,img:/^(data:image\/|https:\/\/)/.test(b.img||'')?b.img:'',fids:ids,added:(+b.added||Date.now()-n),lastRead:(+b.lastRead||0)};
+        var nb={id:uid(),title:b.title.slice(0,200),author:String(b.author||''),asin:a,url:u,img:/^(data:image\/|https:\/\/)/.test(b.img||'')?b.img:'',fids:ids,added:(+b.added||Date.now()-nn),lastRead:(+b.lastRead||0)};
         if(a&&b.app===true)nb.app=true;
         if(b.done===true)nb.done=true;
         if(b.fav===true)nb.fav=true;
         if(b.hid===true)nb.hid=true;
         if(b.grp===true)nb.grp=true;
         if(typeof b.ord==='number')nb.ord=b.ord;
-        nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}books.push(nb);n++;
+        nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}
+        return nb;
+      };
+      // 本棚かゴミ箱にある同じ本(なければ undefined)。idm:読み込み元の本のID → この本棚の本のID(フォルダを元に戻すときに使う)
+      var idm={},have=function(b){
+        var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
+        var same=function(x){return (a&&x.asin===a)||(!a&&u&&x.url===u)||(!a&&!u&&x.title===b.title)};
+        var hit=books.filter(same)[0]||(trash.filter(function(x){return x.t==='b'&&same(x.b)})[0]||{}).b;
+        if(hit&&b.id)idm[b.id]=hit.id;
+        return hit;
+      };
+      arr.forEach(function(b){
+        if(!b||typeof b.title!=='string'||have(b))return;
+        var nb=mk(b,n);if(b.id)idm[b.id]=nb.id;books.push(nb);n++;
+      });
+      // ゴミ箱の中身も、まだないものを足す
+      var tn=0,tr=(raw&&!Array.isArray(raw)&&Array.isArray(raw.trash))?raw.trash:[];
+      tr.forEach(function(x){
+        if(!x||typeof x!=='object')return;
+        var at=+x.at||Date.now();
+        if(x.t==='b'&&x.b&&typeof x.b.title==='string'){if(have(x.b))return;var tb=mk(x.b,0);if(x.b.id)idm[x.b.id]=tb.id;trash.push({t:'b',b:tb,at:at});tn++}
+        else if(x.t==='f'&&x.f&&typeof x.f.name==='string'&&typeof x.id==='string'){
+          if(fdata[x.id]||trash.some(function(y){return y.t==='f'&&y.id===x.id}))return;
+          var f={name:x.f.name.slice(0,100),parent:typeof x.f.parent==='string'?x.f.parent:'',img:/^(data:image\/|https:\/\/)/.test(x.f.img||'')?x.f.img:''};
+          if(x.f.fav===true)f.fav=true;if(typeof x.f.added==='number')f.added=x.f.added;
+          // 入っていた本は、この本棚の本のIDに置き換える
+          var mem=(Array.isArray(x.members)?x.members:[]).map(function(i){return idm[i]}).filter(Boolean);
+          trash.push({t:'f',id:x.id,f:f,members:mem,kids:(Array.isArray(x.kids)?x.kids:[]).filter(function(k){return typeof k==='string'}),at:at});tn++;
+        }
       });
       // 読み込んだ本も、巻数の付いたシリーズはフォルダにまとめる
       var gr=groupSeries({});
-      save();render();m.style.color='var(--mute)';m.textContent=n+'冊を追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
+      save();render();m.style.color='var(--mute)';m.textContent=n+'冊を追加しました。'+(tn?'(ゴミ箱に'+tn+'件)':'')+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
     }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。この本棚で保存したファイルか確かめてください。'}
   };
   // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
@@ -1614,7 +1641,7 @@ dialog input,dialog select{margin-bottom:10px}
     if(!syncReady())return;
     var btn=this,code=newCode(),iv=crypto.getRandomValues(new Uint8Array(12));
     btn.disabled=true;syncMsg('コードを作っています…');$('#syncCode').hidden=true;
-    var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata}));
+    var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata,trash:trash}));
     Promise.all([codeId(code),codeKey(code),pack(data)]).then(function(r){
       return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},r[1],r[2][1]).then(function(ct){
         var out=new Uint8Array(13+ct.byteLength);out[0]=r[2][0];out.set(iv,1);out.set(new Uint8Array(ct),13);
