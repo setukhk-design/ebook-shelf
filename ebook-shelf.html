@@ -89,7 +89,7 @@ input[type=search],input[type=text],textarea,select{background:var(--panel);bord
 .btn[aria-pressed="true"]{background:var(--k);border-color:var(--k);color:#fff}
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
 summary{cursor:pointer;font-weight:700}
-/* コピー・追加・取り込みの切り替え */
+/* 同期・追加・取り込みの切り替え */
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 14px;padding:4px;background:var(--bg);border-radius:10px;width:fit-content;max-width:100%}
 .seg button{border:0;background:none;padding:7px 14px;border-radius:8px;cursor:pointer;color:var(--mute);font:inherit;font-weight:700}
 .seg button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -128,7 +128,8 @@ a.cover{text-decoration:none}
 .srow input{flex:0 1 180px;width:auto;min-width:0;margin:0}
 @media(max-width:600px){.srow{gap:6px}.srow .btn{padding:7px 9px;font-size:13px}.srow input{flex:1 1 auto;padding-left:8px;padding-right:8px}}
 .sync .t2{margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)}
-#sa{margin-top:6px;padding-top:4px;border-top:1px solid var(--line)}
+#sa .t2{margin-top:2px}
+#cp{margin-top:6px;padding-top:4px;border-top:1px solid var(--line)}
 .sync .code{display:block;margin-top:10px;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ink);user-select:all}
 #saOn .srow .code{margin-top:0}
 .hidx{position:absolute;top:6px;right:6px;z-index:2;height:24px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0 9px;cursor:pointer;opacity:0;transition:opacity .15s}
@@ -236,7 +237,7 @@ dialog input,dialog select{margin-bottom:10px}
   dialog .row .del{font-size:12px;white-space:nowrap}
   dialog .row #f_del{white-space:normal;min-width:0;flex:1;text-align:left}
   dialog .row #e_rf{border:0;background:none;padding:2px 0;font-size:12px;text-decoration:underline;color:var(--mute)}
-  /* ③ コピー・追加・取り込み・開き方の切り替えを1行に(名前を短くする) */
+  /* ③ 同期・追加・取り込み・開き方の切り替えを1行に(名前を短くする) */
   .seg{flex-wrap:nowrap}
   .seg button{padding:7px 10px;font-size:13px;white-space:nowrap}
   .seg .lg{display:none}
@@ -265,9 +266,9 @@ dialog input,dialog select{margin-bottom:10px}
 
   <!-- 本棚のコピー・本の追加・取り込みは、ボタン1つにまとめる(開くと中で切り替え) -->
   <details id="manage">
-    <summary id="manSum">＋ コピー・追加・取り込み</summary>
+    <summary id="manSum">＋ 同期・追加・取り込み</summary>
     <div class="seg" role="tablist" aria-label="切り替え">
-      <button type="button" role="tab" data-p="bak" aria-selected="true">コピー</button>
+      <button type="button" role="tab" data-p="bak" aria-selected="true">同期</button>
       <button type="button" role="tab" data-p="add" aria-selected="false"><span class="lg">本を</span>追加</button>
       <button type="button" role="tab" data-p="imp" aria-selected="false"><span class="lg">購入済み一覧から</span>取り込む</button>
       <button type="button" role="tab" data-p="mob" aria-selected="false" id="segMob" hidden>本の開き方</button>
@@ -298,18 +299,9 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
 
     <section class="mp" data-p="bak">
-    <div class="sync">
-      <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。まだない本だけ追加されます(コードは10分間有効)。</p>
-      <div class="srow">
-        <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
-        <input type="text" id="syncIn" placeholder="6桁のコード" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" aria-label="コード">
-        <button class="btn ghost" id="syncGet" type="button">読み込む</button>
-      </div>
-      <p class="err" id="syncMsg" role="status"></p>
-    </div>
-    <!-- 自動で同期:合言葉でつないだ端末どうし、本棚をずっと同じにする -->
+    <!-- 本棚を同期:合言葉でつないだ端末どうし、本棚をずっと同じにする -->
     <div class="sync" id="sa">
-      <p class="t2">自動で同期</p>
+      <p class="t2">本棚を同期</p>
       <div id="saOff">
         <p class="a">1台目:空のまま「同期する」→ 合言葉が出ます。<br>2台目から:その合言葉を入れて「同期する」。</p>
         <div class="srow">
@@ -325,6 +317,17 @@ dialog input,dialog select{margin-bottom:10px}
         </div>
       </div>
       <p class="err" id="saMsg" role="status"></p>
+    </div>
+    <!-- 本棚をコピー:コードで1回だけ、まだない本を追加する -->
+    <div class="sync" id="cp">
+      <p class="t2">本棚をコピー</p>
+      <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。まだない本だけ追加されます(コードは10分間有効)。</p>
+      <div class="srow">
+        <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
+        <input type="text" id="syncIn" placeholder="6桁のコード" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" aria-label="コード">
+        <button class="btn ghost" id="syncGet" type="button">読み込む</button>
+      </div>
+      <p class="err" id="syncMsg" role="status"></p>
     </div>
     <!-- バックアップ:ブラウザのデータが消えたときの備え。ファイルに保存して、あとから読み込める -->
     <details class="bk">
@@ -1046,7 +1049,7 @@ dialog input,dialog select{margin-bottom:10px}
   document.addEventListener('click',function(e){if(!$('#sortMenu').hidden&&!e.target.closest('.mw'))sortMenu(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#sortMenu').hidden){sortMenu(false);$('#sortBtn').focus()}});
   sortUi();
-  // 「コピー・追加・取り込み」の中の切り替え
+  // 「同期・追加・取り込み」の中の切り替え
   [].forEach.call(document.querySelectorAll('.seg button'),function(b){b.onclick=function(){
     [].forEach.call(document.querySelectorAll('.seg button'),function(x){x.setAttribute('aria-selected',String(x===b))});
     [].forEach.call(document.querySelectorAll('.mp'),function(m){m.hidden=m.dataset.p!==b.dataset.p});
@@ -1055,7 +1058,7 @@ dialog input,dialog select{margin-bottom:10px}
   if(MOBILE){
     // 開き方を一番左にして、開いたときに選ばれているようにする
     var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
-    $('#manSum').textContent='＋ 本の開き方・コピー・追加・取り込み';
+    $('#manSum').textContent='＋ 本の開き方・同期・追加・取り込み';
     var ml=$('#mobl');
     Object.keys(APPS).forEach(function(k){
       var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
@@ -1778,7 +1781,7 @@ dialog input,dialog select{margin-bottom:10px}
     }).catch(function(e){syncMsg(e&&e.message==='nf'?'コードが見つかりません。打ち間違いか、10分を過ぎて消えた可能性があります。コピー元でもう一度発行してください。':'読み込めませんでした('+(e&&e.message||'コードが違う可能性があります')+')。',1)})
     .then(function(){btn.disabled=false});
   };
-  // ===== 自動で同期 =====
+  // ===== 本棚を同期 =====
   // 合言葉(英小文字と数字の10文字。見間違えやすい 0・o・1・l・i は使わない)から、預け先の番号と暗号の鍵を端末の中で作る。
   // 本棚を変えると数秒後に預け、開いたとき・画面に戻ったとき・1分ごとに受け取る。2台で食い違ったら、新しく保存した方にそろえる。
   // 保存:ebookshelf:sync = {code:合言葉, ver:最後にそろえた版(保存した時刻), mod:まだ預けていない変更の時刻(なければ0)}
