@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アプリ起動テスト(iPhone・iPad)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;line-height:1.6;max-width:640px}
+h2{font-size:17px;margin:22px 0 6px}
+a.b{display:block;margin:8px 0;padding:12px 14px;border:1px solid #bbb;border-radius:8px;text-decoration:none;color:#14343b;background:#f6f9f8}
+a.b b{display:inline-block;min-width:2.4em}
+small{color:#667}
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">アプリ起動テスト(iPhone・iPad 用・一時的なページ)</h1>
+<p>ふだん電子本棚を開いているブラウザで、上から順に押してください。アプリが開いたものの記号を教えてください。</p>
+<p><small>開かないものは「アドレスが無効です」などと出るか、何も起きません。アプリが開いたら、ホーム画面などからこのページに戻ってください。「このページで“○○”を開きますか?」と聞かれたら「開く」を押してください。</small></p>
+
+<h2>楽天Kobo</h2>
+<div id="kobo"></div>
+<h2>DMMブックス</h2>
+<div id="dmm"></div>
+<h2>確認用(開けば成功の見本)</h2>
+<div id="ref"></div>
+
+<script>
+var L={
+  kobo:[['K1','kobo://'],['K2','kobo://home'],['K3','rakutenkobo://'],['K4','koboapp://'],['K5','kobobooks://'],['K6','rakutenkoboapp://']],
+  dmm:[['D1','dmmbooks://'],['D2','dmmbook://'],['D3','dmm-books://'],['D4','dmmebook://'],['D5','dmm://'],['D6','dmmapp://'],['D7','com.dmm.app.dmmbooks://']],
+  ref:[['R1','kindle://']]
+};
+Object.keys(L).forEach(function(k){
+  L[k].forEach(function(x){
+    var a=document.createElement('a');a.className='b';a.href=x[1];
+    var b=document.createElement('b');b.textContent=x[0];a.appendChild(b);a.appendChild(document.createTextNode(' '+x[1]));
+    document.getElementById(k).appendChild(a);
+  });
+});
+</script>
+</body>
+</html>
