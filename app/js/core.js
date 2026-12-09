@@ -217,7 +217,7 @@ function links(b){
   if(b.asin)return [['ブラウザで読む','https://read.amazon.co.jp/?asin='+b.asin,1]];
   var dm=(b.url||'').match(/^https:\/\/book\.dmm\.com\/product\/\d+\/([a-z0-9_]+)\/?(?:[?#]|$)/i);
   if(dm)return [['ブラウザで読む',dmmRead(dm[1]),1]];
-  // 楽天Kobo:#ebs-read= 付きのリンクは、拡張機能がライブラリからそのまま読む画面を開く
+  // 楽天Kobo・honto:#ebs-read= 付きのリンクは、拡張機能がそのまま読む画面を開く
   if(/#ebs-read=/.test(b.url||''))return [['ブラウザで読む',b.url,1]];
   if(b.url)return [['今すぐ読む',b.url,1]];
   return [];

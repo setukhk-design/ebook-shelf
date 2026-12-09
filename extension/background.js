@@ -219,7 +219,8 @@ async function grab(s) {
           throw new Error(ac.signal.aborted ? u.split('?')[0] + ' が30秒で返ってきませんでした' : (e && e.message) || String(e));
         } finally { clearTimeout(tm); }
       };
-      const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
+      // 作品ページ。#ebs-read= を付けておくと、拡張機能(honto.js)がそのまま読む画面を開く
+      const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html#ebs-read=' + id;
       const cover = (id) => 'https://img.honto.jp/item/7/400/0/' + id + '_1.jpg';
       // シリーズの本棚(series.html。巻数順 srt=0)から、持っている巻を取り出す。持っていない巻も「未購入」と灰色(…--gray)で並ぶので除く。
       // ページの HTML に巻がなければ、見えない枠(iframe)で実際に開き、巻が並ぶのを待って読み取る(1ページ目だけ。長くても1分)
