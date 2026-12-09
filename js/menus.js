@@ -142,3 +142,51 @@ $('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=fals
 $('#tabHid').onclick=function(){view='hidden';folder='';sel={};selF={};selMode=false;render()};
 $('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
 $('#tabLists').onclick=function(){view='lists';folder='';sel={};selF={};selMode=false;render()};
+// タブの並べ替え:ドラッグで入れ替える(マウスは少し動かすと、スマホ・タブレットは0.4秒長押ししてから)。
+// 並びは端末ごとに ebookshelf:tabs に保存(タブのIDの一覧)。保存した並びにないタブ(あとで増えたものなど)は右端に置く
+(function(){
+  var TABKEY='ebookshelf:tabs',bar=document.querySelector('.tabs'),drag=null,timer=0,noClick=false;
+  try{
+    var ord=JSON.parse(localStorage.getItem(TABKEY)||'null');
+    if(Array.isArray(ord)){
+      var all=[].slice.call(bar.children),known=ord.map(function(id){return document.getElementById(id)}).filter(function(t){return t&&t.parentNode===bar});
+      known.concat(all.filter(function(t){return known.indexOf(t)<0})).forEach(function(t){bar.appendChild(t)});
+    }
+  }catch(e){}
+  function begin(st){st.on=true;st.t.classList.add('tabdrag');try{bar.setPointerCapture(st.id)}catch(e){}}
+  bar.addEventListener('pointerdown',function(e){
+    var t=e.target.closest('.tab');if(!t||e.button>0)return;
+    var st={t:t,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,touch:e.pointerType!=='mouse'};
+    drag=st;clearTimeout(timer);
+    if(st.touch)timer=setTimeout(function(){if(drag===st)begin(st)},400);
+  });
+  bar.addEventListener('pointermove',function(e){
+    var st=drag;if(!st||e.pointerId!==st.id)return;
+    if(!st.on){
+      var d=Math.max(Math.abs(e.clientX-st.x),Math.abs(e.clientY-st.y));
+      // スマホ・タブレットで長押しの前に動いたら、横スクロールとみなす
+      if(st.touch){if(d>8){clearTimeout(timer);drag=null}return}
+      if(d<6)return;
+      begin(st);
+    }
+    e.preventDefault();
+    // 指(マウス)の下のタブの、左半分なら前・右半分なら後ろに入れる
+    var over=[].filter.call(bar.children,function(x){if(x.hidden||x===st.t)return false;var r=x.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right})[0];
+    if(over){var r=over.getBoundingClientRect();bar.insertBefore(st.t,e.clientX<r.left+r.width/2?over:over.nextSibling)}
+    // 端に来たら、タブの列をスクロール
+    var br=bar.getBoundingClientRect();if(e.clientX<br.left+30)bar.scrollLeft-=12;else if(e.clientX>br.right-30)bar.scrollLeft+=12;
+  });
+  function end(e){
+    var st=drag;if(!st||e.pointerId!==st.id)return;
+    clearTimeout(timer);drag=null;if(!st.on)return;
+    st.t.classList.remove('tabdrag');
+    // ドラッグのあとのクリックで、タブが切り替わらないようにする
+    noClick=true;setTimeout(function(){noClick=false},50);
+    try{localStorage.setItem(TABKEY,JSON.stringify([].map.call(bar.children,function(x){return x.id})))}catch(x){}
+  }
+  bar.addEventListener('pointerup',end);
+  bar.addEventListener('pointercancel',end);
+  bar.addEventListener('click',function(e){if(noClick){e.stopPropagation();e.preventDefault()}},true);
+  // ドラッグ中は、画面やタブの列がスクロールしないようにする
+  bar.addEventListener('touchmove',function(e){if(drag&&drag.on)e.preventDefault()},{passive:false});
+})();
