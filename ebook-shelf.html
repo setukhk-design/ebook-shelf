@@ -831,10 +831,16 @@ dialog input,dialog select{margin-bottom:10px}
     }else{
       // スマホ・タブレット:ブックマークで取り込むのを一番にすすめ、ほかの端末と同期・コピーも案内する
       if(MOBILE){
-        w.appendChild(el('p','','ストアで買った本は、ブックマークを使って、購入済み一覧からまとめて取り込めます(ブックマークは最初に1回作るだけ)。'));
-        var bb=el('button','btn','ブックマークで本を取り込む');bb.type='button';bb.style.marginBottom='16px';
-        bb.onclick=function(e){e.stopPropagation();$('#bmOpen').click()};w.appendChild(bb);
-        syncBox(false);
+        // Android の Chrome は取り込み用のブックマークが使いにくいので、ほかの端末で取り込んで同期するのをすすめる
+        if(ANDROID){
+          w.appendChild(el('p','','ストアで買った本は、パソコン(拡張機能)やタブレットで取り込み、「本棚を同期」でそろえると、このスマホにも入ります。'));
+          syncBox(true);
+        }else{
+          w.appendChild(el('p','','ストアで買った本は、ブックマークを使って、購入済み一覧からまとめて取り込めます(ブックマークは最初に1回作るだけ)。'));
+          var bb=el('button','btn','ブックマークで本を取り込む');bb.type='button';bb.style.marginBottom='16px';
+          bb.onclick=function(e){e.stopPropagation();$('#bmOpen').click()};w.appendChild(bb);
+          syncBox(false);
+        }
         w.appendChild(el('p','','1回だけ同じにするなら、コピー元で「コードを発行」し、ここでそのコードを入力します。'));
         var bc=el('button','btn ghost','コードで本棚をコピー');bc.type='button';bc.style.marginBottom='16px';
         bc.onclick=function(e){e.stopPropagation();openBak('#syncIn')};w.appendChild(bc);
@@ -2066,7 +2072,8 @@ dialog input,dialog select{margin-bottom:10px}
     $('#bmOpen').onclick=function(){$('#bmd_cp').textContent='コードをコピー';$('#bmd').showModal()};
     $('#bmd_x').onclick=function(){$('#bmd').close()};
     // 拡張機能があれば、そちらのボタンを出す(少し待ってから判定)
-    setTimeout(function(){$('#bmbar').hidden=!$('#updbar').hidden},700);
+    // Android の Chrome では、ブックマークをアドレス欄から呼び出す必要があって使いにくいので出さない
+    setTimeout(function(){$('#bmbar').hidden=!$('#updbar').hidden||ANDROID},700);
   })();
   // 編集画面などの白い枠の外(暗い部分)をクリックしたら、キャンセルと同じく閉じる。
   // 枠の中で押して外で離した(文字の選択など)ときは閉じない
