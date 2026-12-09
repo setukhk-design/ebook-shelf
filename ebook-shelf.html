@@ -530,25 +530,28 @@ dialog input,dialog select{margin-bottom:10px}
   // スマホ(iPhone・iPad・Android)かどうか
   var MOBILE=document.documentElement.classList.contains('touch'),ANDROID=/Android/i.test(navigator.userAgent);
   // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類(host:その後ろに付ける部分。なければ home)、
-  // (Android で kindle:// と kobo:// は起動できることを確認済み。DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
+  // (Android で kindle:// と kobo://、iPad で kindle:// と kobo:// と dmmbooks:// は起動できることを確認済み。
+  //  Android の DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
   var APPS={
     kindle:{name:'Kindle',ios:'https://apps.apple.com/jp/app/id302584613',iosUrl:'kindle://',pkg:'com.amazon.kindle',scheme:'kindle'},
-    kobo:{name:'楽天Kobo',ios:'https://apps.apple.com/jp/app/id627457804',pkg:'jp.co.rakuten.kobo',scheme:'kobo',host:''},
-    dmm:{name:'DMMブックス',ios:'https://apps.apple.com/jp/app/id481155379',pkg:'com.dmm.app.dmmbooks_google_play'}
+    kobo:{name:'楽天Kobo',ios:'https://apps.apple.com/jp/app/id627457804',iosUrl:'kobo://',pkg:'jp.co.rakuten.kobo',scheme:'kobo',host:''},
+    dmm:{name:'DMMブックス',ios:'https://apps.apple.com/jp/app/id481155379',iosUrl:'dmmbooks://',pkg:'com.dmm.app.dmmbooks_google_play'}
   };
   // スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければアプリを起動
   var MKEY='ebookshelf:mopen';
   function mOpen(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return {}}}
   function mApp(b){return !!(APPS[b.store]&&(b.asin||b.url)&&mOpen()[b.store]!=='web')}
-  // アプリを起動するリンク。Android は起動できなければ Google Play へ、iPhone は起動用リンクを試してだめなら App Store へ
+  // アプリを起動するリンク。href:押したときに開くリンク、store:ストアのページ、direct:アプリを直接起動するか。
+  // 直接起動できるものは、どの端末でも「アプリを起動し、お知らせにストアのボタンを出す」(Android は入っていなければ自動で Google Play にも移る)。
+  // 直接起動できないもの(Android の DMMブックス)は、ストアのページを開き、そこの「開く」で起動してもらう
   function appLink(st){
     var a=APPS[st];
     if(ANDROID){
-      var gp=a.pkg?'https://play.google.com/store/apps/details?id='+a.pkg:a.play;
-      if(a.pkg&&a.scheme)return {href:'intent://'+(a.host!=null?a.host:'home')+'#Intent;scheme='+a.scheme+';package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(gp)+';end',direct:1};
-      return {href:gp};
+      var gp='https://play.google.com/store/apps/details?id='+a.pkg;
+      if(a.scheme)return {href:'intent://'+(a.host!=null?a.host:'home')+'#Intent;scheme='+a.scheme+';package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(gp)+';end',store:gp,direct:1};
+      return {href:gp,store:gp};
     }
-    return a.iosUrl?{href:a.ios,tryUrl:a.iosUrl,direct:1}:{href:a.ios};
+    return a.iosUrl?{href:a.iosUrl,store:a.ios,direct:1}:{href:a.ios,store:a.ios};
   }
   // アプリで開く本か(表紙の右上などに「・アプリ」と出す)
   // 表紙の形を画像の縦横の比に合わせる(横÷縦を 0.5〜1 の間にする。それより細長い・横長の画像は、はみ出た分だけ切る)
@@ -722,16 +725,11 @@ dialog input,dialog select{margin-bottom:10px}
         // アプリで開く本は、アプリの検索に貼り付けられるようにタイトルをコピーする
         try{navigator.clipboard.writeText(b.title)}catch(er){}
         if(!al){toast('Kindleアプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。');return}
-        var an=APPS[b.store].name;
-        // iPhone・iPad:アプリが入っているかはページから分からないので、起動用リンクだけ開き、
-        // お知らせに「App Store」ボタンを出す(アプリが開かなかったときに押してもらう)。
-        // (前は1.5秒後に自動で App Store を開いていたが、アプリから戻ったときに App Store が出てしまうため、やめた)
-        if(al.tryUrl){
-          e.preventDefault();
-          toast(an+'アプリを起動します(タイトルはコピー済み)。アプリが開かないときは、入っていないので App Store から入れてください。',null,['App Store',al.href]);
-          location.href=al.tryUrl;return;
-        }
-        toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
+        var an=APPS[b.store].name,sn=ANDROID?'Google Play':'App Store';
+        // アプリが入っているかはページから分からないので、起動用リンクを開き、お知らせにストアのボタンを出す(開かなかったときに押してもらう)
+        // (自動でストアを開くと、アプリから戻ったときにストアが出てしまうので、iPhone・iPad では自動にしない)
+        if(al.direct)toast(an+'アプリを起動します(タイトルはコピー済みなので、アプリの検索欄に貼り付けられます)。開かないときは、アプリを '+sn+' から入れてください。',null,[sn,al.store]);
+        else toast(an+'アプリの '+sn+' のページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
       });
     }
     cv.style.background='hsl('+hue(b.title)+',35%,36%)';
