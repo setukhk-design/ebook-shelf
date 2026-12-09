@@ -1,0 +1,15 @@
+{
+  "name": "電子本棚",
+  "short_name": "電子本棚",
+  "description": "Kindle・楽天Kobo・DMMブックス・紙の本を1つの本棚にまとめるアプリ",
+  "start_url": "ebook-shelf.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8edeb",
+  "theme_color": "#14343b",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
