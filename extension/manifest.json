@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "電子本棚 更新",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックスの購入済みの本をまとめて取り込みます。楽天Koboの本を電子本棚からすぐ読めるようにします。",
   "permissions": ["scripting", "storage"],
   "host_permissions": [
@@ -11,7 +11,7 @@
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
-    { "matches": ["file:///*"], "js": ["content.js"], "run_at": "document_idle" },
+    { "matches": ["file:///*", "https://setukhk-design.github.io/ebook-shelf/*"], "js": ["content.js"], "run_at": "document_idle" },
     { "matches": ["https://books.rakuten.co.jp/e-book/kobo/library/*"], "js": ["kobo.js"], "run_at": "document_start" }
   ]
 }
