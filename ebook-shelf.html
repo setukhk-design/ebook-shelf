@@ -6,17 +6,17 @@
 <title>電子本棚</title>
 <meta name="app" content="ebook-shelf">
 <!-- ホーム画面に追加したとき、アプリのように全画面で開く(アイコン・名前) -->
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="app/manifest.webmanifest">
 <meta name="theme-color" content="#14343b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="電子本棚">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="app/icon-180.png">
+<link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/shelf.css">
-<script src="js/head.js"></script>
+<link rel="stylesheet" href="app/css/shelf.css">
+<script src="app/js/head.js"></script>
 </head>
 <body>
 <main>
@@ -169,7 +169,7 @@
   </div>
 
 <!-- タブは、サービス・検索などのボタンの行の下に置く -->
-  <!-- タブ。ドラッグ(スマホ・タブレットは長押ししてから)で並べ替えられる(js/menus.js) -->
+  <!-- タブ。ドラッグ(スマホ・タブレットは長押ししてから)で並べ替えられる(app/js/menus.js) -->
   <div class="tabs" role="tablist">
     <button class="tab" id="tabAll" role="tab" type="button" aria-selected="true">すべて</button>
     <button class="tab" id="tabLists" role="tab" type="button" aria-selected="false">購入一覧</button>
@@ -330,16 +330,16 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="js/core.js"></script>
-<script src="js/render.js"></script>
-<script src="js/menus.js"></script>
-<script src="js/dnd.js"></script>
-<script src="js/dialogs.js"></script>
-<script src="js/import.js"></script>
-<script src="js/copy.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/bookmarklet.js"></script>
-<script src="js/extension.js"></script>
-<script src="js/main.js"></script>
+<script src="app/js/core.js"></script>
+<script src="app/js/render.js"></script>
+<script src="app/js/menus.js"></script>
+<script src="app/js/dnd.js"></script>
+<script src="app/js/dialogs.js"></script>
+<script src="app/js/import.js"></script>
+<script src="app/js/copy.js"></script>
+<script src="app/js/sync.js"></script>
+<script src="app/js/bookmarklet.js"></script>
+<script src="app/js/extension.js"></script>
+<script src="app/js/main.js"></script>
 </body>
 </html>
