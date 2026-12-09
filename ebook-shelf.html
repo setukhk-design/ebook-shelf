@@ -165,6 +165,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #cd{width:min(340px,88vw);text-align:center}
 #cd .row{justify-content:center}
 .bigcode{display:block;margin:14px 0 8px;font:700 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;padding-left:.18em;color:var(--ink);user-select:all}
+.bigcode.long{font-size:30px;letter-spacing:.08em;padding-left:.08em}
 dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 dialog input,dialog select{margin-bottom:10px}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
@@ -317,9 +318,9 @@ dialog input,dialog select{margin-bottom:10px}
         </div>
       </div>
       <div id="saOn" hidden>
-        <p class="a">同期中。この合言葉をほかの端末で入れると、本棚がいつも同じになります。</p>
-        <div class="srow"><b id="saCode" class="code"></b><button class="btn ghost" id="saCopy" type="button">コピー</button></div>
-        <div class="srow" style="margin-top:8px">
+        <p class="a">同期中です。本棚は自動でそろいます。</p>
+        <div class="srow">
+          <button class="btn ghost" id="saShow" type="button">合言葉を見る</button>
           <button class="btn ghost" id="saStop" type="button">同期をやめる</button>
         </div>
       </div>
@@ -483,9 +484,9 @@ dialog input,dialog select{margin-bottom:10px}
     <button class="btn ghost" id="p_x" type="button">キャンセル</button>
   </div>
 </dialog>
-<!-- 発行したコピー用のコードを、画面の真ん中に大きく出す -->
-<dialog id="cd" aria-label="コピー用のコード">
-  <p class="t" style="margin:0">コピー用のコード</p>
+<!-- コピー用のコード・同期の合言葉を、画面の真ん中に大きく出す -->
+<dialog id="cd" aria-label="コード">
+  <p class="t" id="cd_t" style="margin:0"></p>
   <b id="cd_code" class="bigcode"></b>
   <p class="a" id="cd_msg"></p>
   <div class="row">
@@ -1743,13 +1744,16 @@ dialog input,dialog select{margin-bottom:10px}
     }).then(function(res){
       if(!res.ok)throw new Error(res.status===413?'本棚が大きすぎます':'サーバーの応答 '+res.status);
       var till=new Date(Date.now()+6e5).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-      $('#cd_code').textContent=fmtCode(code);$('#cd_cp').textContent='コピー';
-      $('#cd_msg').textContent='コピー先の端末で、このコードを入れて「読み込む」を押してください。'+till+'まで有効です。';
-      $('#cd').showModal();
+      showCode('コピー用のコード',fmtCode(code),'コピー先の端末で、このコードを入れて「読み込む」を押してください。'+till+'まで有効です。');
       syncMsg('コード '+code+' を発行しました('+till+'まで有効)。');
     }).catch(function(e){syncMsg('コードを発行できませんでした('+(e&&e.message||e)+')。通信できるか確かめて、もう一度試してください。',1)})
     .then(function(){btn.disabled=false});
   };
+  // コード・合言葉を画面の真ん中のウィンドウに出す
+  function showCode(t,code,msg){
+    $('#cd_t').textContent=t;var c=$('#cd_code');c.textContent=code;c.classList.toggle('long',code.length>6);
+    $('#cd_msg').textContent=msg;$('#cd_cp').textContent='コピー';$('#cd').showModal();
+  }
   $('#cd_x').onclick=function(){$('#cd').close()};
   $('#cd_cp').onclick=function(){
     var b=this,t=$('#cd_code').textContent;
@@ -1790,7 +1794,8 @@ dialog input,dialog select{margin-bottom:10px}
     return saKeyC[c];
   }
   function saMsg(t,bad){var m=$('#saMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
-  function saUi(){var c=saConf();$('#saOff').hidden=!!c;$('#saOn').hidden=!c;if(c)$('#saCode').textContent=c.code}
+  function saUi(){var c=saConf();$('#saOff').hidden=!!c;$('#saOn').hidden=!c}
+  function saShow(){var c=saConf();if(c)showCode('同期の合言葉',c.code,'ほかの端末で、この合言葉を入れて「同期する」を押すと、本棚がいつも同じになります。人には教えないでください。')}
   function saData(){return JSON.stringify({version:2,books:books,folders:fdata,trash:trash})}
   // 本棚を変えたとき(save のたび)に呼ばれる。同期中なら「まだ預けていない変更」として覚え、3秒後に預ける
   function syncTouch(){
@@ -1855,7 +1860,7 @@ dialog input,dialog select{margin-bottom:10px}
     if(!v){
       var nc=newSa();btn.disabled=true;saMsg('はじめています…');
       saSet({code:nc,ver:0,mod:Date.now()});saUi();
-      syncRun(false).then(function(){btn.disabled=false;var c=saConf();if(c&&c.ver)saMsg('同期をはじめました。ほかの端末で、上の合言葉を入れて「同期する」を押してください。')});
+      syncRun(false).then(function(){btn.disabled=false;var c=saConf();if(c&&c.ver){saMsg('同期をはじめました。合言葉は「合言葉を見る」でいつでも見られます。');saShow()}});
       return;
     }
     var code=normSa(v);if(!code){saMsg('合言葉は、英小文字と数字の10文字です(例: k7m2x9qa4h)。',1);return}
@@ -1870,12 +1875,7 @@ dialog input,dialog select{margin-bottom:10px}
     .catch(function(e){saMsg(e&&e.message==='nf'?'この合言葉は見つかりません。打ち間違いがないか確かめてください。':'つなげませんでした('+(e&&e.message||e)+')。',1)})
     .then(function(){btn.disabled=false});
   };
-  $('#saCopy').onclick=function(){
-    var c=saConf();if(!c)return;
-    var done=function(){saMsg('合言葉をコピーしました。')};
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c.code).then(done,function(){saMsg('コピーできませんでした。合言葉を書き写してください。',1)});
-    else saMsg('コピーできませんでした。合言葉を書き写してください。',1);
-  };
+  $('#saShow').onclick=saShow;
   var saStopArm=false;
   $('#saStop').onclick=function(){
     if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと同期をやめます';return}
