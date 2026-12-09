@@ -230,7 +230,7 @@ var LISTS={
   bookwalker:[['トップページ','https://bookwalker.jp/']],honto:[['トップページ','https://honto.jp/ebook.html']],reader:[['トップページ','https://ebookstore.sony.jp/']],
   gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['トップページ','https://manga.line.me/']],piccoma:[['トップページ','https://piccoma.com/web/']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
-  unext:[['トップページ','https://video.unext.jp/book']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
+  unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
   kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['トップページ','https://shonenjumpplus.com/']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
 };
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
