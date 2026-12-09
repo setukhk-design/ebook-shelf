@@ -166,6 +166,10 @@ textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:12px}
 .cr small{color:var(--mute);word-break:break-all;flex-basis:100%;padding-left:24px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(420px,92vw);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+/* 読み込み中のくるくる */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--k);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 #cd{width:min(340px,88vw);text-align:center}
 #bmd{width:min(500px,92vw)}
 #bmd_ls{display:flex;flex-wrap:wrap;gap:6px}
@@ -291,6 +295,7 @@ dialog input,dialog select{margin-bottom:10px}
   <div class="bar" id="updbar" hidden>
     <button class="btn" id="upd" type="button">↻ ストアから本を読み込む</button>
     <button class="btn ghost" id="updSet" type="button" title="読み込むサービスを選ぶ">⚙ 読み込むサービス選択</button>
+    <button class="btn ghost" id="updStop" type="button" hidden>■ 止める</button>
     <span class="a" id="updmsg" role="status"></span>
     <div id="updres" style="flex-basis:100%;display:flex;flex-direction:column;gap:6px" hidden></div>
   </div>
@@ -446,7 +451,6 @@ dialog input,dialog select{margin-bottom:10px}
     <span class="brk"></span>
     <button class="btn ghost" id="sHide" type="button">隠す</button>
     <button class="btn ghost" id="sDel" type="button">削除</button>
-    <button class="btn ghost" id="sUnf" type="button" hidden>フォルダを解除</button>
     <span class="a" id="sn"></span>
   </div>
 
@@ -588,7 +592,7 @@ dialog input,dialog select{margin-bottom:10px}
 
 <script>
 (function(){
-  var KEY='ebookshelf:v1',FKEY='ebookshelf:folders:v2',OLDF='ebookshelf:folders:v1',books=[],fdata={},store='all',q='',folder='',view='all',sort=(function(){try{return localStorage.getItem('ebookshelf:sort')||'new'}catch(e){return 'new'}})(),selMode=false,sel={},cand=[],candImg={},layout=(function(){try{return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'}catch(e){return 'grid'}})(),editId=null,delArm=false,rmImg=false,origStore='',sdArm=false,suArm=false,drag=null,selF={},curTiles=[],curItems=[];
+  var KEY='ebookshelf:v1',FKEY='ebookshelf:folders:v2',OLDF='ebookshelf:folders:v1',books=[],fdata={},store='all',q='',folder='',view='all',sort=(function(){try{return localStorage.getItem('ebookshelf:sort')||'new'}catch(e){return 'new'}})(),selMode=false,sel={},cand=[],candImg={},layout=(function(){try{return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'}catch(e){return 'grid'}})(),editId=null,delArm=false,rmImg=false,origStore='',sdArm=false,drag=null,selF={},curTiles=[],curItems=[];
   try{books=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){books=[]}
   if(!Array.isArray(books))books=[];
   try{fdata=JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){fdata={}}
@@ -1013,7 +1017,7 @@ dialog input,dialog select{margin-bottom:10px}
     $('#tabTrash').hidden=!trash.length;$('#tabTrash').textContent='ゴミ箱 '+trash.length;$('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
     var nh=nHidden();$('#tabHid').hidden=!nh;$('#tabHid').textContent='隠したもの '+nh;$('#tabHid').setAttribute('aria-selected',String(view==='hidden'));
     $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
-    $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';$('#sDel').textContent='削除';sdArm=false;$('#sUnf').textContent='フォルダを解除';suArm=false;$('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sHide').textContent=view==='hidden'?'表示する':'隠す';$('#sHide').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sUnf').hidden=!Object.keys(selF).length;$('#selBtn').textContent=selMode?'選択を終了':'選択';
+    $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';$('#sDel').textContent='削除';sdArm=false;$('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#sHide').textContent=view==='hidden'?'表示する':'隠す';$('#sHide').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;$('#selBtn').textContent=selMode?'選択を終了':'選択';
     var al=$('#al');al.replaceChildren();var au={};books.forEach(function(b){if(b.author)au[b.author]=1});Object.keys(au).sort().forEach(function(n){addOpt(al,n,'')});
     var g=$('#grid');g.replaceChildren();
     $('#tabLists').setAttribute('aria-selected',String(view==='lists'));
@@ -1443,11 +1447,6 @@ dialog input,dialog select{margin-bottom:10px}
   $('#sAll').onclick=function(){curItems.forEach(function(i){sel[i]=1});curTiles.forEach(function(i){selF[i]=1});render()};
   $('#sNone').onclick=function(){sel={};selF={};render()};
   function selFIds(){return Object.keys(selF).filter(function(i){return fdata[i]})}
-  $('#sUnf').onclick=function(){
-    var ids=selFIds();if(!ids.length)return;
-    if(!suArm){suArm=true;this.textContent='もう一度押すと'+ids.length+'フォルダを解除';return}
-    var u=snap();ids.forEach(function(id){if(fdata[id])disbandQuiet(id)});selF={};suArm=false;save();render();toast(ids.length+'フォルダを解除しました。',u);
-  };
   // 選んだ本・フォルダをゴミ箱へ(フォルダは中のフォルダ・本ごと)
   $('#sDel').onclick=function(){
     var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
@@ -2055,8 +2054,8 @@ dialog input,dialog select{margin-bottom:10px}
   // 「ストアから本を取り込む」(拡張機能がないとき):ブックマークの作り方と、各ストアの購入済み一覧へのリンクを出す
   (function(){
     var IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    var steps=IOS?['下の「コードをコピー」を押す','この電子本棚のページのまま、共有ボタン →「ブックマークを追加」。名前を「電子本棚に取り込む」にして保存する(ほかのページを開いているときに追加すると、そのページのブックマークになります)','ブックマークの一覧 →「編集」→ いま追加したブックマークを選び、アドレスを全部消して、コピーしたコードを貼り付けて保存する','使うときは、ストアの購入済み一覧で、ブックマークの一覧から「電子本棚に取り込む」を押す']
-      :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの ⋮ →「編集」で、名前を「ebs」に、URL をコピーしたコードに置き換えて保存する','使うときは、ストアの購入済み一覧で、アドレス欄に「ebs」と入力し、候補に出る ☆ 付きの「ebs」を押す(ブックマークの一覧から押しても動きません。Chrome の仕様です)']
+    var steps=IOS?['下の「コードをコピー」を押す','この電子本棚のページのまま、共有ボタン →「ブックマークを追加」。名前を「📚 電子本棚に取り込む」にして保存する(ほかのページを開いているときに追加すると、そのページのブックマークになります)','ブックマークの一覧 →「編集」→ いま追加したブックマークを選び、アドレスを全部消して、コピーしたコードを貼り付けて保存する','使うときは、ストアの購入済み一覧で、ブックマークの一覧から「📚 電子本棚に取り込む」を押す']
+      :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの右の ⋮ →「編集」を開く。名前を「ebs 📚電子本棚に取り込む」に、URL を(全部消してから)コピーしたコードに置き換えて、← で戻る','使うときは、ストアの購入済み一覧を開き、画面の上のアドレス欄をタップして「ebs」と入力する。下に出る候補のうち ☆ 付きの「ebs 📚電子本棚に取り込む」を押す','※ Android の Chrome は、ブックマークの一覧から押しても動きません(Chrome の決まり)。アドレス欄から呼び出すので、打ちやすい「ebs」を名前の先頭にしています']
       :['下の「📚 電子本棚に取り込む」を、ブックマークバーにドラッグする(バーが出ていなければ Ctrl+Shift+B)'];
     var ol=$('#bmd_steps');steps.forEach(function(t){ol.appendChild(el('li','',t))});
     var PWA=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
@@ -2087,6 +2086,10 @@ dialog input,dialog select{margin-bottom:10px}
     if(e.source!==window||!e.data||e.data.src!=='ebs-ext')return;
     if(e.data.type==='ready'){var was=$('#updbar').hidden;$('#updbar').hidden=false;$('#bmbar').hidden=true;if(was&&!books.length)render()}
     if(e.data.type==='result')updDone(e.data.results||{},e.data.error||'');
+    // 新しい版の拡張機能:サービスごとに進み具合と結果が届く
+    if(e.data.type==='step'&&updBusy&&NAMES[e.data.store])updStatus(NAMES[e.data.store]+'を読み込んでいます…('+((+e.data.i||0)+1)+'/'+(+e.data.n||updReq.length)+')');
+    if(e.data.type==='progress'&&updBusy&&NAMES[e.data.store])updRow(e.data.store,e.data.result);
+    if(e.data.type==='done'&&updBusy)updFinish(!!e.data.cancelled,e.data.error||'');
   });
   // 「読み込むサービス選択」の画面。then が true なら、保存したらそのまま更新する
   function openUs(then){
@@ -2117,35 +2120,52 @@ dialog input,dialog select{margin-bottom:10px}
     if(!st||!st.length){openUs(true);return}
     startUpd(st);
   };
+  // 読み込みの集計(サービスごとの結果が届くたびに足していく)
+  var updAcc=null;
+  function updStatus(t){var m=$('#updmsg');m.style.color='var(--mute)';m.replaceChildren(el('span','spin'),document.createTextNode(t))}
   function startUpd(st){
-    updBusy=true;updReq=st.slice();$('#upd').disabled=true;$('#updSet').disabled=true;$('#updres').hidden=true;
-    var m=$('#updmsg');m.style.color='var(--mute)';m.textContent='読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)';
+    updBusy=true;updReq=st.slice();$('#upd').disabled=true;$('#updSet').disabled=true;
+    $('#updres').replaceChildren();$('#updres').hidden=true;
+    $('#updStop').hidden=false;$('#updStop').disabled=false;
+    updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}};
+    updStatus('読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)');
     window.postMessage({src:'ebs-page',type:'update',stores:st},'*');
   }
-  // 更新の結果を、サービスごとに1行ずつ出す。ログインが必要なサービスには、ログインのためのボタンを付ける
+  $('#updStop').onclick=function(){if(!updBusy)return;this.disabled=true;updStatus('止めています…');window.postMessage({src:'ebs-page',type:'cancel'},'*')};
+  // 1つのサービスの結果を本棚に入れて、1行出す
+  function updRow(k,r){
+    var a=updAcc,box=$('#updres');if(!a||a.done[k])return;a.done[k]=1;
+    r=r||{ok:false,err:'fail'};var x={added:0,fill:0,grouped:0};
+    if(Array.isArray(r.items)&&r.items.length){x=mergeArr(r.items,true);a.total+=x.added;a.fill+=x.fill;a.grp+=x.grouped}
+    var row=el('div','');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px';
+    if(r.ok){row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')))}
+    else{
+      var lg=r.err==='login';if(lg)a.nLogin++;else a.nFail++;
+      var s=el('span','','⚠ '+NAMES[k]+':'+(lg?'ログインが必要です':'取得できませんでした')+(x.added?'('+x.added+'冊は追加)':''));s.style.color='var(--ko)';row.appendChild(s);
+      var u=LISTS[k]&&LISTS[k][0][1];
+      if(u){var l=el('a','btn ghost',lg?'ログインする':'ページを開く');l.href=u;l.target='_blank';l.rel='noopener noreferrer';l.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';row.appendChild(l)}
+    }
+    box.appendChild(row);box.hidden=false;
+  }
+  // 読み込みの終わり。止めたときは、読み込んでいないサービスも1行ずつ出す
+  function updFinish(cancelled,err){
+    var a=updAcc||{total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}},m=$('#updmsg'),box=$('#updres');
+    updBusy=false;$('#upd').disabled=false;$('#updSet').disabled=false;$('#updStop').hidden=true;
+    if(err&&!Object.keys(a.done).length){m.style.color='var(--ko)';m.textContent='拡張機能との通信に失敗しました:'+err+'(chrome://extensions で「電子本棚 更新」の↻を押してから、このページを再読み込みしてください)';box.hidden=true;updAcc=null;return}
+    var rest=updReq.filter(function(k){return !a.done[k]});
+    if(cancelled)rest.forEach(function(k){var row=el('div','',' – '+NAMES[k]+':止めたため読み込んでいません');row.style.cssText='font-size:14px;color:var(--mute)';box.appendChild(row)});
+    var t=(cancelled?'途中で止めました。':'')+(a.total?a.total+'冊を追加しました。':(cancelled?'':'新しい本はありませんでした。'))+(a.fill?'(登録済みの'+a.fill+'冊の著者・表紙などを更新)':'')+(a.grp?'(シリーズの'+a.grp+'冊をフォルダにまとめました)':'');
+    if(cancelled&&rest.length)t+=' 残りの'+rest.map(function(k){return NAMES[k]}).join('・')+'は読み込んでいません。もう一度「ストアから本を読み込む」を押すと、続きも読み込めます。';
+    else if(a.nLogin)t+=' ログインしてから、もう一度「ストアから本を読み込む」を押してください。';
+    else if(a.nFail)t+=' 時間をおいて、もう一度お試しください。';
+    m.style.color=(cancelled||a.nLogin||a.nFail)?'var(--ko)':'var(--mute)';m.textContent=t;
+    box.hidden=!box.children.length;updAcc=null;
+  }
+  // 前の版の拡張機能:全部の結果をまとめて返す
   function updDone(res,err){
-    updBusy=false;$('#upd').disabled=false;$('#updSet').disabled=false;
-    var m=$('#updmsg'),box=$('#updres'),total=0,fill=0,grp=0,nLogin=0,nFail=0;box.replaceChildren();
-    if(err){m.style.color='var(--ko)';m.textContent='拡張機能との通信に失敗しました:'+err+'(chrome://extensions で「電子本棚 更新」の↻を押してから、このページを再読み込みしてください)';box.hidden=true;return}
-    var ks=updReq.length?updReq:Object.keys(res);
-    ks.forEach(function(k){
-      var r=res[k]||{ok:false,err:'fail'},x={added:0,fill:0};
-      if(Array.isArray(r.items)&&r.items.length){x=mergeArr(r.items,true);total+=x.added;fill+=x.fill;grp+=x.grouped}
-      var row=el('div','');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px';
-      if(r.ok){row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')))}
-      else{
-        var lg=r.err==='login';if(lg)nLogin++;else nFail++;
-        var s=el('span','','⚠ '+NAMES[k]+':'+(lg?'ログインが必要です':'取得できませんでした')+(x.added?'('+x.added+'冊は追加)':''));s.style.color='var(--ko)';row.appendChild(s);
-        var u=LISTS[k]&&LISTS[k][0][1];
-        if(u){var a=el('a','btn ghost',lg?'ログインする':'ページを開く');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';row.appendChild(a)}
-      }
-      box.appendChild(row);
-    });
-    var t=(total?total+'冊を追加しました。':'新しい本はありませんでした。')+(fill?'(登録済みの'+fill+'冊の著者・表紙などを更新)':'')+(grp?'(シリーズの'+grp+'冊をフォルダにまとめました)':'');
-    if(nLogin)t+=' ログインしてから、もう一度「ストアから本を読み込む」を押してください。';
-    else if(nFail)t+=' 時間をおいて、もう一度お試しください。';
-    m.style.color=(nLogin||nFail)?'var(--ko)':'var(--mute)';m.textContent=t;
-    box.hidden=!box.children.length;
+    if(!updAcc)updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}};
+    if(!err)(updReq.length?updReq:Object.keys(res)).forEach(function(k){updRow(k,res[k])});
+    updFinish(false,err);
   }
   migrate();
   render();

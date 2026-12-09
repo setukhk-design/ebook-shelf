@@ -3,14 +3,33 @@
 (function () {
   if (!document.querySelector('meta[name="app"][content="ebook-shelf"]')) return;
 
+  // 読み込みは接続(port)を使い、サービスごとの進み具合(step)・結果(progress)・終わり(done)をページに伝える。
+  // ページの「止める」(cancel)も、この接続で拡張機能に伝える
+  var port = null, finished = false;
   window.addEventListener('message', function (e) {
     if (e.source !== window || !e.data || e.data.src !== 'ebs-page') return;
-    if (e.data.type !== 'update') return;
+    if (e.data.type === 'cancel') { if (port) port.postMessage({ type: 'cancel' }); return; }
+    if (e.data.type !== 'update' || port) return;
     var stores = Array.isArray(e.data.stores) ? e.data.stores : [];
-    chrome.runtime.sendMessage({ type: 'ebs-update', stores: stores }, function (res) {
-      var err = chrome.runtime.lastError ? String(chrome.runtime.lastError.message || 'error') : '';
-      window.postMessage({ src: 'ebs-ext', type: 'result', results: res || {}, error: err }, '*');
+    finished = false;
+    try { port = chrome.runtime.connect({ name: 'ebs-update' }); } catch (x) {
+      window.postMessage({ src: 'ebs-ext', type: 'done', cancelled: false, error: String(x && x.message || x) }, '*');
+      return;
+    }
+    port.onMessage.addListener(function (m) {
+      if (!m || !m.type) return;
+      if (m.type === 'done') finished = true;
+      window.postMessage({ src: 'ebs-ext', type: m.type, store: m.store, i: m.i, n: m.n, result: m.result, cancelled: m.cancelled }, '*');
     });
+    port.onDisconnect.addListener(function () {
+      // 終わりの知らせがないまま切れたら、途中で終わったことにする
+      if (!finished) {
+        var err = chrome.runtime.lastError ? String(chrome.runtime.lastError.message || 'error') : '';
+        window.postMessage({ src: 'ebs-ext', type: 'done', cancelled: true, error: err }, '*');
+      }
+      port = null;
+    });
+    port.postMessage({ type: 'start', stores: stores });
   });
 
   // 楽天Koboの本を開いたとき、どの本かを覚えておく。

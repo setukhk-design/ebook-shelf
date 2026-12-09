@@ -11,11 +11,33 @@ const SITES = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 前の版のページ向け:全部終わってからまとめて返す
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
   if (!msg || msg.type !== 'ebs-update') return;
   const stores = (Array.isArray(msg.stores) ? msg.stores : []).filter((s) => SITES[s]);
-  updateAll(stores).then(send, () => send({}));
+  updateAll(stores, { cancelled: false, win: null }, () => {}).then(send, () => send({}));
   return true; // 非同期で返す
+});
+
+// 今の版のページ向け:接続(port)で、サービスごとに進み具合(step)と結果(progress)を送り、最後に done を送る。
+// ページの「止める」(cancel)、ページを閉じる、読み込み用の小さいウィンドウを閉じる、のどれでも途中で止める
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'ebs-update') return;
+  const ctl = { cancelled: false, win: null };
+  const send = (m) => { try { port.postMessage(m); } catch (e) { /* ページが閉じた */ } };
+  const stop = () => {
+    ctl.cancelled = true;
+    if (ctl.win) { const id = ctl.win.id; ctl.win = null; chrome.windows.remove(id).catch(() => {}); }
+  };
+  port.onDisconnect.addListener(stop);
+  port.onMessage.addListener(async (m) => {
+    if (!m) return;
+    if (m.type === 'cancel') { stop(); return; }
+    if (m.type !== 'start') return;
+    const stores = (Array.isArray(m.stores) ? m.stores : []).filter((s) => SITES[s]);
+    try { await updateAll(stores, ctl, send); } catch (e) { /* 結果は送り済み */ }
+    send({ type: 'done', cancelled: ctl.cancelled });
+  });
 });
 
 // ページの読み込みが終わるまで待つ
@@ -30,32 +52,44 @@ async function waitLoad(tabId) {
   throw new Error('timeout');
 }
 
-async function updateAll(stores) {
+// ctl:{cancelled:止めたか, win:読み込み用のウィンドウ}。send:サービスごとの知らせを送る
+async function updateAll(stores, ctl, send) {
   const res = {};
-  let win = null;
+  // 読み込み用のウィンドウを閉じられたら、止めたことにする
+  const onRm = (id) => { if (ctl.win && id === ctl.win.id) { ctl.win = null; ctl.cancelled = true; } };
+  chrome.windows.onRemoved.addListener(onRm);
   try {
-    for (const s of stores) {
+    for (let i = 0; i < stores.length; i++) {
+      const s = stores[i];
+      if (ctl.cancelled) break;
+      send({ type: 'step', store: s, i, n: stores.length });
       try {
         let tabId;
-        if (!win) {
-          win = await chrome.windows.create({ url: SITES[s].url, focused: false, state: 'minimized' });
-          tabId = win.tabs[0].id;
+        if (!ctl.win) {
+          ctl.win = await chrome.windows.create({ url: SITES[s].url, focused: false, state: 'minimized' });
+          tabId = ctl.win.tabs[0].id;
         } else {
-          tabId = win.tabs[0].id;
+          tabId = ctl.win.tabs[0].id;
           await chrome.tabs.update(tabId, { url: SITES[s].url });
         }
         const tab = await waitLoad(tabId);
         // ログイン画面などに移動していたら、ログインが必要
-        if (!SITES[s].ok(tab.url || '')) { res[s] = { ok: false, err: 'login', items: [] }; continue; }
-        await sleep(1000); // ページ側の準備を少し待つ
-        const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: grab, args: [s] });
-        res[s] = (r && r.result) || { ok: false, err: 'fail', items: [] };
+        if (!SITES[s].ok(tab.url || '')) res[s] = { ok: false, err: 'login', items: [] };
+        else {
+          await sleep(1000); // ページ側の準備を少し待つ
+          const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: grab, args: [s] });
+          res[s] = (r && r.result) || { ok: false, err: 'fail', items: [] };
+        }
       } catch (e) {
         res[s] = { ok: false, err: 'fail', items: [] };
       }
+      // 途中で止めたサービスの結果は送らない(ページでは「読み込んでいません」と出す)
+      if (ctl.cancelled) { delete res[s]; break; }
+      send({ type: 'progress', store: s, result: res[s] });
     }
   } finally {
-    if (win) { try { await chrome.windows.remove(win.id); } catch (e) { /* すでに閉じている */ } }
+    chrome.windows.onRemoved.removeListener(onRm);
+    if (ctl.win) { const id = ctl.win.id; ctl.win = null; try { await chrome.windows.remove(id); } catch (e) { /* すでに閉じている */ } }
   }
   return res;
 }
