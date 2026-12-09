@@ -510,7 +510,7 @@ dialog input,dialog select{margin-bottom:10px}
 
 <dialog id="us" aria-label="読み込むサービス選択">
   <p class="t" style="margin:0 0 6px">読み込むサービス選択</p>
-  <p class="a" style="margin:0 0 10px">「ストアから本を読み込む」で購入済みの本を取り込むサービスを選んでください。そのサービスに Chrome でログインしている必要があります。</p>
+  <p class="a" style="margin:0 0 10px">「ストアから本を読み込む」で購入済みの本を取り込むサービスを選んでください。そのサービスに、このブラウザでログインしている必要があります。</p>
   <div id="us_l" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
   <p class="err" id="us_err" role="alert"></p>
   <div class="row">
@@ -820,7 +820,7 @@ dialog input,dialog select{margin-bottom:10px}
     var syncing=false;try{syncing=!!localStorage.getItem('ebookshelf:sync')}catch(e){}
     var syncBox=function(top){
       if(syncing)return;
-      w.appendChild(el('p','',(navigator.standalone?'ホーム画面から開いた電子本棚は、Safari で開いたときとは本棚が別になります。':'')+'ほかの端末(パソコン・スマホなど)でも電子本棚を使っているなら、そちらで出した合言葉を「本棚を同期」に入れると、同じ本棚になり、これからもずっとそろいます。'));
+      w.appendChild(el('p','',(navigator.standalone?'ホーム画面から開いた電子本棚は、ブラウザで開いたときとは本棚が別になります。':'')+'ほかの端末(パソコン・スマホなど)でも電子本棚を使っているなら、そちらで出した合言葉を「本棚を同期」に入れると、同じ本棚になり、これからもずっとそろいます。'));
       var bs=el('button',top?'btn':'btn ghost','ほかの本棚と同期する');bs.type='button';bs.style.marginBottom='16px';
       bs.onclick=function(e){e.stopPropagation();openBak('#saIn')};w.appendChild(bs);
     };
@@ -2082,11 +2082,11 @@ dialog input,dialog select{margin-bottom:10px}
   (function(){
     var IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     var steps=IOS?['下の「コードをコピー」を押す','この電子本棚のページのまま、共有ボタン →「ブックマークを追加」。名前を「📚 電子本棚に取り込む」にして保存する(ほかのページを開いているときに追加すると、そのページのブックマークになります)','ブックマークの一覧 →「編集」→ いま追加したブックマークを選び、アドレスを全部消して、コピーしたコードを貼り付けて保存する','使うときは、ストアの購入済み一覧で、ブックマークの一覧から「📚 電子本棚に取り込む」を押す']
-      :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの右の ⋮ →「編集」を開く。名前を「ebs 📚電子本棚に取り込む」に、URL を(全部消してから)コピーしたコードに置き換えて、← で戻る','使うときは、ストアの購入済み一覧を開き、アドレス欄(画面のいちばん上の、books.rakuten.co.jp… などページのアドレスが書いてある細長い欄。見えないときは、ページを少し下に引っぱると出ます)をタップする。アドレスが選ばれた状態になるので、そのまま「ebs」と打つ。下に出る候補のうち ☆ 付きの「ebs 📚電子本棚に取り込む」を押す','※ Android の Chrome は、ブックマークの一覧から押しても動きません(Chrome の決まり)。アドレス欄から呼び出すので、打ちやすい「ebs」を名前の先頭にしています']
+      :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの右の ⋮ →「編集」を開く。名前を「ebs 📚電子本棚に取り込む」に、URL を(全部消してから)コピーしたコードに置き換えて、← で戻る','使うときは、ストアの購入済み一覧を開き、アドレス欄(画面のいちばん上の、books.rakuten.co.jp… などページのアドレスが書いてある細長い欄。見えないときは、ページを少し下に引っぱると出ます)をタップする。アドレスが選ばれた状態になるので、そのまま「ebs」と打つ。下に出る候補のうち ☆ 付きの「ebs 📚電子本棚に取り込む」を押す','※ この端末のブラウザは、ブックマークの一覧から押しても動きません(ブラウザの決まり)。アドレス欄から呼び出すので、打ちやすい「ebs」を名前の先頭にしています']
       :['下の「📚 電子本棚に取り込む」を、ブックマークバーにドラッグする(バーが出ていなければ Ctrl+Shift+B)'];
     var ol=$('#bmd_steps');steps.forEach(function(t){ol.appendChild(el('li','',t))});
     var PWA=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-    if(PWA){var wn=el('p','warn','ホーム画面から開いた電子本棚では、ブックマークを使えません。'+(IOS?'Safari':'Chrome')+' で電子本棚('+location.href.split('#')[0]+')を開いて、そこで作ってください。取り込んだ本は「本棚を同期」でこちらにもそろえられます。');wn.style.margin='0 0 8px';ol.parentNode.insertBefore(wn,ol)}
+    if(PWA){var wn=el('p','warn','ホーム画面から開いた電子本棚では、ブックマークを使えません。ブラウザで電子本棚('+location.href.split('#')[0]+')を開いて、そこで作ってください。取り込んだ本は「本棚を同期」でこちらにもそろえられます。');wn.style.margin='0 0 8px';ol.parentNode.insertBefore(wn,ol)}
     var a=$('#bmd_drag');a.href=BMC;a.hidden=MOBILE;a.onclick=function(e){e.preventDefault();toast('このボタンは、ブックマークバーにドラッグして使います。')};
     $('#bmd_cp').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BMC).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});else b.textContent='コピーできませんでした'};
     var ls=$('#bmd_ls');Object.keys(LISTS).forEach(function(k){LISTS[k].forEach(function(x){var l=el('a','btn ghost',/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]);l.href=x[1];if(PWA){l.target='_blank';l.rel='noopener noreferrer'}ls.appendChild(l)})});
