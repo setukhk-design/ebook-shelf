@@ -132,8 +132,9 @@ a.cover{text-decoration:none}
 .hidx:hover{background:rgba(0,0,0,.8)}
 .book:hover .hidx,.hidx:focus-visible{opacity:1}
 /* マウスを乗せたときだけサービス名を消して「隠す」を見せる(スマホ・タブレットは触ると hover のままになるので対象外) */
-@media(hover:hover){.book:hover .cover .tag{opacity:0}}
-@media(hover:none){.hidx{opacity:1}.grid .book .cover .tag{top:auto;bottom:8px;left:8px;right:auto;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(hover:hover){html:not(.touch) .book:hover .cover .tag{opacity:0}}
+/* スマホ・タブレット(html.touch):「隠す」はいつも表示し、サービス名は左下に */
+.touch .hidx{opacity:1}.touch .grid .book .cover .tag{top:auto;bottom:8px;left:8px;right:auto;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list .hidx{top:50%;transform:translateY(-50%);right:52px}
 .list .book:hover .hidx{opacity:1}
 .fav:hover{background:rgba(0,0,0,.75)}
@@ -176,8 +177,8 @@ dialog input,dialog select{margin-bottom:10px}
 .ov b{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.35;word-break:break-all}
 .ov small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .cover:hover .ov,.cover:focus-visible .ov{opacity:1}
-@media(hover:hover){.book .info{display:none}}
-@media(hover:none){.ov{display:none}}
+@media(hover:hover){html:not(.touch) .book .info{display:none}}
+.touch .ov{display:none}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:28px;margin-top:-2px}
 .meta .ed{margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;padding:2px 8px;border-radius:6px;font-size:17px;line-height:1.4}
 .meta .ed:hover{background:var(--line);color:var(--ink)}
@@ -191,7 +192,7 @@ dialog input,dialog select{margin-bottom:10px}
 .cover,.cover img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .cover img{pointer-events:none}
 /* スマホ・iPad(マウスのない端末):本の下のタイトル・著者は出さない */
-@media(hover:none){.grid .book .info{display:none}.book{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+.touch .grid .book .info{display:none}.touch .book{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cover,.cover img,.cover a{-webkit-user-drag:none}
 /* スマホ(幅600px以下):横に4冊並べ、本の下のタイトルは出さない。表紙の上のボタンなどは小さくする */
 @media(max-width:600px){
@@ -202,7 +203,7 @@ dialog input,dialog select{margin-bottom:10px}
   .grid .cover span{font-size:10px;line-height:1.3;-webkit-line-clamp:5}
   .grid .fav{top:3px;left:3px;width:20px;height:20px;font-size:12px;line-height:20px}
   .grid .hidx{top:3px;right:3px;height:18px;line-height:18px;font-size:10px;padding:0 5px}
-  .grid .book .cover .tag{top:auto;bottom:3px;left:3px;right:auto;font-size:9px;padding:0 4px;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grid .book .cover .tag,.touch .grid .book .cover .tag{top:auto;bottom:3px;left:3px;right:auto;font-size:9px;padding:0 4px;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .grid .meta{min-height:20px;margin:0;gap:0 4px;font-size:10px}
   .grid .meta .ed{font-size:13px;padding:0 4px}
   .grid .cover.folder::before{height:6px}
@@ -239,6 +240,7 @@ dialog input,dialog select{margin-bottom:10px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .thm{padding:6px 12px;font-size:13px;white-space:nowrap;flex:none}
 </style>
+<script>/* スマホ・タブレット(下の MOBILE と同じ判定)なら html に touch を付ける。一部の端末は「マウスあり」と答えるので、hover の判定には頼らない */if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches))document.documentElement.classList.add('touch');</script>
 <script>/* 画面の色(自動・ライト・ダーク)。保存は ebookshelf:theme */try{var T=localStorage.getItem('ebookshelf:theme');if(T==='light'||T==='dark')document.documentElement.setAttribute('data-theme',T)}catch(e){}</script>
 </head>
 <body>
@@ -526,7 +528,7 @@ dialog input,dialog select{margin-bottom:10px}
     return 'https://book.dmm.com/streaming/?cid='+btoa(r).replace(/\+/g,'*').replace(/=/g,'_')+'&lin=0&sd=0';
   }
   // スマホ(iPhone・iPad・Android)かどうか
-  var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches),ANDROID=/Android/i.test(navigator.userAgent);
+  var MOBILE=document.documentElement.classList.contains('touch'),ANDROID=/Android/i.test(navigator.userAgent);
   // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類(host:その後ろに付ける部分。なければ home)、
   // (Android で kindle:// と kobo:// は起動できることを確認済み。DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
   var APPS={
