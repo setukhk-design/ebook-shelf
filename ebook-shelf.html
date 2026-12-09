@@ -162,6 +162,9 @@ textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:12px}
 .cr small{color:var(--mute);word-break:break-all;flex-basis:100%;padding-left:24px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(420px,92vw);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+#cd{width:min(340px,88vw);text-align:center}
+#cd .row{justify-content:center}
+.bigcode{display:block;margin:14px 0 8px;font:700 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;padding-left:.18em;color:var(--ink);user-select:all}
 dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 dialog input,dialog select{margin-bottom:10px}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
@@ -298,10 +301,9 @@ dialog input,dialog select{margin-bottom:10px}
       <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。まだない本だけ追加されます(コードは10分間有効)。</p>
       <div class="srow">
         <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
-        <input type="text" id="syncIn" placeholder="10桁のコード" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="コード">
+        <input type="text" id="syncIn" placeholder="6桁のコード" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" aria-label="コード">
         <button class="btn ghost" id="syncGet" type="button">読み込む</button>
       </div>
-      <b id="syncCode" class="code" hidden></b>
       <p class="err" id="syncMsg" role="status"></p>
     </div>
     <!-- 自動で同期:合言葉でつないだ端末どうし、本棚をずっと同じにする -->
@@ -479,6 +481,16 @@ dialog input,dialog select{margin-bottom:10px}
   <div class="row">
     <button class="btn" id="p_ok" type="button">追加</button>
     <button class="btn ghost" id="p_x" type="button">キャンセル</button>
+  </div>
+</dialog>
+<!-- 発行したコピー用のコードを、画面の真ん中に大きく出す -->
+<dialog id="cd" aria-label="コピー用のコード">
+  <p class="t" style="margin:0">コピー用のコード</p>
+  <b id="cd_code" class="bigcode"></b>
+  <p class="a" id="cd_msg"></p>
+  <div class="row">
+    <button class="btn" id="cd_cp" type="button">コピー</button>
+    <button class="btn ghost" id="cd_x" type="button">閉じる</button>
   </div>
 </dialog>
 <dialog id="dd" aria-label="まとめる">
@@ -1702,13 +1714,13 @@ dialog input,dialog select{margin-bottom:10px}
     }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。この本棚で保存したファイルか確かめてください。'}
   };
   // 別の端末に本棚をコピー:データを端末の中で圧縮・暗号化し、Cloudflare Workers に10分だけ預ける。
-  // コードは数字10桁(100億通り)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
+  // コードは数字6桁(100万通り。10分で消えるので、そのあいだに当てられることはまずない)。サーバーにはコードから作った番号(SHA-256)しか送らず、暗号の鍵もコードから作るので、サーバー側では中身を読めない
   var SYNC_URL='https://square-voice-f9f1.setukhk.workers.dev';// Cloudflare Workers のアドレス(例: https://ebook-shelf-sync.xxxx.workers.dev)
   function syncMsg(t,bad){var m=$('#syncMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
-  // 数字10桁。かたよりが出ないよう、250以上の値は捨ててから10で割った余りを使う
-  function newCode(){var c='';while(c.length<10){var r=new Uint8Array(16);crypto.getRandomValues(r);for(var i=0;i<16&&c.length<10;i++)if(r[i]<250)c+=r[i]%10}return c}
+  // 数字6桁。かたよりが出ないよう、250以上の値は捨ててから10で割った余りを使う
+  function newCode(){var c='';while(c.length<6){var r=new Uint8Array(16);crypto.getRandomValues(r);for(var i=0;i<16&&c.length<6;i++)if(r[i]<250)c+=r[i]%10}return c}
   // 入力されたコードを整える(ハイフン・空白、全角数字を吸収)
-  function normCode(t){t=String(t||'').replace(/[０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-0xFEE0)}).replace(/\D/g,'');return /^\d{10}$/.test(t)?t:''}
+  function normCode(t){t=String(t||'').replace(/[０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-0xFEE0)}).replace(/\D/g,'');return /^\d{6}$/.test(t)?t:''}
   function fmtCode(c){return c}
   var TE=new TextEncoder();
   function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
@@ -1721,7 +1733,7 @@ dialog input,dialog select{margin-bottom:10px}
   $('#syncMake').onclick=function(){
     if(!syncReady())return;
     var btn=this,code=newCode(),iv=crypto.getRandomValues(new Uint8Array(12));
-    btn.disabled=true;syncMsg('コードを作っています…');$('#syncCode').hidden=true;
+    btn.disabled=true;syncMsg('コードを作っています…');
     var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata,trash:trash}));
     Promise.all([codeId(code),codeKey(code),pack(data)]).then(function(r){
       return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},r[1],r[2][1]).then(function(ct){
@@ -1730,14 +1742,23 @@ dialog input,dialog select{margin-bottom:10px}
       });
     }).then(function(res){
       if(!res.ok)throw new Error(res.status===413?'本棚が大きすぎます':'サーバーの応答 '+res.status);
-      var c=$('#syncCode');c.textContent=fmtCode(code);c.hidden=false;
-      syncMsg('コピー先の端末でこのコードを入力してください。10分間有効です('+new Date(Date.now()+6e5).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'まで)。');
+      var till=new Date(Date.now()+6e5).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+      $('#cd_code').textContent=fmtCode(code);$('#cd_cp').textContent='コピー';
+      $('#cd_msg').textContent='コピー先の端末で、このコードを入れて「読み込む」を押してください。'+till+'まで有効です。';
+      $('#cd').showModal();
+      syncMsg('コード '+code+' を発行しました('+till+'まで有効)。');
     }).catch(function(e){syncMsg('コードを発行できませんでした('+(e&&e.message||e)+')。通信できるか確かめて、もう一度試してください。',1)})
     .then(function(){btn.disabled=false});
   };
+  $('#cd_x').onclick=function(){$('#cd').close()};
+  $('#cd_cp').onclick=function(){
+    var b=this,t=$('#cd_code').textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});
+    else b.textContent='コピーできませんでした';
+  };
   $('#syncGet').onclick=function(){
     if(!syncReady())return;
-    var code=normCode($('#syncIn').value);if(!code){syncMsg('10桁の数字のコードを入力してください(例: 1234567890)。',1);return}
+    var code=normCode($('#syncIn').value);if(!code){syncMsg('6桁の数字のコードを入力してください(例: 123456)。',1);return}
     var btn=this;btn.disabled=true;syncMsg('読み込んでいます…');
     codeId(code).then(function(id){return fetch(SYNC_URL.replace(/\/$/,'')+'/s/'+id,{cache:'no-store'})}).then(function(res){
       if(res.status===404)throw new Error('nf');if(!res.ok)throw new Error('サーバーの応答 '+res.status);
