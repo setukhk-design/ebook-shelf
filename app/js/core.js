@@ -151,7 +151,9 @@ function cmpFn(){
     old:function(a,b){return (a.added||0)-(b.added||0)},
     read:function(a,b){return (b.lastRead||0)-(a.lastRead||0)},
     title:function(a,b){return a.title.localeCompare(b.title,'ja')},
-    author:function(a,b){return (a.author?0:1)-(b.author?0:1)||(a.author||'').localeCompare(b.author||'','ja')},
+    // 未読了・読了済みを上に(同じものどうしは、追加が新しい順)
+    unread:function(a,b){return (a.done?1:0)-(b.done?1:0)},
+    done:function(a,b){return (b.done?1:0)-(a.done?1:0)},
     manual:cmpManual
   };
   return C[sort]||C.new;
@@ -232,11 +234,11 @@ function fitCover(cv,im){
     if(r>0)cv.style.setProperty('--ar',String(Math.min(1,Math.max(.5,r))))
   });
 }
-// 表紙と、その上に重ねる ☆・隠す を1つの枠(.cw)にまとめる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
+// 表紙と、その上に重ねる ☆ を1つの枠(.cw)にまとめる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
 function wrapCv(card){
   var cv=card.querySelector(':scope>.cover');if(!cv)return card;
   var w=el('div','cw');card.insertBefore(w,cv);w.appendChild(cv);
-  [].forEach.call(card.querySelectorAll(':scope>.fav,:scope>.hidx'),function(x){w.appendChild(x)});
+  [].forEach.call(card.querySelectorAll(':scope>.fav'),function(x){w.appendChild(x)});
   return card;
 }
 function isApp(b){return MOBILE?mApp(b):!!(b.asin&&b.app)}
@@ -288,7 +290,6 @@ function snap(){
     f:JSON.stringify(fdata),
     tr:JSON.stringify(trash),
     g:JSON.stringify(gone),
-    t:tileHid(),
     s:sort,
     folder:folder,
     view:view
@@ -296,10 +297,6 @@ function snap(){
 }
 function undo(u){
   books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);if(u.g)gone=JSON.parse(u.g);
-  try{
-    if(u.t)localStorage.setItem('ebookshelf:hidetile','1');
-    else localStorage.removeItem('ebookshelf:hidetile')
-  }catch(e){}
   if(sort!==u.s){sort=u.s;try{localStorage.setItem('ebookshelf:sort',sort)}catch(e){}sortUi()}
   folder=u.folder;view=u.view;sel={};selF={};
   save();render();toast('元に戻しました。');
@@ -370,13 +367,6 @@ function trashBks(){
   return o
 }
 function fnames(b){return b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).join(' ')}
-// 隠す:本は b.hid、フォルダは hid。隠したフォルダ(親が隠れているフォルダも)の中にしかない本も隠れる
-function fHid(id){var n=0;while(id&&fdata[id]&&n++<30){if(fdata[id].hid)return true;id=fdata[id].parent}return false}
-function bHid(b){return !!b.hid||(b.fids.length>0&&b.fids.every(function(i){return fdata[i]&&fHid(i)}))}
-function tileHid(){try{return localStorage.getItem('ebookshelf:hidetile')==='1'}catch(e){return false}}
-function nHidden(){
-  return books.filter(function(b){return b.hid}).length+Object.keys(fdata).filter(function(i){return fdata[i].hid}).length+(tileHid()?1:0)
-}
 function visible(b){
   return (store==='all'||b.store===store)&&(b.title+' '+(b.author||'')+' '+fnames(b)).toLowerCase().indexOf(q)>-1
 }
@@ -470,6 +460,10 @@ function migrate(){
     }
   });
   if(mergeReadDups())ch=true;
+  // 「隠す」機能はなくしたので、前に隠した本・フォルダの印を消す(また表示される)
+  books.forEach(function(b){if(b.hid){delete b.hid;ch=true}});
+  Object.keys(fdata).forEach(function(i){if(fdata[i].hid){delete fdata[i].hid;ch=true}});
+  try{localStorage.removeItem('ebookshelf:hidetile')}catch(e){}
   if(dropEmptyDupFolders())ch=true;
   if(ch)save();
 }

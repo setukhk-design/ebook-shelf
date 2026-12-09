@@ -38,7 +38,6 @@ function openFd(id,parent,fav){
   allFolders().forEach(function(p){if(!ex[p[0]])addOpt(sl,p[0],fpath(p[0]))});
   sl.value=id?(fdata[id].parent||''):(parent||'');
   $('#f_i').value='';$('#f_err').textContent='';$('#f_rm').hidden=!(id&&fdata[id].img);
-  $('#f_hid').checked=!!(id&&fdata[id].hid);
   fdDelArm=false;$('#f_del').hidden=!id;$('#f_del').textContent='フォルダを削除';
   fd.showModal();
 }
@@ -58,16 +57,13 @@ $('#f_ok').onclick=function(){
   var nv=$('#f_n').value.trim();if(!nv){$('#f_err').textContent='フォルダ名を入力してください。';return}
   var f=$('#f_i').files[0],par=$('#f_p').value;
   function fin(img){
-    var hd=$('#f_hid').checked;
-    if(!fdId){var nid=mkFolder(nv,par,img||'');if(fdFav)fdata[nid].fav=true;if(hd)fdata[nid].hid=true}
+    if(!fdId){var nid=mkFolder(nv,par,img||'');if(fdFav)fdata[nid].fav=true}
     else{
       var d=fdata[fdId];
       d.name=nv;
       d.parent=par;
       if(img)d.img=img;
-      else if(fdRm)d.img='';
-      if(hd)d.hid=true;
-      else delete d.hid
+      else if(fdRm)d.img=''
     }
     save();fd.close();render();
   }
@@ -124,14 +120,6 @@ $('#sDel').onclick=function(){
   if(!books.length&&!Object.keys(fdata).length)selMode=false;
   var nf=nf0-Object.keys(fdata).length;
   save();render();toast((nf?nf+'フォルダと':'')+(nb0-books.length)+'冊をゴミ箱に移しました。',u);
-};
-$('#sHide').onclick=function(){
-  var on=view!=='hidden',nB=0,nF=0,u=snap();
-  books.forEach(function(b){if(sel[b.id]){if(on)b.hid=true;else delete b.hid;nB++}});
-  selFIds().forEach(function(i){if(on)fdata[i].hid=true;else delete fdata[i].hid;nF++});
-  if(!nB&&!nF)return;
-  sel={};selF={};save();render();
-  toast((nB?nB+'冊':'')+(nB&&nF?'・':'')+(nF?nF+'フォルダ':'')+(on?'を隠しました。「隠したもの」タブから戻せます。':'を本棚に表示しました。'),u);
 };
 var bd=$('#bd');
 $('#sEdit').onclick=function(){
@@ -194,7 +182,6 @@ function openEd(b){
   $('#e_app').checked=!!b.app;
   $('#e_appw').hidden=MOBILE||!b.asin;
   $('#e_done').checked=!!b.done;
-  $('#e_hid').checked=!!b.hid;
   var fl=$('#e_fl');fl.replaceChildren();var af=allFolders();
   if(!af.length){var np=el('p','a','フォルダはまだありません。');np.style.padding='8px 10px';fl.appendChild(np)}
   af.forEach(function(p){
@@ -249,8 +236,6 @@ $('#e_ok').onclick=function(){
   else delete b.app;
   if($('#e_done').checked)b.done=true;
   else delete b.done;
-  if($('#e_hid').checked)b.hid=true;
-  else delete b.hid;
   var sv=$('#e_s').value;
   if(sv!==origStore){b.store=sv;b.manual=true}else if(!b.manual)b.store=storeOf(b);
   function fin(){save();ed.close();render()}

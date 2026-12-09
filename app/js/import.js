@@ -225,7 +225,6 @@ $('#imp').onclick=function(){
         img:im
       };
       if(d.fav===true)fdata[k].fav=true;
-      if(d.hid===true)fdata[k].hid=true;
       if(typeof d.ord==='number')fdata[k].ord=d.ord;
       if(typeof d.added==='number')fdata[k].added=d.added;
     });
@@ -253,7 +252,6 @@ $('#imp').onclick=function(){
       if(a&&b.app===true)nb.app=true;
       if(b.done===true)nb.done=true;
       if(b.fav===true)nb.fav=true;
-      if(b.hid===true)nb.hid=true;
       if(b.grp===true)nb.grp=true;
       if(typeof b.ord==='number')nb.ord=b.ord;
       nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}

@@ -16,7 +16,7 @@ function disband(id){
   toast('フォルダ「'+nm+'」を解除しました。',u)
 }
 $('#dis').onclick=function(){disband(folder)};
-function curParent(){return ((view==='all'||view==='folders')&&folder)?folder:''}
+function curParent(){return (view==='all'&&folder)?folder:''}
 function dndOk(){return !selMode}
 function clearDrop(){
   document.querySelectorAll('.dropt,.ins-a,.ins-b').forEach(function(x){x.classList.remove('dropt','ins-a','ins-b')})
@@ -124,7 +124,7 @@ function mkDnd(card,item){
   $('#grid').addEventListener('touchstart',function(e){
     if(e.touches.length!==1||selMode){cancel();return}
     var c=e.target.closest('.book');
-    // 表紙の上の ☆・隠す・✎ などのボタンでは動かさない(フォルダの表紙は button なので、表紙そのものは除く)
+    // 表紙の上の ☆・✎ などのボタンでは動かさない(フォルダの表紙は button なので、表紙そのものは除く)
     var ctl=e.target.closest('button,input,select,textarea,label');
     if(!c||!c._item||(ctl&&!ctl.classList.contains('cover')))return;
     var t=e.touches[0];sx=t.clientX;sy=t.clientY;moved=false;cancel();

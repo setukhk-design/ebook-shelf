@@ -10,31 +10,10 @@ function newTile(kinds){
     b.appendChild(el('b','','＋'));b.appendChild(el('span','',k==='paper'?'紙書籍':'空フォルダ'));
     b.title=k==='paper'?'紙書籍を追加':'空のフォルダを作成';
     b.onclick=k==='paper'?function(){openPd(curParent(),view==='fav')}:function(){openFd('',view==='fav'?'':folder,view==='fav')};
-    if(view==='hidden')b.disabled=true;
     w.appendChild(b);
   });
   t.appendChild(w);
-  // 枠そのものを隠す(右上の ✕)。「隠したもの」タブでは下に「表示する」
-  if(view==='hidden'){
-    var m=el('div','meta');
-    m.appendChild(unhideBtn('追加の枠',function(){try{localStorage.removeItem('ebookshelf:hidetile')}catch(e){}}));
-    t.appendChild(m)
-  }
-  else{var x=el('button','newfx','✕');x.type='button';x.title='この枠を隠す(「隠したもの」タブから戻せます)';x.setAttribute('aria-label',x.title);
-    x.onclick=function(e){
-      e.stopPropagation();
-      var u=snap();
-      try{localStorage.setItem('ebookshelf:hidetile','1')}catch(er){}
-      render();
-      toast('追加の枠を隠しました。「隠したもの」タブから戻せます。',u)
-    };
-    t.appendChild(x)}
   return t;
-}
-// 「隠したもの」タブで出す「表示する」ボタン
-function unhideBtn(name,fn){
-  var b=el('button','unh','表示する');b.type='button';b.title=name+' を本棚に表示する';b.setAttribute('aria-label',b.title);
-  b.onclick=function(e){e.stopPropagation();var u=snap();fn();save();render();toast(name+' を本棚に表示しました。',u)};return b;
 }
 // 「同期」タブを開いて、入力欄にカーソルを置く(id:入力欄)
 function openBak(id){
@@ -96,24 +75,6 @@ function firstGuide(){
 }
 // 本・フォルダの上で長押ししたときの「画像を保存」などのメニューを出さない(並べ替えのドラッグのため)
 $('#grid').addEventListener('contextmenu',function(e){if(e.target.closest('.book'))e.preventDefault()});
-// 右上の「隠す」ボタン。隠したものは「隠したもの」タブから戻せる
-function hideBtn(name,fn){
-  var b=el('button','hidx','隠す');
-  b.type='button';
-  b.draggable=false;
-  b.title='隠す(「隠したもの」タブから戻せます)';
-  b.setAttribute('aria-label',name+' を隠す');
-  b.onclick=function(e){
-    e.preventDefault();
-    e.stopPropagation();
-    var u=snap();
-    fn();
-    save();
-    render();
-    toast(name+' を隠しました。「隠したもの」タブから戻せます。',u)
-  };
-  return b;
-}
 // お気に入りの星ボタン。押すとお気に入りに入れる/外す
 function favBtn(on,name,toggle){
   var f=el('button','fav'+(on?' on':''),on?'★':'☆');f.type='button';f.draggable=false;
@@ -155,7 +116,8 @@ function bookCard(b){
     cv.appendChild(im)
   }else cv.appendChild(el('span','',b.title));
   cv.appendChild(el('div','tag',(NAMES[b.store]||'')+(isApp(b)?'・アプリ':'')));
-  var fl=(b.fids.length&&view==='books')?'フォルダ: '+b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).filter(Boolean).join('、'):'';
+  // 検索・お気に入りで、フォルダの中の本も並ぶときは、入っているフォルダ名も出す
+  var fl=(b.fids.length&&(q||view==='fav'))?'フォルダ: '+b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).filter(Boolean).join('、'):'';
   // タイトル・著者は、マウスを表紙に乗せたときだけ表紙の下側に重ねて出す(マウスのない端末では表紙の下に出す)
   var ov=el('div','ov');
   ov.appendChild(el('b','',b.title));
@@ -192,8 +154,6 @@ function bookCard(b){
     return wrapCv(card);
   }
   card.appendChild(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}));
-  if(view!=='hidden')card.appendChild(hideBtn(b.title,function(){b.hid=true}));
-  if(view==='hidden')meta.appendChild(unhideBtn(b.title,function(){delete b.hid}));
   // 編集ボタンは表紙の右下
   var e=el('button','ed','✎');
   e.type='button';
@@ -220,7 +180,7 @@ function dupGroups(){
   });
   return r;
 }
-$('#dupbtn').onclick=function(){view=view==='dups'?'books':'dups';folder='';sel={};selF={};selMode=false;render()};
+$('#dupbtn').onclick=function(){view=view==='dups'?'all':'dups';folder='';sel={};selF={};selMode=false;render()};
 // 各サービスの購入済み一覧ページ(取り込み用ボタンが使えるページ)
 var LISTS={
   kindle:[['コンテンツと端末の管理','https://www.amazon.co.jp/hz/mycd/digital-console/contentlist/booksPurchases/dateDsc/'],['ブラウザ版Kindleのライブラリ','https://read.amazon.co.jp/kindle-library']],
@@ -360,8 +320,6 @@ function renderTrash(g){
   });
 }
 function render(){
-  // 隠したものがなくなったら「隠したもの」タブから「すべて」へ
-  if(view==='hidden'&&!nHidden())view='all';
   if(view==='trash'&&!trash.length&&!gone.list.length)view='all';
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
   // サービスの絞り込み:ボタン1つにまとめ、押すとメニューから選ぶ(本があるサービスだけ出す)
@@ -381,7 +339,7 @@ function render(){
   var cur=sts.filter(function(p){return p[0]===store})[0];
   $('#stBtn').textContent=cur[1]+' '+cur[2]+' ▾';$('#stBtn').setAttribute('aria-pressed',String(store!=='all'));
   if(folder&&!fdata[folder])folder='';
-  var lvl=view==='all'||view==='folders',inFold=lvl&&!!folder,inList=view==='folders'&&!folder;
+  var lvl=view==='all',inFold=lvl&&!!folder;
   $('#crumb').hidden=!inFold;
   $('#back').hidden=!inFold;$('#fedit').hidden=!inFold;$('#dis').hidden=!inFold;
   $('#view').className=inFold?'fold':'';
@@ -399,7 +357,7 @@ function render(){
       }
       return x
     };
-    bc.appendChild(crumb(view==='all'?'すべて':'フォルダ一覧','',!inFold));
+    bc.appendChild(crumb('すべて','',!inFold));
     path.forEach(function(id,i){
       bc.appendChild(document.createTextNode(' › '));
       bc.appendChild(crumb(fdata[id].name,id,i===path.length-1))
@@ -407,37 +365,20 @@ function render(){
   }
   $('#selBtn').hidden=false;
   $('#tabAll').setAttribute('aria-selected',String(view==='all'));
-  $('#tabBooks').setAttribute('aria-selected',String(view==='books'));
-  $('#tabFolders').setAttribute('aria-selected',String(view==='folders'));
   $('#tabUnf').setAttribute('aria-selected',String(view==='unfiled'));
   $('#tabFav').setAttribute('aria-selected',String(view==='fav'));
-  var vb=books.filter(function(b){return !bHid(b)}),vf=Object.keys(fdata).filter(function(i){return !fHid(i)});
-  $('#tabAll').textContent='すべて '+(fkids('').filter(function(i){return !fdata[i].hid}).length+vb.filter(function(b){return !b.fids.length}).length);
-  $('#tabBooks').textContent='本 '+vb.length;
-  $('#tabFolders').textContent='フォルダ '+vf.length;
-  $('#tabUnf').textContent='未分類 '+vb.filter(function(b){return !b.fids.length}).length;
-  // 未読了:「読了済み」にしていない本。読了済み:「読了済み」にした本(どちらもフォルダには関係なく、全部の本から)
-  $('#tabUnread').textContent='未読了 '+vb.filter(function(b){return !b.done}).length;
-  $('#tabUnread').setAttribute('aria-selected',String(view==='unread'));
-  $('#tabDone').textContent='読了済み '+vb.filter(function(b){return b.done}).length;
-  $('#tabDone').setAttribute('aria-selected',String(view==='done'));
-  $('#tabFav').textContent='★ お気に入り '+(vb.filter(function(b){return b.fav}).length+vf.filter(function(i){return fdata[i].fav}).length);
-  // 隠したものがあるときだけ「隠したもの」タブを出す
+  $('#tabAll').textContent='すべて '+(fkids('').length+books.filter(function(b){return !b.fids.length}).length);
+  $('#tabUnf').textContent='未分類 '+books.filter(function(b){return !b.fids.length}).length;
+  $('#tabFav').textContent='★ お気に入り '+(books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length);
   // ゴミ箱に何かあるとき(か、読み込まない本があるとき)だけ「ゴミ箱」タブを出す
   $('#tabTrash').hidden=!trash.length&&!gone.list.length;
   $('#tabTrash').textContent='ゴミ箱 '+trash.length;
   $('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
-  var nh=nHidden();
-  $('#tabHid').hidden=!nh;
-  $('#tabHid').textContent='隠したもの '+nh;
-  $('#tabHid').setAttribute('aria-selected',String(view==='hidden'));
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
   $('#sDel').textContent='削除';
   sdArm=false;
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
-  $('#sHide').textContent=view==='hidden'?'表示する':'隠す';
-  $('#sHide').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';
   var al=$('#al');
   al.replaceChildren();
@@ -456,7 +397,7 @@ function render(){
     $('#dupmsg').textContent=view==='dups'?'別のサービスで同じタイトルの本('+dn+'組)':'⚠ 同じ本を別のサービスでも持っている可能性があります('+dn+'組)';
     $('#dupbtn').textContent=view==='dups'?'閉じる':'確認する'
   }
-  if(view==='dups'&&!dn)view='books';
+  if(view==='dups'&&!dn)view='all';
   if(view==='lists'){renderLists(g,ls);return}
   if(view==='trash'){$('#selBtn').hidden=true;renderTrash(g);return}
   if(view==='dups'){
@@ -468,46 +409,35 @@ function render(){
   var all=sorted(books.filter(visible)),tiles=[],items=[];
   var hit=function(i){return !q||fdata[i].name.toLowerCase().indexOf(q)>-1},
     byName=function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')};
-  // 隠したものは、「隠したもの」タブとフォルダの中(隠したフォルダを開いたとき)以外には出さない
-  var list=all.filter(function(b){return !bHid(b)});
-  if(view==='hidden'){
-    tiles=Object.keys(fdata).filter(function(i){return fdata[i].hid&&hit(i)}).sort(byName);
-    items=all.filter(function(b){return b.hid});
-  }else if(view==='books')items=list;
-  else if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
-  else if(view==='unread')items=list.filter(function(b){return !b.done});
-  else if(view==='done')items=list.filter(function(b){return b.done});
+  var list=all;
+  if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
   else if(view==='fav'){
     // お気に入り:お気に入りにしたフォルダと本
-    tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&!fHid(i)&&hit(i)}).sort(byName);
+    tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&hit(i)}).sort(byName);
     items=list.filter(function(b){return b.fav});
   }else if(folder){
-    items=all.filter(function(b){return inFolder(b,folder)&&!b.hid});
-    tiles=fkids(folder).filter(function(i){return !fdata[i].hid&&hit(i)});
+    items=all.filter(function(b){return inFolder(b,folder)});
+    tiles=fkids(folder).filter(hit);
   }else{
-    tiles=(q?Object.keys(fdata).filter(function(i){return !fHid(i)&&hit(i)}):fkids('').filter(function(i){return !fdata[i].hid})).sort(byName);
+    tiles=(q?Object.keys(fdata).filter(hit):fkids('')).sort(byName);
     if(view==='all')items=q?list:list.filter(function(b){return !b.fids.length});
   }
   curTiles=tiles;curItems=items.map(function(b){return b.id});
-  // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(本・未分類タブは紙書籍だけ)
-  var showNew=((view==='all'||view==='folders'||view==='fav'||view==='books'||view==='unfiled')&&!tileHid()||view==='hidden'&&tileHid())&&!selMode,
-    newKinds=(view==='books'||view==='unfiled')?['paper']:['folder','paper'];
+  // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(未分類タブは紙書籍だけ)
+  var showNew=(view==='all'||view==='fav'||view==='unfiled')&&!selMode,
+    newKinds=view==='unfiled'?['paper']:['folder','paper'];
   if(!tiles.length&&!items.length){
     g.className='';
     if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
     var msg;
-    if(view==='books')msg=books.length?'条件に合う本がありません。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
-    else if(view==='unread')msg=books.some(function(b){return !b.done})?'条件に合う未読了の本がありません。':'未読了の本はありません。';
-    else if(view==='done')msg=books.some(function(b){return b.done})?'条件に合う読了済みの本がありません。':'読了済みの本はありません。本の編集画面で「読了済み」にすると、ここに出ます。';
-    else if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
-    else if(view==='hidden')msg='条件に合う隠したものがありません。';
+    if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
     else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
-    else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを、「本」タブの「編集」や「選択」から本を追加できます。';
+    else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';
     else msg=Object.keys(fdata).length?'条件に合うフォルダがありません。':'まだフォルダがありません。左上の「＋ 空フォルダ」で作れます。';
     var em=el('div','empty',msg);em.style.gridColumn='1/-1';
     // 本棚がまっさらなときは、最初にやることを案内する
-    if((view==='all'||view==='books')&&!folder&&!books.length&&!Object.keys(fdata).length){g.insertBefore(firstGuide(),g.firstChild);return}
+    if(view==='all'&&!folder&&!books.length&&!Object.keys(fdata).length){g.insertBefore(firstGuide(),g.firstChild);return}
     g.appendChild(em);
     return;
   }
@@ -528,7 +458,7 @@ function render(){
     var sub=fkids(id).length;
     bt.appendChild(el('div','tag',bcount(id)+'冊'+(sub?'・'+sub+'フォルダ':'')));
     bt.onclick=function(){
-      if(selMode){if(selF[id])delete selF[id];else selF[id]=1;render()}else{if(view==='fav'||view==='hidden')view='all';folder=id;render()}
+      if(selMode){if(selF[id])delete selF[id];else selF[id]=1;render()}else{if(view==='fav')view='all';folder=id;render()}
     };
     // 本と同じく、名前はマウスを乗せたときだけ表紙に重ねて出し、編集ボタンは右下に置く
     var pp=(q&&!folder&&d.parent&&fdata[d.parent])?fpath(d.parent):'';
@@ -543,8 +473,6 @@ function render(){
     var inb=books.filter(function(b){return inFolder(b,id)}),dn=inb.filter(function(b){return b.done}).length;
     if(dn)meta.appendChild(el('span','a','✓ 読了 '+dn+'/'+inb.length));
     if(!selMode)t.appendChild(favBtn(!!d.fav,'フォルダ「'+d.name+'」',function(){if(d.fav)delete d.fav;else d.fav=true}));
-    if(!selMode&&view!=='hidden')t.appendChild(hideBtn('フォルダ「'+d.name+'」',function(){d.hid=true}));
-    if(!selMode&&view==='hidden')meta.appendChild(unhideBtn('フォルダ「'+d.name+'」',function(){delete d.hid}));
     if(!selMode){
       var fe=el('button','ed','✎');
       fe.type='button';

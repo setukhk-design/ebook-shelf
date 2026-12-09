@@ -171,25 +171,6 @@ input[type=search],input[type=text],textarea,select{
   white-space:nowrap;
   color:inherit
 }
-.newfx{
-  position:absolute;
-  top:6px;
-  right:6px;
-  z-index:2;
-  width:24px;
-  height:24px;
-  border:0;
-  border-radius:99px;
-  background:none;
-  color:var(--mute);
-  cursor:pointer;
-  font-size:13px;
-  line-height:24px;
-  padding:0;
-  opacity:.6
-}
-.newfx:hover,.newfx:focus-visible{opacity:1;background:var(--line);color:var(--ink)}
-.newfb:disabled{cursor:default;opacity:.6;background:none}
 .unh{
   background:none;
   border:1px solid var(--line);
@@ -203,7 +184,6 @@ input[type=search],input[type=text],textarea,select{
 .trhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .trhead .a{margin:0;flex:1 1 280px}
 .meta .del{font-size:12px}
-.list .newfx{top:50%;transform:translateY(-50%);right:10px}
 .list .book.newf{display:block}
 .list .cover.newfw{aspect-ratio:auto;height:64px;flex-direction:row}
 .list .newfb{flex-direction:row;gap:10px}
@@ -343,7 +323,6 @@ a.cover{text-decoration:none}
   cursor:pointer
 }
 .fav.on{color:#ffc83d}
-/* 右上の「隠す」 */
 #toast .undo{
   margin-left:12px;
   border:0;
@@ -388,43 +367,6 @@ a.cover{text-decoration:none}
   user-select:all
 }
 #saOn .srow .code{margin-top:0}
-.hidx{
-  position:absolute;
-  top:6px;
-  right:6px;
-  z-index:2;
-  height:24px;
-  border:0;
-  border-radius:99px;
-  background:rgba(0,0,0,.6);
-  color:#fff;
-  font-size:12px;
-  line-height:24px;
-  padding:0 9px;
-  cursor:pointer;
-  opacity:0;
-  transition:opacity .15s
-}
-.hidx:hover{background:rgba(0,0,0,.8)}
-.book:hover .hidx,.hidx:focus-visible{opacity:1}
-/* マウスを乗せたときだけサービス名を消して「隠す」を見せる(スマホ・タブレットは触ると hover のままになるので対象外) */
-@media(hover:hover){html:not(.touch) .book:hover .cover .tag{opacity:0}}
-/* スマホ・タブレット(html.touch):「隠す」はいつも表示し、サービス名は左下に */
-.touch .hidx{
-  opacity:1
-}
-.touch .grid .book .cover .tag{
-  top:auto;
-  bottom:8px;
-  left:8px;
-  right:auto;
-  max-width:calc(100% - 16px);
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
-.list .hidx{top:50%;transform:translateY(-50%);right:52px}
-.list .book:hover .hidx{opacity:1}
 .fav:hover{background:rgba(0,0,0,.75)}
 .tag{
   position:absolute;
@@ -671,7 +613,6 @@ dialog input,dialog select{margin-bottom:10px}
 /* 表紙・小(スマホ以外):表紙の上の ☆・サービス名などを小さくし、サービス名は左下へ */
 @media(min-width:601px){
   html[data-cs=s] .grid .fav{top:4px;left:4px;width:24px;height:24px;font-size:14px;line-height:24px}
-  html[data-cs=s] .grid .hidx{top:4px;right:4px;height:20px;line-height:20px;font-size:11px;padding:0 6px}
   html[data-cs=s] .grid .cover .tag{
     top:auto;
     bottom:5px;
@@ -700,7 +641,6 @@ dialog input,dialog select{margin-bottom:10px}
   }
   .grid .cover span{font-size:10px;line-height:1.3;-webkit-line-clamp:5}
   .grid .fav{top:3px;left:3px;width:20px;height:20px;font-size:12px;line-height:20px}
-  .grid .hidx{top:3px;right:3px;height:18px;line-height:18px;font-size:10px;padding:0 5px}
   .grid .book .cover .tag,.touch .grid .book .cover .tag{
     top:auto;
     bottom:3px;
@@ -719,7 +659,6 @@ dialog input,dialog select{margin-bottom:10px}
   .grid .newfb{gap:2px}
   .grid .newfb b{font-size:18px}
   .grid .cover .newfb span{font-size:10px}
-  .grid .newfx{top:1px;right:1px;width:18px;height:18px;line-height:18px;font-size:10px}
   /* ? や並べ替えなどのメニューは、画面の幅いっぱいに出して、はみ出さないようにする */
   .bar{position:relative}
   .mw{position:static}

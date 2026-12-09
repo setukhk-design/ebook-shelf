@@ -133,13 +133,8 @@ document.addEventListener('click',function(e){
   $('#back').click();
 });
 $('#tabAll').onclick=function(){view='all';folder='';sel={};selF={};selMode=false;render()};
-$('#tabBooks').onclick=function(){view='books';folder='';sel={};selF={};selMode=false;render()};
-$('#tabFolders').onclick=function(){view='folders';folder='';sel={};selF={};selMode=false;render()};
 $('#tabUnf').onclick=function(){view='unfiled';folder='';sel={};selF={};selMode=false;render()};
-$('#tabUnread').onclick=function(){view='unread';folder='';sel={};selF={};selMode=false;render()};
-$('#tabDone').onclick=function(){view='done';folder='';sel={};selF={};selMode=false;render()};
 $('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=false;render()};
-$('#tabHid').onclick=function(){view='hidden';folder='';sel={};selF={};selMode=false;render()};
 $('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
 $('#tabLists').onclick=function(){view='lists';folder='';sel={};selF={};selMode=false;render()};
 // タブの並べ替え:ドラッグで入れ替える(マウスは少し動かすと、スマホ・タブレットは0.4秒長押ししてから)。
