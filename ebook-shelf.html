@@ -300,7 +300,7 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
 
     <section class="mp" data-p="mob" hidden>
-    <p class="a">スマホで表紙を押したときの開き方を、サービスごとに選べます。</p>
+    <p class="a">スマホ・タブレットで表紙を押したときの開き方を、サービスごとに選べます。</p>
     <div id="mobl" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
     <p class="a">「アプリを起動」は、アプリを開くところまでです。本はアプリの中で選んでください(押したときに本のタイトルをコピーするので、アプリの検索欄に貼り付けられます)。アプリを直接起動できないときは App Store / Google Play のページが開くので、「開く」を押してください。</p>
     </section>
@@ -335,7 +335,7 @@ dialog input,dialog select{margin-bottom:10px}
           <li>表紙の左右の端(リスト表示では上下の端)にドロップすると、その位置に移動できます。</li>
           <li>フォルダの中では、ドラッグ中に画面の上に出る枠や「← 上へ」にドロップすると、フォルダの外に出せます。</li>
           <li>フォルダを開いているとき、枠の外をクリックすると、一つ上に戻ります。</li>
-          <li>本やフォルダは、右上の「隠す」(マウスを乗せると出ます。スマホではいつも表示)、✎ の「隠す」、選択モードの「隠す」で隠せます。左上の追加の枠は右上の ✕ で隠せます。隠したものは「隠したもの」タブの「表示する」で戻せます。</li>
+          <li>本やフォルダは、右上の「隠す」(マウスを乗せると出ます。スマホ・タブレットではいつも表示)、✎ の「隠す」、選択モードの「隠す」で隠せます。左上の追加の枠は右上の ✕ で隠せます。隠したものは「隠したもの」タブの「表示する」で戻せます。</li>
           <li>隠す・削除・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
           <li>スマホ・タブレットでは、長押ししてからドラッグします。</li>
         </ul>
@@ -552,7 +552,8 @@ dialog input,dialog select{margin-bottom:10px}
     if(b.asin&&b.app&&!MOBILE)return [['Kindleアプリで開く','kindle://home/?action=refresh',1]];
     if(b.asin)return [['ブラウザで読む','https://read.amazon.co.jp/?asin='+b.asin,1]];
     var dm=(b.url||'').match(/^https:\/\/book\.dmm\.com\/product\/\d+\/([a-z0-9_]+)\/?(?:[?#]|$)/i);
-    if(dm)return [['ブラウザで読む',dmmRead(dm[1]),1]];
+    // スマホ・タブレットでは読書画面を直接開くと「PRB_401」になって読めないので、作品ページを開く(そこの「読む」で読める)
+    if(dm)return MOBILE?[['作品ページで読む',b.url,1]]:[['ブラウザで読む',dmmRead(dm[1]),1]];
     // 楽天Kobo:#ebs-read= 付きのリンクは、拡張機能がライブラリからそのまま読む画面を開く
     if(/#ebs-read=/.test(b.url||''))return [['ブラウザで読む',b.url,1]];
     if(b.url)return [['今すぐ読む',b.url,1]];
@@ -661,7 +662,7 @@ dialog input,dialog select{margin-bottom:10px}
     var lk=links(b)[0],card=el('div','book'),cv=(!selMode&&lk)?el('a','cover'):el('div','cover'+(sel[b.id]?' sel':''));
     if(!selMode&&lk){
       var al=lk[3],web=/^https?:/i.test(lk[1])&&!al;
-      cv.href=lk[1];cv.draggable=false;cv.setAttribute('aria-label',al?b.title+' の'+lk[0]:b.title+' を'+lk[0].replace(/で開く$/,'')+'で開く');
+      cv.href=lk[1];cv.draggable=false;cv.setAttribute('aria-label',al?b.title+' の'+lk[0]:(/読む$/.test(lk[0])?b.title+' を'+lk[0]:b.title+' を'+lk[0].replace(/で開く$/,'')+'で開く'));
       if(/^https?:/i.test(lk[1])){cv.target='_blank';cv.rel='noopener noreferrer'}
       cv.addEventListener('click',function(e){
         b.lastRead=Date.now();save();
@@ -672,7 +673,15 @@ dialog input,dialog select{margin-bottom:10px}
         var an=APPS[b.store].name;
         toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
         // iPhone:起動用リンクを試し、1.5秒たってもページが見えたまま(アプリが起動しなかった)なら App Store を開く
-        if(al.tryUrl){e.preventDefault();location.href=al.tryUrl;setTimeout(function(){if(!document.hidden)location.href=al.href},1500)}
+        // (アプリが開くとページは止まり、戻ってきたときに待ち時間の続きが動くことがある。
+        //  その間にページが隠れた・ほかに移った、または待ち時間が大きく延びた(=止まっていた)ときは App Store を開かない)
+        if(al.tryUrl){
+          e.preventDefault();var t0=Date.now(),left=false;
+          var off=function(){left=true};
+          document.addEventListener('visibilitychange',function(){if(document.hidden)off()});window.addEventListener('pagehide',off);window.addEventListener('blur',off);
+          location.href=al.tryUrl;
+          setTimeout(function(){window.removeEventListener('pagehide',off);window.removeEventListener('blur',off);if(!left&&!document.hidden&&Date.now()-t0<2500)location.href=al.href},1500);
+        }
       });
     }
     cv.style.background='hsl('+hue(b.title)+',35%,36%)';
