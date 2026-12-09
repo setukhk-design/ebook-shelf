@@ -1,0 +1,140 @@
+// 拡張機能「電子本棚 更新」とのやり取り(「ストアから本を読み込む」ボタン)
+// (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
+
+// 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
+// 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
+// サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
+var UPD=['kindle','kobo','dmm'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+// 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
+function updSel(){
+  try{
+    var a=JSON.parse(localStorage.getItem(UKEY));
+    return Array.isArray(a)?a.filter(function(k){return UPD.indexOf(k)>-1}):null
+  }catch(e){return null}
+}
+window.addEventListener('message',function(e){
+  if(e.source!==window||!e.data||e.data.src!=='ebs-ext')return;
+  if(e.data.type==='ready'){
+    var was=$('#updbar').hidden;
+    $('#updbar').hidden=false;
+    $('#bmbar').hidden=true;
+    if(was&&!books.length)render()
+  }
+  if(e.data.type==='result')updDone(e.data.results||{},e.data.error||'');
+  // 新しい版の拡張機能:サービスごとに進み具合と結果が届く
+  if(e.data.type==='step'&&updBusy&&NAMES[e.data.store])updStatus(NAMES[e.data.store]+'を読み込んでいます…('+((+e.data.i||0)+1)+'/'+(+e.data.n||updReq.length)+')');
+  if(e.data.type==='progress'&&updBusy&&NAMES[e.data.store])updRow(e.data.store,e.data.result);
+  if(e.data.type==='done'&&updBusy)updFinish(!!e.data.cancelled,e.data.error||'');
+});
+// 「読み込むサービス選択」の画面。then が true なら、保存したらそのまま更新する
+function openUs(then){
+  usThen=!!then;
+  var cur=updSel(),
+    def=cur||usedStores().filter(function(k){return UPD.indexOf(k)>-1}),
+    box=$('#us_l');
+  box.replaceChildren();
+  UPD.forEach(function(k){
+    var lb=el('label','');
+    lb.style.cssText='display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:0';
+    var c=document.createElement('input');
+    c.type='checkbox';
+    c.value=k;
+    c.checked=def.indexOf(k)>-1;
+    c.style.cssText='width:auto;margin:0';
+    var n=books.filter(function(b){return b.store===k}).length;
+    lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));box.appendChild(lb);
+  });
+  $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
+  $('#us').showModal();
+}
+$('#updSet').onclick=function(){if(!updBusy)openUs(false)};
+$('#us_x').onclick=function(){$('#us').close()};
+$('#us_ok').onclick=function(){
+  var a=[].filter.call($('#us_l').querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value});
+  if(!a.length){$('#us_err').textContent='サービスを1つ以上選んでください。';return}
+  try{localStorage.setItem(UKEY,JSON.stringify(a))}catch(e){}
+  $('#us').close();render();
+  if(usThen)startUpd(a);
+};
+$('#upd').onclick=function(){
+  if(updBusy)return;
+  var st=updSel();
+  // 初めて使うときは、先に読み込むサービスを選んでもらう
+  if(!st||!st.length){openUs(true);return}
+  startUpd(st);
+};
+// 読み込みの集計(サービスごとの結果が届くたびに足していく)
+var updAcc=null;
+function updStatus(t){
+  var m=$('#updmsg');
+  m.style.color='var(--mute)';
+  m.replaceChildren(el('span','spin'),document.createTextNode(t))
+}
+function startUpd(st){
+  updBusy=true;updReq=st.slice();$('#upd').disabled=true;$('#updSet').disabled=true;
+  $('#updres').replaceChildren();$('#updres').hidden=true;
+  $('#updStop').hidden=false;$('#updStop').disabled=false;
+  updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}};
+  updStatus('読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)');
+  window.postMessage({src:'ebs-page',type:'update',stores:st},'*');
+}
+$('#updStop').onclick=function(){
+  if(!updBusy)return;
+  this.disabled=true;
+  updStatus('止めています…');
+  window.postMessage({src:'ebs-page',type:'cancel'},'*')
+};
+// 1つのサービスの結果を本棚に入れて、1行出す
+function updRow(k,r){
+  var a=updAcc,box=$('#updres');if(!a||a.done[k])return;a.done[k]=1;
+  r=r||{ok:false,err:'fail'};var x={added:0,fill:0,grouped:0};
+  if(Array.isArray(r.items)&&r.items.length){x=mergeArr(r.items,true);a.total+=x.added;a.fill+=x.fill;a.grp+=x.grouped}
+  var row=el('div','');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px';
+  if(r.ok){row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')))}
+  else{
+    var lg=r.err==='login';if(lg)a.nLogin++;else a.nFail++;
+    var s=el('span','','⚠ '+NAMES[k]+':'+(lg?'ログインが必要です':'取得できませんでした')+(x.added?'('+x.added+'冊は追加)':''));
+    s.style.color='var(--ko)';
+    row.appendChild(s);
+    var u=LISTS[k]&&LISTS[k][0][1];
+    if(u){
+      var l=el('a','btn ghost',lg?'ログインする':'ページを開く');
+      l.href=u;
+      l.target='_blank';
+      l.rel='noopener noreferrer';
+      l.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';
+      row.appendChild(l)
+    }
+  }
+  box.appendChild(row);box.hidden=false;
+}
+// 読み込みの終わり。止めたときは、読み込んでいないサービスも1行ずつ出す
+function updFinish(cancelled,err){
+  var a=updAcc||{total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}},m=$('#updmsg'),box=$('#updres');
+  updBusy=false;$('#upd').disabled=false;$('#updSet').disabled=false;$('#updStop').hidden=true;
+  if(err&&!Object.keys(a.done).length){
+    m.style.color='var(--ko)';
+    m.textContent='拡張機能との通信に失敗しました:'+err+'(chrome://extensions で「電子本棚 更新」の↻を押してから、このページを再読み込みしてください)';
+    box.hidden=true;
+    updAcc=null;
+    return
+  }
+  var rest=updReq.filter(function(k){return !a.done[k]});
+  if(cancelled)rest.forEach(function(k){
+    var row=el('div','',' – '+NAMES[k]+':止めたため読み込んでいません');
+    row.style.cssText='font-size:14px;color:var(--mute)';
+    box.appendChild(row)
+  });
+  var t=(cancelled?'途中で止めました。':'')+(a.total?a.total+'冊を追加しました。':(cancelled?'':'新しい本はありませんでした。'))+(a.fill?'(登録済みの'+a.fill+'冊の著者・表紙などを更新)':'')+(a.grp?'(シリーズの'+a.grp+'冊をフォルダにまとめました)':'');
+  if(cancelled&&rest.length)t+=' 残りの'+rest.map(function(k){return NAMES[k]}).join('・')+'は読み込んでいません。もう一度「ストアから本を読み込む」を押すと、続きも読み込めます。';
+  else if(a.nLogin)t+=' ログインしてから、もう一度「ストアから本を読み込む」を押してください。';
+  else if(a.nFail)t+=' 時間をおいて、もう一度お試しください。';
+  m.style.color=(cancelled||a.nLogin||a.nFail)?'var(--ko)':'var(--mute)';m.textContent=t;
+  box.hidden=!box.children.length;updAcc=null;
+}
+// 前の版の拡張機能:全部の結果をまとめて返す
+function updDone(res,err){
+  if(!updAcc)updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}};
+  if(!err)(updReq.length?updReq:Object.keys(res)).forEach(function(k){updRow(k,res[k])});
+  updFinish(false,err);
+}

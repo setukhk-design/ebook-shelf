@@ -1,0 +1,143 @@
+// 画面上の操作:検索、並べ替え・サービス・使い方・表示の切り替えのメニュー、画面の色、タブ
+// (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
+
+$('#q').oninput=function(e){q=e.target.value.trim().toLowerCase();render()};
+// 並べ替え:⇅ ボタンでメニューを開いて選ぶ
+var SORTS={};
+[].forEach.call(document.querySelectorAll('#sortMenu button'),function(b){SORTS[b.dataset.v]=b.textContent});
+if(!SORTS[sort])sort='new';
+function sortUi(){
+  var t='並べ替え:'+SORTS[sort];$('#sortBtn').title=t;$('#sortBtn').setAttribute('aria-label',t);
+  [].forEach.call(document.querySelectorAll('#sortMenu button'),function(b){b.setAttribute('aria-checked',String(b.dataset.v===sort))});
+}
+function sortMenu(open){$('#sortMenu').hidden=!open;$('#sortBtn').setAttribute('aria-expanded',String(open))}
+$('#sortBtn').onclick=function(e){e.stopPropagation();var o=$('#sortMenu').hidden;closeMenus();sortMenu(o)};
+[].forEach.call(document.querySelectorAll('#sortMenu button'),function(b){b.onclick=function(e){
+  e.stopPropagation();
+  sort=b.dataset.v;
+  try{localStorage.setItem('ebookshelf:sort',sort)}catch(x){}
+  sortUi();
+  sortMenu(false);
+  render();
+}});
+// メニューの外をクリック・Escキーで閉じる
+document.addEventListener('click',function(e){if(!$('#sortMenu').hidden&&!e.target.closest('.mw'))sortMenu(false)});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!$('#sortMenu').hidden){sortMenu(false);$('#sortBtn').focus()}
+});
+sortUi();
+// 「同期・追加・取り込み」の中の切り替え
+[].forEach.call(document.querySelectorAll('.seg button'),function(b){b.onclick=function(){
+  [].forEach.call(document.querySelectorAll('.seg button'),function(x){x.setAttribute('aria-selected',String(x===b))});
+  [].forEach.call(document.querySelectorAll('.mp'),function(m){m.hidden=m.dataset.p!==b.dataset.p});
+}});
+// スマホでの開き方の設定(スマホのときだけ出す)
+if(MOBILE){
+  // 開き方を一番左にして、開いたときに選ばれているようにする
+  var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
+  $('#manSum').textContent='＋ 本の開き方・同期・追加・取り込み';
+  var ml=$('#mobl');
+  Object.keys(APPS).forEach(function(k){
+    var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
+    var nm=el('span','',NAMES[k]);nm.style.minWidth='7em';row.appendChild(nm);
+    var sl=document.createElement('select');sl.style.width='auto';sl.dataset.k=k;
+    [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
+      var op=document.createElement('option');
+      op.value=o[0];
+      op.textContent=o[1];
+      sl.appendChild(op)
+    });
+    sl.value=mOpen()[k]==='web'?'web':'app';
+    sl.onchange=function(){
+      var m=mOpen();
+      m[k]=this.value;
+      try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}
+      render();
+      toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。')
+    };
+    row.appendChild(sl);ml.appendChild(row);
+  });
+}
+// サービスの絞り込みメニュー
+function stMenu(open){$('#stMenu').hidden=!open;$('#stBtn').setAttribute('aria-expanded',String(open))}
+$('#stBtn').onclick=function(e){e.stopPropagation();var o=$('#stMenu').hidden;closeMenus();stMenu(o)};
+// 使い方(? ボタン)
+function helpMenu(open){$('#helpBox').hidden=!open;$('#helpBtn').setAttribute('aria-expanded',String(open))}
+function closeMenus(){sortMenu(false);stMenu(false);helpMenu(false);layMenu(false)}
+$('#helpBtn').onclick=function(e){e.stopPropagation();var o=$('#helpBox').hidden;closeMenus();helpMenu(o)};
+document.addEventListener('click',function(e){if(!$('#helpBox').hidden&&!e.target.closest('.mw'))helpMenu(false)});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!$('#helpBox').hidden){helpMenu(false);$('#helpBtn').focus()}
+});
+document.addEventListener('click',function(e){if(!$('#stMenu').hidden&&!e.target.closest('.mw'))stMenu(false)});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!$('#stMenu').hidden){stMenu(false);$('#stBtn').focus()}
+});
+// 表示の切り替え:表紙を並べる(grid。大きさは小・中・大) / リスト(list)。ボタンを押すとメニューから選ぶ
+function csGet(){return document.documentElement.getAttribute('data-cs')||'m'}
+function layCur(){return layout==='list'?'list':csGet()}
+function layUi(){
+  var v=layCur(),nm={s:'表紙・小',m:'表紙・中',l:'表紙・大',list:'リスト'}[v],t='表示:'+nm;
+  $('#layBtn').textContent=layout==='list'?'☰':'▦';$('#layBtn').title=t;$('#layBtn').setAttribute('aria-label',t);
+  [].forEach.call(document.querySelectorAll('#layMenu button'),function(b){b.setAttribute('aria-checked',String(b.dataset.v===v))});
+}
+function layMenu(open){$('#layMenu').hidden=!open;$('#layBtn').setAttribute('aria-expanded',String(open))}
+// 画面の色:自動(端末の設定に合わせる)→ライト→ダーク の順に切り替える
+var THEMES=[['auto','◐ 自動'],['light','☀ ライト'],['dark','☾ ダーク']];
+function thmGet(){
+  try{
+    var t=localStorage.getItem('ebookshelf:theme');
+    return t==='light'||t==='dark'?t:'auto'
+  }catch(e){return 'auto'}
+}
+function thmUi(){var t=thmGet(),l=THEMES.filter(function(x){return x[0]===t})[0];$('#thmBtn').textContent=l[1];$('#thmBtn').setAttribute('aria-label','画面の色:'+l[1].slice(2)+'(押すと切り替え)');
+  if(t==='auto')document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',t)}
+$('#thmBtn').onclick=function(){
+  var i=THEMES.map(function(x){return x[0]}).indexOf(thmGet()),
+    n=THEMES[(i+1)%3][0];
+  try{
+    if(n==='auto')localStorage.removeItem('ebookshelf:theme');
+    else localStorage.setItem('ebookshelf:theme',n)
+  }catch(e){}
+  thmUi()
+};
+thmUi();
+$('#layBtn').onclick=function(e){e.stopPropagation();var o=$('#layMenu').hidden;closeMenus();layMenu(o)};
+[].forEach.call(document.querySelectorAll('#layMenu button'),function(b){b.onclick=function(e){
+  e.stopPropagation();var v=b.dataset.v;
+  layout=v==='list'?'list':'grid';
+  if(v!=='list'){
+    if(v==='m')document.documentElement.removeAttribute('data-cs');
+    else document.documentElement.setAttribute('data-cs',v);
+    try{
+      if(v==='m')localStorage.removeItem('ebookshelf:csize');
+      else localStorage.setItem('ebookshelf:csize',v)
+    }catch(x){}
+  }
+  try{localStorage.setItem('ebookshelf:layout',layout)}catch(x){}
+  layMenu(false);layUi();render();
+}});
+document.addEventListener('click',function(e){if(!$('#layMenu').hidden&&!e.target.closest('.mw'))layMenu(false)});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!$('#layMenu').hidden){layMenu(false);$('#layBtn').focus()}
+});
+layUi();
+$('#back').onclick=function(){folder=fdata[folder]?(fdata[folder].parent||''):'';render()};
+// フォルダを開いているとき、フォルダの枠の外(何もないところ)をクリックすると「← 上へ」と同じく一つ上に戻る
+document.addEventListener('click',function(e){
+  if(!$('#view').classList.contains('fold')||document.querySelector('dialog[open]'))return;
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest('#view,dialog,details,.tabs,.bar,button,a,input,select,textarea,label,#toast,#outzone'))return;
+  if(String(window.getSelection?window.getSelection():'').length)return;
+  $('#back').click();
+});
+$('#tabAll').onclick=function(){view='all';folder='';sel={};selF={};selMode=false;render()};
+$('#tabBooks').onclick=function(){view='books';folder='';sel={};selF={};selMode=false;render()};
+$('#tabFolders').onclick=function(){view='folders';folder='';sel={};selF={};selMode=false;render()};
+$('#tabUnf').onclick=function(){view='unfiled';folder='';sel={};selF={};selMode=false;render()};
+$('#tabUnread').onclick=function(){view='unread';folder='';sel={};selF={};selMode=false;render()};
+$('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=false;render()};
+$('#tabHid').onclick=function(){view='hidden';folder='';sel={};selF={};selMode=false;render()};
+$('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
+$('#tabLists').onclick=function(){view='lists';folder='';sel={};selF={};selMode=false;render()};

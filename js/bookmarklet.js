@@ -1,0 +1,353 @@
+// ブックマークでの取り込み:ブックマークのコード、受け取った本の追加、「ストアから本を取り込む」の案内
+// (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
+
+// ストアのページで押す、取り込み用のブックマーク。
+// この関数の中身が、そのままブックマークのコードになる(電子本棚ではなく、ストアのページで動く)。
+// S:読み取った本を渡す先(この電子本棚のアドレス)。http で始まるときは、そのページを開いて #ebs-import= で渡す。
+// ファイル(file://)で開いた電子本棚のときは、クリップボードにコピーする。
+// ※ 行だけのコメント(// …)は、ブックマークにするときに消える(行の途中のコメントは残って長くなるので、書くなら行だけにする)
+function ebsBookmarklet(S){
+  var L=location,
+    H=L.hostname,
+    P=L.pathname,
+    o=[],
+    s={},
+    T=document.title;
+  function out(){
+    document.title=T;
+    var j=JSON.stringify(o);
+    if(o.length&&S.indexOf('http')===0){
+      var go=function(h){location.href=S+'#ebs-import='+h};
+      try{
+        new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){
+          var u=new Uint8Array(b),
+            t='';
+          for(var i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);
+          go('z'+btoa(t).split('+').join('-').split('/').join('_').split('=').join(''))
+        },function(){go('j'+encodeURIComponent(j))})
+      }catch(e){go('j'+encodeURIComponent(j))}
+      return
+    }
+    try{
+      navigator.clipboard.writeText(j).then(function(){alert(o.length+'件の候補をコピーしました')},function(){prompt('コピーしてください',j)})
+    }catch(e){prompt('コピーしてください',j)}
+  }
+  function add(t,a,u,au,im,x){
+    t=(t||'').replace(/\s+/g,' ').trim().replace(/\s*\((Japanese|English) Edition\)$/,'');
+    var k=a||u;
+    if(!t||!k||s[k])return;
+    s[k]=1;
+    var r={title:t,asin:a||'',url:u||'',author:au||'',img:im||''};
+    if(x){r.series=x.series;r.simg=x.simg}
+    o.push(r)
+  }
+  function de(x){
+    var e=document.createElement('textarea');
+    e.innerHTML=x||'';
+    return e.value
+  }
+  function au(x){
+    if(Array.isArray(x))return x.map(function(y){
+      return typeof y==='string'?y:(y&&(y.name||y.contributorName))||''
+    }).filter(Boolean).join(', ');
+    return typeof x==='string'?x:''
+  }
+  function im(x){
+    if(typeof x==='string')return /^https:\/\//.test(x)?x:'';
+    if(x&&typeof x==='object'){for(var k in x){var v=im(x[k]);if(v)return v}}
+    return ''
+  }
+  function prog(){document.title='取得中 '+o.length+'件…'}
+  function dom(){
+    var PP=[[/(^|\.)ebookjapan\.yahoo\.co\.jp$/,/\/books\/\d+\//],[/(^|\.)bookwalker\.jp$/,/^\/de[0-9a-f]{8}-[0-9a-f-]{27}\/?$/],[/(^|\.)cmoa\.jp$/,/^\/title\/\d+\/?$/],[/(^|\.)honto\.jp$/,/^\/ebook\/pd_\d+\.html$/],[/(^|\.)booklive\.jp$/,/^\/product\/index\/title_id\/\d+/],[/(^|\.)piccoma\.com$/,/^\/web\/product\/\d+\/?$/],[/(^|\.)mechacomic\.jp$/,/^\/books\/\d+\/?$/]],
+      pp=null;
+    PP.forEach(function(x){if(x[0].test(H))pp=x[1]});
+    var m1=P.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/);
+    if(m1||/\/ebook\//.test(P)&&!pp||pp&&pp.test(P)){
+      var og=document.querySelector('meta[property="og:title"]'),
+        t=(og&&og.content)||document.title;
+      t=t.replace(/^Amazon\.co\.jp\s*[:：]\s*/,'').replace(/\s*eBook\s*[:：].*$/,'').replace(/\s*[|｜].*$/,'').replace(/\s*[:：]\s*Kindleストア.*$/,'');
+      add(t,m1?m1[1]:'',m1?'':L.origin+P)
+    }else{
+      document.querySelectorAll('[id^=library-item-option-]').forEach(function(e){
+        var a=e.id.slice(20);
+        if(!/^[A-Z0-9]{10}$/.test(a))return;
+        var t=document.getElementById('title-'+a),
+          w=document.getElementById('author-'+a),
+          c=document.getElementById('cover-'+a);
+        add(t?t.textContent:'',a,'',w?w.textContent.trim():'',c&&/^https:/.test(c.src)?c.src:'')
+      });
+      document.querySelectorAll('[id^=content-title-]').forEach(function(e){
+        var m=e.id.match(/content-title-([A-Z0-9]{10})/);
+        if(m)add(e.textContent,m[1],'')
+      });
+      if(!o.length)document.querySelectorAll('a[href]').forEach(function(a){
+        var t=a.textContent;
+        if(!t.trim()){var i=a.querySelector('img[alt]');t=i?i.alt:''}
+        if(pp){
+          if(a.hostname===H&&pp.test(a.pathname))add(t,'',a.origin+a.pathname);
+          return
+        }
+        var m=a.href.match(/(?:\/dp\/|asin=)([A-Z0-9]{10})/);
+        if(m)add(t,m[1],'')
+      })
+    }
+    if(!o.length){
+      document.title=T;
+      alert('このページからは本を読み取れませんでした。購入済み一覧・本棚のページや、本の作品ページで押してください。');
+      return
+    }
+    out();
+  }
+  function fail(){
+    if(o.length){alert('途中で取得が止まりました。取得できた分だけコピーします。');out()}else{
+      document.title=T;
+      alert('一覧をまとめて取得できませんでした。表示中のページだけを読み取ります。');
+      dom()
+    }
+  }
+  function js(r){if(!r.ok)throw 0;return r.json()}
+  var n=0,
+    pg=1;
+  if(/amazon\./.test(H)&&P.indexOf('/hz/mycd/')===0&&window.csrfToken){
+    var az=function(){
+      prog();
+      var q={
+        contentType:'Ebook',
+        contentCategoryReference:'booksPurchases',
+        itemStatusList:['Active'],
+        originTypes:['Purchase','Pottermore'],
+        fetchCriteria:{
+          sortOrder:'DESCENDING',
+          sortIndex:'DATE',
+          startIndex:n,
+          batchSize:25
+        },
+        surfaceType:window.surfaceType||'Desktop'
+      };
+      fetch('/hz/mycd/digital-console/ajax',{
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({
+          activity:'GetContentOwnershipData',
+          activityInput:JSON.stringify(q),
+          csrfToken:window.csrfToken,
+          clientId:'MYCD_WebService'
+        })
+      }).then(js).then(function(d){
+        var r=d&&d.GetContentOwnershipData,
+          it=r&&r.items;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(b){
+          var u=b.productImage||'',
+            p=u.lastIndexOf('.');
+          add(de(b.title),b.asin,'',de(au(b.authors)),/^https:\/\//.test(u)&&p>0?u.slice(0,p)+'.SY400.'+u.slice(p+1):'')
+        });
+        n+=it.length;
+        if(it.length&&n<(+r.numberOfItems||0))setTimeout(az,400);
+        else out()
+      })['catch'](fail);
+    };
+    az();
+  }else if(/^read\.amazon\./.test(H)&&P.indexOf('/kindle-library')===0){
+    var vt='',
+      tk='';
+    var kl=function(){
+      prog();
+      var q={
+        query:'',
+        libraryType:'BOOKS',
+        sortType:'acquisition_desc',
+        querySize:'50'
+      };
+      if(tk)q.paginationToken=tk;
+      fetch('/kindle-library/search?'+new URLSearchParams(q),{
+        credentials:'same-origin',
+        headers:vt?{'validation-token':vt}:{}
+      }).then(js).then(function(d){
+        var it=d&&d.itemsList;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(b){
+          if(!b||b.resourceType==='EBOOK_SAMPLE'||/SAMPLE/i.test(b.originType||''))return;
+          add(de(b.title),/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'','',de(au(b.authors)),im(b.productUrl))
+        });
+        tk=d.paginationToken?String(d.paginationToken):'';
+        if(it.length&&tk&&pg++<100)setTimeout(kl,400);
+        else out()
+      })['catch'](fail);
+    };
+    fetch('/kindle-library',{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(t){
+      var m=t.match(/id=["']validation-token["'][^>]*>([^<]*)</);
+      try{vt=m?JSON.parse(m[1]).token||'':''}catch(e){}
+      kl()
+    },kl);
+  }else if(H==='books.rakuten.co.jp'&&P.indexOf('/e-book/kobo/library')===0){
+    var hv='';
+    var kb=function(){
+      prog();
+      var h=hv?{rkhrv:hv}:{};
+      fetch('/e-book/kobo/library/web-api?'+new URLSearchParams({
+        kw:'',
+        sort:'4',
+        pn:String(pg),
+        pc:'100',
+        sync:'0',
+        pv:'1',
+        _:String(Date.now())
+      }),{credentials:'include',headers:h}).then(js).then(function(d){
+        var r=d&&d.result,
+          it=r&&r.items;
+        if(!r||r.resultStatus!=='00'||!Array.isArray(it))throw 0;
+        it.forEach(function(b){
+          var t=de(b.title),
+            w=b.wrFlg==='1'&&/^[\w-]+$/.test(b.productId||'')?'#ebs-read='+b.productId:'';
+          add(t,'','https://books.rakuten.co.jp/e-book/kobo/library/?kw='+encodeURIComponent(t)+w,de(au(b.contributors)),im(b.imageUrl))
+        });
+        n+=it.length;
+        if(it.length&&n<(+(r.meta&&r.meta.sumCount)||0)&&pg<50){pg++;setTimeout(kb,400)}else out()
+      })['catch'](fail);
+    };
+    fetch('/e-book/kobo/library/',{credentials:'include'}).then(function(r){return r.text()}).then(function(t){
+      var m=t.match(/id=["']rkhrv["'][^>]*value=["']([^"']+)/)||t.match(/value=["']([^"']+)["'][^>]*id=["']rkhrv["']/);
+      hv=m?m[1]:'';
+      kb()
+    },kb);
+  }else if(/^book\.dmm\.(com|co\.jp)$/.test(H)&&(P.indexOf('/shelf')===0||P.indexOf('/library')===0)){
+    var ser=[];
+    var big=function(iu){
+      iu=iu||{};
+      return im(iu.pl)||im(iu).replace(/(ps|pt)\.(webp|jpg)/,'pl.$2')
+    };
+    var vl=function(i){
+      if(i>=ser.length){out();return}
+      var b=ser[i],
+        st=de(b.title),
+        sa=de(au(b.author)),
+        si=big(b.image_urls),
+        vs=[],
+        vp=1;
+      var one=function(){add(st,'',b.product_url||'',sa,si)};
+      if(!b.has_volumes||!b.series_id){one();vl(i+1);return}
+      var fin=function(){
+        if(vs.length)vs.forEach(function(y){
+          add(de(y.title),'','https://book.dmm.com/product/'+b.series_id+'/'+y.content_id+'/',sa,big(y.image_urls),{series:st,simg:si})
+        });
+        else one();
+        prog();
+        setTimeout(function(){vl(i+1)},300)
+      };
+      var vf=function(){
+        fetch('/ajax/bff/contents_book/?'+new URLSearchParams({
+          shop_name:'general',
+          series_id:String(b.series_id),
+          page:String(vp),
+          per_page:'100',
+          last_read_position:'0',
+          order:'asc',
+          purchase_status:'purchased',
+          format_webp:'1'
+        }),{
+          credentials:'include',
+          headers:{'X-Requested-With':'XMLHttpRequest'}
+        }).then(js).then(function(v){
+          var x=v&&v.volume_books;
+          if(!Array.isArray(x))throw 0;
+          x.forEach(function(y){if(y&&y.content_id&&y.purchased)vs.push(y)});
+          if(x.length&&vp*100<(+(v.pager&&v.pager.total_count)||0)&&vp<20){vp++;setTimeout(vf,300)}else fin()
+        })['catch'](function(){vs=[];fin()})
+      };
+      vf();
+    };
+    var dm=function(){
+      prog();
+      fetch('/ajax/bff/library/?'+new URLSearchParams({
+        shop_name:'general',
+        page:String(pg),
+        order:'added_desc',
+        show_expired:'0',
+        format_webp:'1'
+      }),{
+        credentials:'include',
+        headers:{'X-Requested-With':'XMLHttpRequest'}
+      }).then(js).then(function(d){
+        var it=d&&d.series_books;
+        if(!Array.isArray(it))throw 0;
+        ser=ser.concat(it);
+        n+=it.length;
+        if(it.length&&n<(+(d.pager&&d.pager.total_count)||0)&&pg<50){pg++;setTimeout(dm,400)}else vl(0)
+      })['catch'](fail);
+    };
+    dm();
+  }else dom();
+}
+// ブックマークのコード。改行は %0A にして残す(javascript: のアドレスは、開くときに %xx が元の文字に戻る)
+var BMC=(function(){
+  var code=ebsBookmarklet.toString().replace(/^[ \t]*\/\/.*$/mg,'').replace(/\n[ \t]*/g,'\n').replace(/\n+/g,'\n');
+  var shelf=location.href.split('#')[0].split('?')[0].replace(/'/g,'%27');
+  return 'javascript:'+('('+code+")('"+shelf+"')").replace(/%/g,'%25').replace(/\n/g,'%0A');
+})();
+$('#bm').value=BMC;
+// Android(スマホ)の Chrome ではブックマークで取り込めないので、この欄は出さない
+if(ANDROID)$('#bmSec').hidden=true;
+$('#bmCopy').onclick=function(){
+  var t=$('#bm');
+  t.select();
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t.value)}catch(e){}
+};
+// ブックマークから渡された本(#ebs-import=z:圧縮してbase64 / j:そのまま)を本棚に追加する
+function b64u(t){
+  t=t.replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4)t+='=';
+  var b=atob(t),
+    u=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return u
+}
+function hashImport(){
+  var m=location.hash.match(/^#ebs-import=([zj])(.*)$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+  (m[1]==='z'?unpack(1,b64u(m[2])).then(function(u){return new TextDecoder().decode(u)}):Promise.resolve(decodeURIComponent(m[2]))).then(function(t){
+    var arr=JSON.parse(t);if(!Array.isArray(arr))throw 0;
+    var u=snap(),r=mergeArr(arr,true);
+    toast((r.added?r.added+'冊を本棚に追加しました。':'新しい本はありませんでした。')+(r.fill?'(登録済みの'+r.fill+'冊の著者・表紙などを更新)':'')+(r.grouped?'(シリーズの'+r.grouped+'冊をフォルダにまとめました)':''),(r.added||r.fill||r.grouped)?u:undefined);
+  }).catch(function(){toast('取り込めませんでした。もう一度、ストアのページでブックマークを押してください。')});
+}
+hashImport();window.addEventListener('hashchange',hashImport);
+// 「ストアから本を取り込む」(拡張機能がないとき):ブックマークの作り方と、各ストアの購入済み一覧へのリンクを出す
+(function(){
+  var IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var steps=IOS?['下の「コードをコピー」を押す','この電子本棚のページのまま、共有ボタン →「ブックマークを追加」。名前を「📚 電子本棚に取り込む」にして保存する(ほかのページを開いているときに追加すると、そのページのブックマークになります)','ブックマークの一覧 →「編集」→ いま追加したブックマークを選び、アドレスを全部消して、コピーしたコードを貼り付けて保存する','使うときは、ストアの購入済み一覧で、ブックマークの一覧から「📚 電子本棚に取り込む」を押す']
+    :ANDROID?['下の「コードをコピー」を押す','この電子本棚のページのまま、右上の ⋮ → ☆ でブックマークに追加する','⋮ →「ブックマーク」→ いま追加したブックマークの右の ⋮ →「編集」を開く。名前を「ebs 📚電子本棚に取り込む」に、URL を(全部消してから)コピーしたコードに置き換えて、← で戻る','使うときは、ストアの購入済み一覧を開き、アドレス欄(画面のいちばん上の、books.rakuten.co.jp… などページのアドレスが書いてある細長い欄。見えないときは、ページを少し下に引っぱると出ます)をタップする。アドレスが選ばれた状態になるので、そのまま「ebs」と打つ。下に出る候補のうち ☆ 付きの「ebs 📚電子本棚に取り込む」を押す','※ この端末のブラウザは、ブックマークの一覧から押しても動きません(ブラウザの決まり)。アドレス欄から呼び出すので、打ちやすい「ebs」を名前の先頭にしています']
+    :['下の「📚 電子本棚に取り込む」を、ブックマークバーにドラッグする(バーが出ていなければ Ctrl+Shift+B)'];
+  var ol=$('#bmd_steps');steps.forEach(function(t){ol.appendChild(el('li','',t))});
+  var PWA=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(PWA){
+    var wn=el('p','warn','ホーム画面から開いた電子本棚では、ブックマークを使えません。ブラウザで電子本棚('+location.href.split('#')[0]+')を開いて、そこで作ってください。取り込んだ本は「本棚を同期」でこちらにもそろえられます。');
+    wn.style.margin='0 0 8px';
+    ol.parentNode.insertBefore(wn,ol)
+  }
+  var a=$('#bmd_drag');
+  a.href=BMC;
+  a.hidden=MOBILE;
+  a.onclick=function(e){e.preventDefault();toast('このボタンは、ブックマークバーにドラッグして使います。')};
+  $('#bmd_cp').onclick=function(){
+    var b=this;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BMC).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});
+    else b.textContent='コピーできませんでした'
+  };
+  var ls=$('#bmd_ls');
+  Object.keys(LISTS).filter(function(k){return BM_FULL.indexOf(k)>-1||usedStores().indexOf(k)>-1}).forEach(function(k){
+    LISTS[k].forEach(function(x){
+      var l=el('a','btn ghost',/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]);
+      l.href=x[1];
+      if(PWA){l.target='_blank';l.rel='noopener noreferrer'}
+      ls.appendChild(l)
+    })
+  });
+  $('#bmOpen').onclick=function(){$('#bmd_cp').textContent='コードをコピー';$('#bmd').showModal()};
+  $('#bmd_x').onclick=function(){$('#bmd').close()};
+  // 拡張機能があれば、そちらのボタンを出す(少し待ってから判定)
+  // Android の Chrome では、ブックマークをアドレス欄から呼び出す必要があって使いにくいので出さない
+  setTimeout(function(){$('#bmbar').hidden=!$('#updbar').hidden||ANDROID},700);
+})();

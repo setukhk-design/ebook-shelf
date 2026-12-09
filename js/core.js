@@ -1,0 +1,401 @@
+// データと共通の部品:本・フォルダ・ゴミ箱の読み書き、サービスの見分け、並べ替え、スマホのアプリ起動、お知らせ(トースト)と元に戻す、フォルダの道具
+// (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
+
+var KEY='ebookshelf:v1',
+  FKEY='ebookshelf:folders:v2',
+  OLDF='ebookshelf:folders:v1',
+  books=[],
+  fdata={},
+  store='all',
+  q='',
+  folder='',
+  view='all',
+  sort=(function(){
+    try{return localStorage.getItem('ebookshelf:sort')||'new'}catch(e){return 'new'}
+  })(),
+  selMode=false,
+  sel={},
+  cand=[],
+  candImg={},
+  layout=(function(){
+    try{
+      return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'
+    }catch(e){return 'grid'}
+  })(),
+  editId=null,
+  delArm=false,
+  rmImg=false,
+  origStore='',
+  sdArm=false,
+  drag=null,
+  selF={},
+  curTiles=[],
+  curItems=[];
+try{books=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){books=[]}
+if(!Array.isArray(books))books=[];
+try{fdata=JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){fdata={}}
+var base0=Date.now();books.forEach(function(b,i){if(!b.added)b.added=base0-i});
+// 日本で使える主な電子書籍サービス(本のURLのアドレスで見分ける)
+var NAMES={
+  kindle:'Kindle',
+  kobo:'楽天Kobo',
+  dmm:'DMMブックス',
+  ebookjapan:'ebookjapan',
+  cmoa:'コミックシーモア',
+  booklive:'ブックライブ',
+  bookwalker:'BOOK☆WALKER',
+  honto:'honto',
+  reader:'Reader Store',
+  gplay:'Google Play ブックス',
+  apple:'Apple Books',
+  linemanga:'LINEマンガ',
+  piccoma:'ピッコマ',
+  mechacomic:'めちゃコミック',
+  kmanga:'まんが王国',
+  renta:'Renta!',
+  unext:'U-NEXT',
+  dbook:'dブック',
+  bookpass:'auブックパス',
+  kinoppy:'紀伊國屋書店',
+  ameba:'Amebaマンガ',
+  jumpplus:'少年ジャンプ＋',
+  magapoke:'マガポケ',
+  paper:'紙書籍',
+  other:'その他'
+};
+var HOSTS=[[/kobo\./i,'kobo'],[/books\.rakuten\.co\.jp\/(e-book\/kobo|rk)\//i,'kobo'],[/bookwalker\./i,'bookwalker'],[/ebookjapan\./i,'ebookjapan'],[/honto\./i,'honto'],[/cmoa\./i,'cmoa'],[/dmm\./i,'dmm'],
+  [/^https?:\/\/([\w-]+\.)*booklive\.jp\//i,'booklive'],[/^https?:\/\/([\w-]+\.)*ebookstore\.sony\.jp\//i,'reader'],[/^https?:\/\/(play\.google\.com\/(store\/)?books|books\.google\.)/i,'gplay'],[/^https?:\/\/books\.apple\.com\//i,'apple'],
+  [/^https?:\/\/manga\.line\.me\//i,'linemanga'],[/^https?:\/\/([\w-]+\.)*piccoma\.com\//i,'piccoma'],[/^https?:\/\/([\w-]+\.)*mechacomic\.jp\//i,'mechacomic'],[/^https?:\/\/comic\.k-manga\.jp\//i,'kmanga'],
+  [/^https?:\/\/([\w-]+\.)*papy\.co\.jp\//i,'renta'],[/^https?:\/\/([\w-]+\.)*unext\.jp\//i,'unext'],[/^https?:\/\/dbook\.docomo\.ne\.jp\//i,'dbook'],[/^https?:\/\/bookpass\.auone\.jp\//i,'bookpass'],
+  [/^https?:\/\/([\w-]+\.)*(k-kinoppy\.jp|kinokuniya\.co\.jp\/f\/dsg-08-EK)/i,'kinoppy'],[/^https?:\/\/([\w-]+\.)*dokusho-ojikan\.jp\//i,'ameba'],[/^https?:\/\/([\w-]+\.)*shonenjumpplus\.com\//i,'jumpplus'],[/^https?:\/\/pocket\.shonenmagazine\.com\//i,'magapoke'],
+  [/amazon\./i,'kindle']];
+// 前は「その他」になっていた本も、新しく見分けられるようになったサービスにする(自分で選んだものはそのまま)
+books.forEach(function(b){if(b&&b.store==='other'&&!b.manual&&b.url)b.store=storeOf(b)});
+var $=function(s){return document.querySelector(s)};
+// ゴミ箱:削除した本・フォルダ。{t:'b',b:本,at:日時}
+// フォルダ:{t:'f',id,f:フォルダ,subs:{ID:中のフォルダ},bks:[一緒にゴミ箱に入れた本],keep:{本のID:[外したフォルダのID]},members:[入っていた本のID],at}
+// (前の形式 {t:'f',id,f,members,kids,at} は、中の本を本棚に残したもの)
+var TKEY='ebookshelf:trash',
+  trash=[];
+try{
+  trash=JSON.parse(localStorage.getItem(TKEY)||'[]');
+  if(!Array.isArray(trash))trash=[]
+}catch(e){trash=[]}
+function save(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(books));
+    localStorage.setItem(FKEY,JSON.stringify(fdata));
+    localStorage.setItem(TKEY,JSON.stringify(trash))
+  }catch(e){}
+  syncTouch()
+}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function asinOf(s){
+  s=s.trim();
+  var m=s.match(/(?:dp|gp\/product|ASIN)\/([A-Z0-9]{10})/i)||s.match(/^([A-Z0-9]{10})$/i);
+  return m?m[1].toUpperCase():''
+}
+function hue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return h}
+function storeOf(b){
+  if(b.asin)return 'kindle';
+  for(var i=0;i<HOSTS.length;i++)if(HOSTS[i][0].test(b.url||''))return HOSTS[i][1];
+  return 'other'
+}
+function exists(a,u){return books.some(function(b){return (a&&b.asin===a)||(!a&&u&&b.url===u)})}
+// サービスの選択肢:本棚にあるサービスを先に、ほかのサービスはその下にまとめる
+function storeOpts(sl){
+  var us=usedStores();us.forEach(function(k){addOpt(sl,k,NAMES[k])});
+  var g=document.createElement('optgroup');g.label='ほかのサービス';
+  Object.keys(NAMES).forEach(function(k){if(us.indexOf(k)<0)addOpt(g,k,NAMES[k])});
+  if(g.children.length)sl.appendChild(g);
+}
+function usedStores(){
+  var m={};
+  books.forEach(function(b){m[b.store]=1});
+  return Object.keys(NAMES).filter(function(k){return m[k]})
+}
+function cmpFn(){
+  var C={
+    new:function(a,b){return (b.added||0)-(a.added||0)},
+    old:function(a,b){return (a.added||0)-(b.added||0)},
+    read:function(a,b){return (b.lastRead||0)-(a.lastRead||0)},
+    title:function(a,b){return a.title.localeCompare(b.title,'ja')},
+    author:function(a,b){return (a.author?0:1)-(b.author?0:1)||(a.author||'').localeCompare(b.author||'','ja')},
+    manual:cmpManual
+  };
+  return C[sort]||C.new;
+}
+// 自由な並び:ord の小さい順。ord のないもの(新しく入った本やフォルダ)は先頭に、新しい順で
+function cmpManual(a,b){
+  var ha=typeof a.ord==='number',
+    hb=typeof b.ord==='number';
+  if(ha&&hb)return a.ord-b.ord;
+  if(ha!==hb)return ha?1:-1;
+  return (b.added||0)-(a.added||0)
+}
+function sorted(l){
+  var f=cmpFn();
+  return l.map(function(b,i){return [b,i]}).sort(function(x,y){return f(x[0],y[0])||(y[0].added||0)-(x[0].added||0)||x[1]-y[1]}).map(function(x){return x[0]})
+}
+// DMMブックスの「ブラウザで読む」のURLを、作品ページURLの本の番号(content_id)から作る。
+// cid は「shop=gbook,product_id=番号,transition_flg=0」を固定の鍵でXORしてbase64にしたもの(実際のURLと一致を確認済み)
+function dmmRead(id){
+  var k='ea09f6a28e1836f7ae6609d9bb7f2e70',p='shop=gbook,product_id='+id+',transition_flg=0',r='';
+  for(var i=0;i<p.length;i++)r+=String.fromCharCode(p.charCodeAt(i)^k.charCodeAt(i%k.length));
+  return 'https://book.dmm.com/streaming/?cid='+btoa(r).replace(/\+/g,'*').replace(/=/g,'_')+'&lin=0&sd=0';
+}
+// スマホ(iPhone・iPad・Android)かどうか
+var MOBILE=document.documentElement.classList.contains('touch'),ANDROID=/Android/i.test(navigator.userAgent);
+// スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類(host:その後ろに付ける部分。なければ home)、
+// (Android で kindle:// と kobo://、iPad で kindle:// と kobo:// と dmmbooks:// は起動できることを確認済み。
+//  Android の DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
+var APPS={
+  kindle:{
+    name:'Kindle',
+    ios:'https://apps.apple.com/jp/app/id302584613',
+    iosUrl:'kindle://',
+    pkg:'com.amazon.kindle',
+    scheme:'kindle'
+  },
+  kobo:{
+    name:'楽天Kobo',
+    ios:'https://apps.apple.com/jp/app/id627457804',
+    iosUrl:'kobo://',
+    pkg:'jp.co.rakuten.kobo',
+    scheme:'kobo',
+    host:''
+  },
+  dmm:{
+    name:'DMMブックス',
+    ios:'https://apps.apple.com/jp/app/id481155379',
+    iosUrl:'dmmbooks://',
+    pkg:'com.dmm.app.dmmbooks_google_play'
+  }
+};
+// スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければアプリを起動
+var MKEY='ebookshelf:mopen';
+function mOpen(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return {}}}
+function mApp(b){return !!(APPS[b.store]&&(b.asin||b.url)&&mOpen()[b.store]!=='web')}
+// アプリを起動するリンク。href:押したときに開くリンク、store:ストアのページ、direct:アプリを直接起動するか。
+// 直接起動できるものは、どの端末でも「アプリを起動し、お知らせにストアのボタンを出す」(Android は入っていなければ自動で Google Play にも移る)。
+// 直接起動できないもの(Android の DMMブックス)は、ストアのページを開き、そこの「開く」で起動してもらう
+function appLink(st){
+  var a=APPS[st];
+  if(ANDROID){
+    var gp='https://play.google.com/store/apps/details?id='+a.pkg;
+    if(a.scheme)return {
+      href:'intent://'+(a.host!=null?a.host:'home')+'#Intent;scheme='+a.scheme+';package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(gp)+';end',
+      store:gp,
+      direct:1
+    };
+    return {href:gp,store:gp};
+  }
+  return a.iosUrl?{href:a.iosUrl,store:a.ios,direct:1}:{href:a.ios,store:a.ios};
+}
+// アプリで開く本か(表紙の右上などに「・アプリ」と出す)
+// 表紙の形を画像の縦横の比に合わせる(横÷縦を 0.5〜1 の間にする。それより細長い・横長の画像は、はみ出た分だけ切る)
+function fitCover(cv,im){
+  cv.classList.add('img');
+  im.addEventListener('load',function(){
+    var r=im.naturalWidth/im.naturalHeight;
+    if(r>0)cv.style.setProperty('--ar',String(Math.min(1,Math.max(.5,r))))
+  });
+}
+// 表紙と、その上に重ねる ☆・隠す を1つの枠(.cw)にまとめる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
+function wrapCv(card){
+  var cv=card.querySelector(':scope>.cover');if(!cv)return card;
+  var w=el('div','cw');card.insertBefore(w,cv);w.appendChild(cv);
+  [].forEach.call(card.querySelectorAll(':scope>.fav,:scope>.hidx'),function(x){w.appendChild(x)});
+  return card;
+}
+function isApp(b){return MOBILE?mApp(b):!!(b.asin&&b.app)}
+function links(b){
+  // ブラウザ版で読めない本は、Kindleアプリを起動する(本を直接開くリンクは今のKindle for PCでは効かないため)
+  if(MOBILE&&mApp(b)){var al=appLink(b.store);return [[APPS[b.store].name+'アプリを起動',al.href,1,al]]}
+  if(b.asin&&b.app&&!MOBILE)return [['Kindleアプリで開く','kindle://home/?action=refresh',1]];
+  if(b.asin)return [['ブラウザで読む','https://read.amazon.co.jp/?asin='+b.asin,1]];
+  var dm=(b.url||'').match(/^https:\/\/book\.dmm\.com\/product\/\d+\/([a-z0-9_]+)\/?(?:[?#]|$)/i);
+  if(dm)return [['ブラウザで読む',dmmRead(dm[1]),1]];
+  // 楽天Kobo:#ebs-read= 付きのリンクは、拡張機能がライブラリからそのまま読む画面を開く
+  if(/#ebs-read=/.test(b.url||''))return [['ブラウザで読む',b.url,1]];
+  if(b.url)return [['今すぐ読む',b.url,1]];
+  return [];
+}
+var toastT;
+// u:元に戻す用(snap())。act:[ボタンの文字, 開くURL] を渡すと、そのリンクのボタンを付ける
+function toast(msg,u,act){
+  var t=$('#toast');
+  if(!t){
+    t=el('div','');
+    t.id='toast';
+    t.setAttribute('role','status');
+    t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:8px;background:#333;color:#fff;font-size:14px;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+    document.body.appendChild(t)
+  }
+  t.textContent=msg;t.hidden=false;clearTimeout(toastT);
+  if(u){
+    var ub=el('button','undo','元に戻す');
+    ub.type='button';
+    ub.onclick=function(e){e.stopPropagation();t.hidden=true;undo(u)};
+    t.appendChild(ub)
+  }
+  if(act){
+    var ab=el('a','undo',act[0]);
+    ab.href=act[1];
+    ab.target='_blank';
+    ab.rel='noopener noreferrer';
+    ab.style.textDecoration='none';
+    ab.onclick=function(){t.hidden=true};
+    t.appendChild(ab)
+  }
+  toastT=setTimeout(function(){t.hidden=true},(u||act)?10000:6000);
+}
+// 元に戻す:変更の直前の本棚を覚えておき、トーストのボタンで戻す
+function snap(){
+  return {
+    b:JSON.stringify(books),
+    f:JSON.stringify(fdata),
+    tr:JSON.stringify(trash),
+    t:tileHid(),
+    s:sort,
+    folder:folder,
+    view:view
+  }
+}
+function undo(u){
+  books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);
+  try{
+    if(u.t)localStorage.setItem('ebookshelf:hidetile','1');
+    else localStorage.removeItem('ebookshelf:hidetile')
+  }catch(e){}
+  if(sort!==u.s){sort=u.s;try{localStorage.setItem('ebookshelf:sort',sort)}catch(e){}sortUi()}
+  folder=u.folder;view=u.view;sel={};selF={};
+  save();render();toast('元に戻しました。');
+}
+// 本をゴミ箱へ(ids:本のIDの一覧)
+function trashBooks(ids){
+  var m={},at=Date.now();ids.forEach(function(i){m[i]=1});
+  books=books.filter(function(b){if(!m[b.id])return true;trash.push({t:'b',b:b,at:at});return false});
+}
+// フォルダをゴミ箱へ。中のフォルダと中の本も一緒に入れる(ほかのフォルダにも入っている本も入れる。
+// 元に戻すと、まだあるほかのフォルダにも入れ直す)。戻り値は一つ上のフォルダ
+function trashFolder(id){
+  var d=fdata[id];if(!d)return '';
+  var p=d.parent||'';if(p&&!fdata[p])p='';
+  var tree=descendants(id),subs={};Object.keys(tree).forEach(function(k){subs[k]=fdata[k]});tree[id]=1;
+  var bks=[],keep={},mem=[];
+  books=books.filter(function(b){
+    var inT=b.fids.filter(function(i){return tree[i]});if(!inT.length)return true;
+    mem.push(b.id);bks.push(b);return false;
+  });
+  trash.push({t:'f',id:id,f:d,subs:subs,bks:bks,keep:keep,members:mem,at:Date.now()});
+  Object.keys(tree).forEach(function(k){delete fdata[k]});
+  return p;
+}
+// ゴミ箱から本棚に戻す
+function restoreTrash(x){
+  trash=trash.filter(function(y){return y!==x});
+  if(x.t==='b'){
+    if(books.some(function(b){return b.id===x.b.id}))return;
+    x.b.fids=(x.b.fids||[]).filter(function(i){return fdata[i]});books.push(x.b);return;
+  }
+  if(x.bks){
+    // 中のフォルダ・本と一緒に戻す(同じIDのフォルダがもうあれば、新しいIDにする)
+    var map={};[x.id].concat(Object.keys(x.subs||{})).forEach(function(k){map[k]=fdata[k]?'f'+uid()+k.slice(-3):k});
+    var rf=x.f;if(rf.parent&&!fdata[rf.parent])rf.parent='';fdata[map[x.id]]=rf;
+    Object.keys(x.subs||{}).forEach(function(k){var d=x.subs[k];d.parent=map[d.parent]||map[x.id];fdata[map[k]]=d});
+    x.bks.forEach(function(b){
+      if(books.some(function(y){return y.id===b.id}))return;
+      b.fids=(b.fids||[]).map(function(i){return map[i]||i}).filter(function(i){return fdata[i]});books.push(b);
+    });
+    Object.keys(x.keep||{}).forEach(function(bid){
+      var b=books.filter(function(y){return y.id===bid})[0];if(!b)return;
+      x.keep[bid].forEach(function(i){var m=map[i];if(m&&fdata[m]&&b.fids.indexOf(m)<0)b.fids.push(m)});
+    });
+    return;
+  }
+  var id=x.id;if(fdata[id])id='f'+uid();
+  var f=x.f;if(f.parent&&!fdata[f.parent])f.parent='';fdata[id]=f;
+  books.forEach(function(b){if(x.members.indexOf(b.id)>-1&&b.fids.indexOf(id)<0)b.fids.push(id)});
+  // 中にあったフォルダは、削除したときに移った場所(一つ上)にまだあれば、元のとおり中に戻す
+  x.kids.forEach(function(k){if(fdata[k]&&(fdata[k].parent||'')===(f.parent||''))fdata[k].parent=id});
+}
+// ゴミ箱にある本か(ストアからの読み込みで、削除した本をまた追加しないため)
+function inTrash(a,u,st,tt){
+  var hit=function(y){return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt)};
+  return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)});
+}
+// ゴミ箱の中の本をすべて(フォルダと一緒に入れた本も)
+function trashBks(){
+  var o=[];
+  trash.forEach(function(x){if(x.t==='b')o.push(x.b);else if(x.bks)o=o.concat(x.bks)});
+  return o
+}
+function fnames(b){return b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).join(' ')}
+// 隠す:本は b.hid、フォルダは hid。隠したフォルダ(親が隠れているフォルダも)の中にしかない本も隠れる
+function fHid(id){var n=0;while(id&&fdata[id]&&n++<30){if(fdata[id].hid)return true;id=fdata[id].parent}return false}
+function bHid(b){return !!b.hid||(b.fids.length>0&&b.fids.every(function(i){return fdata[i]&&fHid(i)}))}
+function tileHid(){try{return localStorage.getItem('ebookshelf:hidetile')==='1'}catch(e){return false}}
+function nHidden(){
+  return books.filter(function(b){return b.hid}).length+Object.keys(fdata).filter(function(i){return fdata[i].hid}).length+(tileHid()?1:0)
+}
+function visible(b){
+  return (store==='all'||b.store===store)&&(b.title+' '+(b.author||'')+' '+fnames(b)).toLowerCase().indexOf(q)>-1
+}
+function addOpt(sl,v,t){var o=document.createElement('option');o.value=v;o.textContent=t;sl.appendChild(o)}
+function fkids(pid){
+  return Object.keys(fdata).filter(function(i){var p=fdata[i].parent||'';if(p&&!fdata[p])p='';return p===pid}).sort(function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')})
+}
+function fpath(id){
+  var p=[],
+    n=0;
+  while(id&&fdata[id]&&n++<20){p.unshift(fdata[id].name);id=fdata[id].parent}
+  return p.join(' › ')
+}
+function inFolder(b,id){return b.fids.indexOf(id)>-1}
+function descendants(id){
+  var out={},
+    st=[id],
+    n=0;
+  while(st.length&&n++<500){
+    fkids(st.pop()).forEach(function(k){if(!out[k]){out[k]=1;st.push(k)}})
+  }
+  return out
+}
+function allFolders(){
+  var r=[];
+  (function walk(pid,d){
+    if(d>12)return;
+    fkids(pid).forEach(function(i){r.push([i,d]);walk(i,d+1)})
+  })('',0);
+  return r
+}
+function bcount(id){return books.filter(function(b){return inFolder(b,id)&&visible(b)}).length}
+function mkFolder(name,parent,img){
+  var id='f'+uid();
+  fdata[id]={name:name,parent:parent||'',img:img||'',added:Date.now()};
+  return id
+}
+function folderIn(name,parent){
+  var ids=Object.keys(fdata);
+  for(var i=0;i<ids.length;i++)if(fdata[ids[i]].name===name&&(fdata[ids[i]].parent||'')===(parent||''))return ids[i];
+  return mkFolder(name,parent,'')
+}
+function folderByName(name,meta){
+  var id=folderIn(name,''),
+    im=meta&&meta[name]&&meta[name].img;
+  if(/^data:image\//.test(im||'')&&!fdata[id].img)fdata[id].img=im;
+  return id
+}
+function migrate(){
+  var old={},ch=false;try{old=JSON.parse(localStorage.getItem(OLDF)||'{}')||{}}catch(e){}
+  books.forEach(function(b){
+    if(!Array.isArray(b.fids)){b.fids=[];ch=true}
+    if(typeof b.folder==='string'){
+      if(b.folder){var id=folderByName(b.folder,old);if(b.fids.indexOf(id)<0)b.fids.push(id)}
+      delete b.folder;ch=true;
+    }
+  });
+  if(ch)save();
+}

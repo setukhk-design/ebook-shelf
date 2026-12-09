@@ -1,0 +1,325 @@
+// 取り込み:貼り付けた購入済み一覧の読み取り、シリーズのまとめ、本棚との照らし合わせ、ファイルへの保存と読み込み
+// (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
+
+function grab(d){
+  var o=[],s={};
+  function add(t,a,u){
+    t=(t||'').replace(/\s+/g,' ').trim();
+    var k=a||u;
+    if(!t||!k||s[k])return;
+    s[k]=1;
+    o.push({title:t,asin:a||'',url:u||''})
+  }
+  d.querySelectorAll('[id^=content-title-]').forEach(function(e){
+    var m=e.id.match(/content-title-([A-Z0-9]{10})/);
+    if(m)add(e.textContent,m[1],'')
+  });
+  if(!o.length)d.querySelectorAll('a[href]').forEach(function(a){
+    var t=a.textContent;if(!t.trim()){var i=a.querySelector('img[alt]');t=i?i.alt:''}
+    var h=a.getAttribute('href')||'',m=h.match(/(?:\/dp\/|asin=)([A-Z0-9]{10})/);add(t,m?m[1]:'',m?'':h);
+  });
+  return o;
+}
+// シリーズのまとめ:タイトルの末尾の巻数(「タイトル 36」「タイトル(36)」「タイトル 第36巻」など)からシリーズ名を取り出す。
+// 末尾の、数字を含まないかっこ書き(「(ジャンプコミックスDIGITAL)」などのレーベル名)は無視する
+function volOf(t){
+  var s=(t||'').normalize('NFKC').replace(/\s+/g,' ').trim(),m;
+  while((m=s.match(/\s*[(\[【〔<《]([^()\[\]【】〔〕<>《》]*)[)\]】〕>》]\s*$/))&&!/\d/.test(m[1]))s=s.slice(0,m.index);
+  m=s.match(/^(.*?[^\d\s])\s*(?:[(\[【]\s*)?(?:第\s*)?(\d{1,4})\s*(?:巻)?\s*[)\]】]?$/);
+  if(!m)return null;
+  var base=m[1].replace(/[\s:\-–—・,、(\[【]+$/,'').trim();
+  return base.length>1?{base:base,n:+m[2]}:null;
+}
+function serKey(t){return (t||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'')}
+// 同じシリーズの本が2冊以上あれば、シリーズ名のフォルダ(なければ作る)にまとめる。
+// 入れるのは、どのフォルダにも入っていない本だけ(一度まとめた本 grp は、自分でフォルダから出したら戻さない)。
+// フォルダの表紙は、購入一覧のシリーズの表紙(simg)か、一番大きい巻の表紙。自分で選んだ画像は変えない
+function groupSeries(simg){
+  var g={},moved=0;simg=simg||{};
+  books.forEach(function(b){
+    var v=volOf(b.title);if(!v)return;
+    var k=serKey(v.base);(g[k]=g[k]||{name:v.base,list:[]}).list.push({b:b,n:v.n});
+  });
+  Object.keys(g).forEach(function(k){
+    var x=g[k];if(x.list.length<2)return;
+    var fid=Object.keys(fdata).filter(function(i){return serKey(fdata[i].name)===k})[0];
+    var todo=x.list.filter(function(e){return !e.b.grp&&!e.b.fids.length});
+    if(!fid&&!todo.length)return;
+    if(!fid)fid=mkFolder(x.name,'','');
+    todo.forEach(function(e){e.b.fids.push(fid);e.b.grp=true;moved++});
+    var top=x.list.filter(function(e){return /^https:\/\//.test(e.b.img||'')}).sort(function(a,b){return b.n-a.n})[0];
+    var im=simg[k]||(top?top.b.img:''),d=fdata[fid];
+    if(im&&(!d.img||(/^https:\/\//.test(d.img)&&d.img!==im)))d.img=im;
+  });
+  return {moved:moved};
+}
+// 取り込んだ本の一覧を本棚と照らし合わせる。登録済みの本は著者・表紙などを補い、
+// 新しい本は auto のときは自動で追加、そうでなければ候補として返す
+function mergeArr(arr,auto){
+  var seen={},fill=0,added=0,cs=[],base=Date.now(),simg={};
+  arr.forEach(function(b){
+    if(!b||typeof b.title!=='string')return;
+    // シリーズの表紙(DMMの本棚でシリーズに表示される表紙)。フォルダの表紙に使う
+    var sn=typeof b.series==='string'?b.series.replace(/\s+/g,' ').trim():'';
+    if(sn&&/^https:\/\//.test(b.simg||''))simg[serKey(sn)]=b.simg;
+    var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'',k=a||u;
+    // 著者・表紙(画像URL)は、取り込み用コードが取れたときだけ入る
+    var au=typeof b.author==='string'?b.author.replace(/\s+/g,' ').trim().slice(0,200):'',
+      im=/^https:\/\//i.test(b.img||'')?b.img:'';
+    if(!k||seen[k])return;seen[k]=1;
+    // URLが違っても、同じサービスで同じタイトルの本は登録済みとみなす(手動登録した本と重ならないように)
+    var tt=b.title.replace(/\s+/g,' ').trim(),st=a?'kindle':storeOf({url:u});
+    var x=books.filter(function(y){
+      return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt)
+    })[0];
+    if(x){
+      // 登録済みの本は、空いている著者・表紙だけ補う(自分で設定したものは上書きしない)
+      var ch=false;
+      if(!x.author&&au){x.author=au;ch=true}
+      // 表紙は、空のときか、前回の取り込みで入れた画像URL(自分で選んだ画像ではない)のときだけ新しいものにする
+      if(im&&(!x.img||(/^https:\/\//.test(x.img)&&x.img!==im))){x.img=im;ch=true}
+      // 以前の取り込みで入れたDMMの巻一覧リンクは、作品ページ(ブラウザで読むがある)に置き換える
+      if(u&&/\/volumes\/\?tab=purchased$/.test(x.url||'')&&x.url!==u){x.url=u;ch=true}
+      // 楽天Koboのライブラリ検索リンクに、すぐ読むための商品ID(#ebs-read=)を付ける
+      if(u&&/#ebs-read=/.test(u)&&/^https:\/\/books\.rakuten\.co\.jp\/e-book\/kobo\/library\//.test(x.url||'')&&x.url!==u){x.url=u;ch=true}
+      // 以前はシリーズ名だけで取り込んでいたDMMの本(最新巻)は、巻数の付いたタイトルにする
+      if(sn&&x.title===sn&&tt&&tt!==sn){x.title=tt.slice(0,200);ch=true}
+      if(ch)fill++;
+      return;
+    }
+    if(!tt||inTrash(a,u,st,tt))return;
+    if(auto){
+      var nb={
+        id:uid(),
+        title:tt.slice(0,200),
+        author:au,
+        asin:a,
+        url:u,
+        img:im,
+        fids:[],
+        added:base-added
+      };
+      nb.store=storeOf(nb);
+      books.push(nb);
+      added++;
+      return
+    }
+    cs.push({title:tt.slice(0,200),asin:a,url:u,author:au,img:im,on:!!a||/\/ebook\//.test(u)||!!im});
+  });
+  // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる
+  var gr=auto?groupSeries(simg):{moved:0};
+  if(fill||added||gr.moved){save();render()}
+  return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg};
+}
+function showCand(arr){
+  var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
+  var m=$('#lstMsg');m.style.color='var(--mute)';
+  m.textContent=cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':'');
+  drawCand();
+}
+function drawCand(){
+  var box=$('#cands');box.replaceChildren();if(!cand.length)return;
+  var bar=el('div','bar'),
+    f=document.createElement('input');
+  f.type='search';
+  f.placeholder='候補を絞り込む(例: ebook)';
+  f.setAttribute('aria-label','候補を絞り込む');
+  var all=el('button','btn ghost','表示中をすべて選択'),none=el('button','btn ghost','表示中をすべて解除'),go=el('button','btn','');
+  all.type=none.type=go.type='button';
+  var list=el('div','cl'),rows=[];
+  function cnt(){go.textContent='選んだ'+cand.filter(function(c){return c.on}).length+'冊を取り込む'}
+  cand.forEach(function(c){
+    var lb=el('label','cr'),cb=document.createElement('input');cb.type='checkbox';cb.checked=c.on;
+    cb.onchange=function(){c.on=cb.checked;cnt()};
+    lb.appendChild(cb);lb.appendChild(el('span','',c.title));lb.appendChild(el('small','',c.asin||c.url));
+    list.appendChild(lb);rows.push([lb,c,cb]);
+  });
+  f.oninput=function(){
+    var v=f.value.toLowerCase();
+    rows.forEach(function(r){
+      r[0].hidden=!!v&&(r[1].title+' '+(r[1].asin||r[1].url)).toLowerCase().indexOf(v)<0
+    })
+  };
+  all.onclick=function(){rows.forEach(function(r){if(!r[0].hidden){r[1].on=r[2].checked=true}});cnt()};
+  none.onclick=function(){rows.forEach(function(r){if(!r[0].hidden){r[1].on=r[2].checked=false}});cnt()};
+  go.onclick=function(){
+    var n=0,base=Date.now();
+    cand.forEach(function(c){
+      if(!c.on||exists(c.asin,c.url))return;
+      var b={
+        id:uid(),
+        title:c.title,
+        author:c.author||'',
+        asin:c.asin,
+        url:c.url,
+        img:c.img||'',
+        fids:[],
+        added:base-n
+      };
+      b.store=storeOf(b);
+      books.push(b);
+      n++;
+    });
+    var gr=groupSeries(candImg);
+    cand=[];box.replaceChildren();save();render();
+    var m=$('#lstMsg');
+    m.style.color='var(--mute)';
+    m.textContent=n+'冊を本棚に追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
+  };
+  bar.appendChild(f);bar.appendChild(all);bar.appendChild(none);
+  box.appendChild(bar);box.appendChild(list);box.appendChild(go);cnt();
+}
+$('#pz').addEventListener('paste',function(e){
+  e.preventDefault();
+  var cd=e.clipboardData,tx=cd?cd.getData('text/plain'):'',h=cd?cd.getData('text/html'):'',arr=null,m=$('#lstMsg');
+  if(/^\s*\[/.test(tx)){try{arr=JSON.parse(tx)}catch(x){}}
+  if(!arr&&h)arr=grab(new DOMParser().parseFromString(h,'text/html'));
+  if(!Array.isArray(arr)||!arr.length){
+    m.style.color='var(--ko)';
+    m.textContent='貼り付けた内容から本を読み取れませんでした。一覧ページ全体をコピーしたか確認してください。';
+    $('#cands').replaceChildren();
+    return
+  }
+  showCand(arr);
+});
+$('#pz').addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey)&&e.key.length===1)e.preventDefault()});
+
+// バックアップ:本棚をファイル(JSON)に保存する
+$('#expF').onclick=function(){
+  var d=new Date(),ymd=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata,trash:trash})],{type:'application/json'}));
+  a.download='電子本棚-バックアップ-'+ymd+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
+  var m=$('#ioMsg');m.style.color='var(--mute)';m.textContent='ファイルに保存しました('+books.length+'冊)。';
+};
+// バックアップのファイルを読み込む(中身は下の読み込みと同じ処理)
+$('#impF').onchange=function(){
+  var f=this.files[0];if(!f)return;var inp=this;
+  f.text().then(function(t){$('#io').value=t;$('#imp').click();$('#io').value='';inp.value=''});
+};
+$('#imp').onclick=function(){
+  var m=$('#ioMsg');
+  try{
+    var raw=JSON.parse($('#io').value),arr=Array.isArray(raw)?raw:raw&&raw.books;if(!Array.isArray(arr))throw 0;var n=0;
+    var fo=(raw&&!Array.isArray(raw)&&raw.folders&&typeof raw.folders==='object')?raw.folders:{};
+    Object.keys(fo).forEach(function(k){
+      var d=fo[k];if(!d||typeof d.name!=='string'||fdata[k])return;
+      fdata[k]={
+        name:d.name.slice(0,100),
+        parent:(typeof d.parent==='string'&&d.parent!==k)?d.parent:'',
+        img:/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:''
+      };
+      if(d.fav===true)fdata[k].fav=true;
+      if(d.hid===true)fdata[k].hid=true;
+      if(typeof d.ord==='number')fdata[k].ord=d.ord;
+      if(typeof d.added==='number')fdata[k].added=d.added;
+    });
+    // 読み込む本を、この本棚の形に整える(フォルダはこの本棚にあるものだけ)
+    var mk=function(b,nn){
+      var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
+      var ids=Array.isArray(b.fids)?b.fids.filter(function(x){return fdata[x]}):[];
+      if(typeof b.folder==='string'&&b.folder){var fid=folderByName(b.folder,fo);if(ids.indexOf(fid)<0)ids.push(fid)}
+      var nb={
+        id:uid(),
+        title:b.title.slice(0,200),
+        author:String(b.author||''),
+        asin:a,
+        url:u,
+        img:/^(data:image\/|https:\/\/)/.test(b.img||'')?b.img:'',
+        fids:ids,
+        added:(+b.added||Date.now()-nn),
+        lastRead:(+b.lastRead||0)
+      };
+      if(a&&b.app===true)nb.app=true;
+      if(b.done===true)nb.done=true;
+      if(b.fav===true)nb.fav=true;
+      if(b.hid===true)nb.hid=true;
+      if(b.grp===true)nb.grp=true;
+      if(typeof b.ord==='number')nb.ord=b.ord;
+      nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}
+      return nb;
+    };
+    // 本棚かゴミ箱にある同じ本(なければ undefined)。idm:読み込み元の本のID → この本棚の本のID(フォルダを元に戻すときに使う)
+    var idm={},have=function(b){
+      var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
+      var same=function(x){return (a&&x.asin===a)||(!a&&u&&x.url===u)||(!a&&!u&&x.title===b.title)};
+      var hit=books.filter(same)[0]||trashBks().filter(same)[0];
+      if(hit&&b.id)idm[b.id]=hit.id;
+      return hit;
+    };
+    arr.forEach(function(b){
+      if(!b||typeof b.title!=='string'||have(b))return;
+      var nb=mk(b,n);if(b.id)idm[b.id]=nb.id;books.push(nb);n++;
+    });
+    // ゴミ箱の中身も、まだないものを足す
+    var tn=0,tr=(raw&&!Array.isArray(raw)&&Array.isArray(raw.trash))?raw.trash:[];
+    tr.forEach(function(x){
+      if(!x||typeof x!=='object')return;
+      var at=+x.at||Date.now();
+      if(x.t==='b'&&x.b&&typeof x.b.title==='string'){
+        if(have(x.b))return;
+        var tb=mk(x.b,0);
+        if(x.b.id)idm[x.b.id]=tb.id;
+        trash.push({t:'b',b:tb,at:at});
+        tn++
+      }
+      else if(x.t==='f'&&x.f&&typeof x.f.name==='string'&&typeof x.id==='string'){
+        if(fdata[x.id]||trash.some(function(y){return y.t==='f'&&y.id===x.id}))return;
+        var f={
+          name:x.f.name.slice(0,100),
+          parent:typeof x.f.parent==='string'?x.f.parent:'',
+          img:/^(data:image\/|https:\/\/)/.test(x.f.img||'')?x.f.img:''
+        };
+        if(x.f.fav===true)f.fav=true;if(typeof x.f.added==='number')f.added=x.f.added;
+        // 入っていた本は、この本棚の本のIDに置き換える
+        if(x.bks&&typeof x.bks==='object'){
+          // 中のフォルダ・本と一緒に入れた形式
+          var subs={},tree={},xs=(x.subs&&typeof x.subs==='object')?x.subs:{};tree[x.id]=1;
+          Object.keys(xs).forEach(function(k){var d=xs[k];if(!d||typeof d.name!=='string'||fdata[k])return;
+            subs[k]={
+              name:d.name.slice(0,100),
+              parent:typeof d.parent==='string'?d.parent:'',
+              img:/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:''
+            };
+            if(d.fav===true)subs[k].fav=true;
+            if(typeof d.ord==='number')subs[k].ord=d.ord;
+            if(typeof d.added==='number')subs[k].added=d.added;
+            tree[k]=1});
+          var bks=[];(Array.isArray(x.bks)?x.bks:[]).forEach(function(b){
+            if(!b||typeof b.title!=='string'||have(b))return;
+            var nb=mk(b,0);
+            (Array.isArray(b.fids)?b.fids:[]).forEach(function(i){if(tree[i]&&nb.fids.indexOf(i)<0)nb.fids.push(i)});
+            if(b.id)idm[b.id]=nb.id;bks.push(nb);
+          });
+          var keep={},xk=(x.keep&&typeof x.keep==='object')?x.keep:{};
+          Object.keys(xk).forEach(function(bid){
+            var m=idm[bid];
+            if(m&&Array.isArray(xk[bid]))keep[m]=xk[bid].filter(function(i){return tree[i]})
+          });
+          var mem2=(Array.isArray(x.members)?x.members:[]).map(function(i){return idm[i]}).filter(Boolean);
+          trash.push({t:'f',id:x.id,f:f,subs:subs,bks:bks,keep:keep,members:mem2,at:at});tn++;return;
+        }
+        var mem=(Array.isArray(x.members)?x.members:[]).map(function(i){return idm[i]}).filter(Boolean);
+        trash.push({
+          t:'f',
+          id:x.id,
+          f:f,
+          members:mem,
+          kids:(Array.isArray(x.kids)?x.kids:[]).filter(function(k){return typeof k==='string'}),
+          at:at
+        });
+        tn++;
+      }
+    });
+    // 読み込んだ本も、巻数の付いたシリーズはフォルダにまとめる
+    var gr=groupSeries({});
+    save();
+    render();
+    m.style.color='var(--mute)';
+    m.textContent=n+'冊を追加しました。'+(tn?'(ゴミ箱に'+tn+'件)':'')+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
+  }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。この本棚で保存したファイルか確かめてください。'}
+};
