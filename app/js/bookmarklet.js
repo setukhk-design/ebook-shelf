@@ -294,7 +294,8 @@ function ebsBookmarklet(S){
     var hf=function(sr,cb){
       var r=[],
         z={},
-        sp=1;
+        sp=1,
+        I='';
       var U=function(p){return '/my/shelf/series.html?srsid='+encodeURIComponent(sr)+'&srt=0&pgno='+p};
       var rd=function(d){
         var its=d.querySelectorAll('[id^="myShelfModalTooltip"]');
@@ -321,17 +322,17 @@ function ebsBookmarklet(S){
           done=true;
           clearInterval(iv);
           if(f.parentNode)f.parentNode.removeChild(f);
-          cb(r)
+          cb(r,I)
         };
         iv=setInterval(function(){
           var d=null;
           try{d=f.contentDocument}catch(e){end();return}
-          if(Date.now()-t0>60000){end();return}
+          if(Date.now()-t0>60000){I='枠で時間切れ';end();return}
           if(!d||d.readyState!=='complete')return;
           var n=d.querySelectorAll('[id^="myShelfModalTooltip"]').length;
           if(n!==last){last=n;same=0;return}
           if(++same<3||!n&&Date.now()-t0<20000)return;
-          rd(d);
+          I='枠で'+rd(d)+'件';
           end()
         },500);
         f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
@@ -345,9 +346,10 @@ function ebsBookmarklet(S){
             to=d.getElementById('paginationTo'),
             T=+((tot&&tot.textContent)||'').replace(/\D/g,'')||0,
             E=+((to&&to.textContent)||'').replace(/\D/g,'')||0;
-          if(!n){if(sp===1)fr();else cb(r);return}
-          if(T&&E&&E<T&&sp<20){sp++;setTimeout(nx,300)}else cb(r)
-        },function(){if(sp===1)fr();else cb(r)})
+          if(!n){if(sp===1)fr();else cb(r,I);return}
+          I='HTMLで'+n+'件';
+          if(T&&E&&E<T&&sp<20){sp++;setTimeout(nx,300)}else cb(r,I)
+        },function(e){I='HTML失敗 '+((e&&e.message)||'');if(sp===1)fr();else cb(r,I)})
       };
       nx()
     };

@@ -107,6 +107,7 @@ async function updateAll(stores, ctl, send) {
 // ページに注入して動かすため、この関数の外の変数は使えない。
 async function grab(s) {
   const o = [];
+  let note = '';
   const de = (x) => { const e = document.createElement('textarea'); e.innerHTML = x || ''; return e.value; };
   const au = (x) => Array.isArray(x)
     ? x.map((y) => (typeof y === 'string' ? y : (y && (y.name || y.contributorName)) || '')).filter(Boolean).join(', ')
@@ -225,7 +226,8 @@ async function grab(s) {
       var hf=function(sr,cb){
         var r=[],
           z={},
-          sp=1;
+          sp=1,
+          I='';
         var U=function(p){return '/my/shelf/series.html?srsid='+encodeURIComponent(sr)+'&srt=0&pgno='+p};
         var rd=function(d){
           var its=d.querySelectorAll('[id^="myShelfModalTooltip"]');
@@ -252,17 +254,17 @@ async function grab(s) {
             done=true;
             clearInterval(iv);
             if(f.parentNode)f.parentNode.removeChild(f);
-            cb(r)
+            cb(r,I)
           };
           iv=setInterval(function(){
             var d=null;
             try{d=f.contentDocument}catch(e){end();return}
-            if(Date.now()-t0>60000){end();return}
+            if(Date.now()-t0>60000){I='枠で時間切れ';end();return}
             if(!d||d.readyState!=='complete')return;
             var n=d.querySelectorAll('[id^="myShelfModalTooltip"]').length;
             if(n!==last){last=n;same=0;return}
             if(++same<3||!n&&Date.now()-t0<20000)return;
-            rd(d);
+            I='枠で'+rd(d)+'件';
             end()
           },500);
           f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
@@ -276,15 +278,16 @@ async function grab(s) {
               to=d.getElementById('paginationTo'),
               T=+((tot&&tot.textContent)||'').replace(/\D/g,'')||0,
               E=+((to&&to.textContent)||'').replace(/\D/g,'')||0;
-            if(!n){if(sp===1)fr();else cb(r);return}
-            if(T&&E&&E<T&&sp<20){sp++;setTimeout(nx,300)}else cb(r)
-          },function(){if(sp===1)fr();else cb(r)})
+            if(!n){if(sp===1)fr();else cb(r,I);return}
+            I='HTMLで'+n+'件';
+            if(T&&E&&E<T&&sp<20){sp++;setTimeout(nx,300)}else cb(r,I)
+          },function(e){I='HTML失敗 '+((e&&e.message)||'');if(sp===1)fr();else cb(r,I)})
         };
         nx()
       };
       // 著者名の後ろの(著)などは取る
       const ha = (x) => tt(x).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g, '');
-      const sh = [], seen = {};
+      const sh = [], seen = {}, notes = [];
       for (let pg = 1; pg <= 50; pg++) {
         const d = await doc('/my/shelf.html?icl=2&dsptp=1&srt=1&pgno=' + pg);
         const lis = d.querySelectorAll('li.stShelfList'), tot = d.getElementById('paginationTotal');
@@ -308,12 +311,15 @@ async function grab(s) {
         await sleep(400);
       }
       for (const b of sh) {
-        const vols = b.srsid ? await new Promise((r) => hf(b.srsid, r)) : [];
+        let info = 'シリーズなし';
+        const vols = b.srsid ? await new Promise((r) => hf(b.srsid, (v, i) => { info = i; r(v); })) : [];
+        notes.push((b.series || b.title).slice(0, 15) + ':' + info + '→' + vols.length + '冊');
         if (vols.length) vols.forEach((y) => o.push({ title: y.t, asin: '', url: pd(y.id), author: b.author, img: cover(y.id), series: b.series, simg: cover(b.id) }));
         else if (b.title) o.push({ title: b.title, asin: '', url: pd(b.id), author: b.author, img: cover(b.id) });
       }
+      note = '本棚' + sh.length + '件 / ' + notes.join(' / ');
     }
-    return { ok: true, items: o };
+    return { ok: true, items: o, note };
   } catch (e) {
     return { ok: false, err: 'fail', why: String((e && e.message) || e).slice(0, 120), items: o };
   }

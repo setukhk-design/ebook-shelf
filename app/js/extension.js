@@ -90,7 +90,11 @@ function updRow(k,r){
   r=r||{ok:false,err:'fail'};var x={added:0,fill:0,grouped:0};
   if(Array.isArray(r.items)&&r.items.length){x=mergeArr(r.items,true);a.total+=x.added;a.fill+=x.fill;a.grp+=x.grouped}
   var row=el('div','');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px';
-  if(r.ok){row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')))}
+  if(r.ok){
+    row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')));
+    // 読み取りのくわしい様子(拡張機能 1.5.5 から。honto のシリーズの巻など)
+    if(typeof r.note==='string'&&r.note){var nt=el('span','','('+r.note.slice(0,300)+')');nt.style.cssText='color:var(--mute);font-size:12px';row.appendChild(nt)}
+  }
   else{
     var lg=r.err==='login';if(lg)a.nLogin++;else a.nFail++;
     var s=el('span','','⚠ '+NAMES[k]+':'+(lg?'ログインが必要です':'取得できませんでした')+(x.added?'('+x.added+'冊は追加)':''));
