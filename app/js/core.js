@@ -81,11 +81,41 @@ try{
   trash=JSON.parse(localStorage.getItem(TKEY)||'[]');
   if(!Array.isArray(trash))trash=[]
 }catch(e){trash=[]}
+// 読み込まない本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みでも追加しない。
+// on:完全に削除した本を覚えるか(ゴミ箱タブのチェック)。list:[{asin,url,store,title,at}]。同期・コピー・バックアップでもそろえる
+var GKEY='ebookshelf:gone',
+  gone={on:false,list:[]};
+function normGone(g){
+  var o={on:!!(g&&g.on===true),list:[]};
+  if(g&&Array.isArray(g.list))g.list.forEach(function(x){
+    if(!x||typeof x.title!=='string')return;
+    o.list.push({
+      asin:/^[A-Z0-9]{10}$/.test(x.asin||'')?x.asin:'',
+      url:/^https?:\/\//i.test(x.url||'')?x.url:'',
+      store:typeof x.store==='string'?x.store:'',
+      title:x.title.slice(0,200),
+      at:+x.at||0
+    })
+  });
+  return o
+}
+try{gone=normGone(JSON.parse(localStorage.getItem(GKEY)||'null'))}catch(e){gone=normGone(null)}
+// ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を、読み込まない本として覚える(チェックがオンのときだけ)
+function forgetTrash(x){
+  if(!gone.on||!x)return;
+  (x.t==='b'?[x.b]:(Array.isArray(x.bks)?x.bks:[])).forEach(function(b){
+    if(!b||typeof b.title!=='string')return;
+    var u=b.url||'',st=b.store||'';
+    if(inGone(b.asin||'',u,st,b.title))return;
+    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now()})
+  })
+}
 function save(){
   try{
     localStorage.setItem(KEY,JSON.stringify(books));
     localStorage.setItem(FKEY,JSON.stringify(fdata));
-    localStorage.setItem(TKEY,JSON.stringify(trash))
+    localStorage.setItem(TKEY,JSON.stringify(trash));
+    localStorage.setItem(GKEY,JSON.stringify(gone))
   }catch(e){}
   syncTouch()
 }
@@ -257,6 +287,7 @@ function snap(){
     b:JSON.stringify(books),
     f:JSON.stringify(fdata),
     tr:JSON.stringify(trash),
+    g:JSON.stringify(gone),
     t:tileHid(),
     s:sort,
     folder:folder,
@@ -264,7 +295,7 @@ function snap(){
   }
 }
 function undo(u){
-  books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);
+  books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);if(u.g)gone=JSON.parse(u.g);
   try{
     if(u.t)localStorage.setItem('ebookshelf:hidetile','1');
     else localStorage.removeItem('ebookshelf:hidetile')
@@ -322,9 +353,15 @@ function restoreTrash(x){
   x.kids.forEach(function(k){if(fdata[k]&&(fdata[k].parent||'')===(f.parent||''))fdata[k].parent=id});
 }
 // ゴミ箱にある本か(ストアからの読み込みで、削除した本をまた追加しないため)
+// 取り込もうとしている本(ASIN・URL・ストア・タイトル)と同じ本か。#ebs-read= の目印は無視して比べる
+function sameBk(y,a,u,st,tt){
+  return (a&&y.asin===a)||(!a&&u&&!!y.url&&y.url.split('#')[0]===u.split('#')[0])||(!a&&st!=='other'&&y.store===st&&y.title===tt)
+}
+// ゴミ箱にある本か、読み込まない本(完全に削除した本)か。どちらも「ストアから本を読み込む」や取り込みでは追加しない
+function inGone(a,u,st,tt){return gone.list.some(function(y){return sameBk(y,a,u,st,tt)})}
 function inTrash(a,u,st,tt){
-  var hit=function(y){return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt)};
-  return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)});
+  var hit=function(y){return sameBk(y,a,u,st,tt)};
+  return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)})||inGone(a,u,st,tt);
 }
 // ゴミ箱の中の本をすべて(フォルダと一緒に入れた本も)
 function trashBks(){

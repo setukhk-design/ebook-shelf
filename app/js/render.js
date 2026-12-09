@@ -261,21 +261,60 @@ function renderLists(g,ls){
   });
 }
 // ゴミ箱タブ:新しく捨てた順に並べ、「元に戻す」「完全に削除」を付ける
+var goneOpen=false;
 function renderTrash(g){
   g.className=layout;
   var head=el('div','trhead');head.style.gridColumn='1/-1';
   head.appendChild(el('p','a','削除した本とフォルダです。「元に戻す」で本棚に戻せます。ゴミ箱にある本は、「ストアから本を読み込む」や取り込みでも追加されません。'));
+  // 完全に削除した本も、今後読み込まないか(ほかの端末とも同期・コピーでそろう)
+  var kl=el('label','a'),kc=document.createElement('input');
+  kc.type='checkbox';
+  kc.checked=gone.on;
+  kc.onchange=function(){gone.on=kc.checked;save()};
+  kl.appendChild(kc);
+  kl.appendChild(document.createTextNode(' 完全に削除した本は、今後も「ストアから本を読み込む」や取り込みで追加しない'));
+  kl.style.cssText='flex:1 1 100%;cursor:pointer';
   var emp=el('button','btn ghost','ゴミ箱を空にする'),earm=false;emp.type='button';
   emp.onclick=function(){
     if(!earm){earm=true;emp.textContent='もう一度押すとゴミ箱を空にします';return}
     var u=snap(),
       n=trash.length;
+    trash.forEach(forgetTrash);
     trash=[];
     save();
     render();
-    toast(n+'件を完全に削除しました。',u)
+    toast(n+'件を完全に削除しました。'+(gone.on?'今後は読み込みません。':''),u)
   };
-  head.appendChild(emp);g.appendChild(head);
+  head.appendChild(emp);
+  head.appendChild(kl);
+  // 読み込まない本の一覧。「読み込めるようにする」で外す
+  if(gone.list.length){
+    var gd=el('details',''),gl=el('div','');
+    gd.open=goneOpen;
+    gd.ontoggle=function(){goneOpen=gd.open};
+    gd.style.cssText='flex:1 1 100%;margin:4px 0 0';
+    gd.appendChild(el('summary','','読み込まない本 '+gone.list.length+'冊'));
+    gd.appendChild(el('p','a','完全に削除したため、読み込んでも追加しない本です。「読み込めるようにする」を押すと、次に読み込んだときに、また本棚に追加されます。'));
+    var ga=el('button','btn ghost','すべて読み込めるようにする');
+    ga.type='button';
+    ga.onclick=function(){var u=snap(),n=gone.list.length;gone.list=[];save();render();toast(n+'冊を、また読み込めるようにしました。',u)};
+    gd.appendChild(ga);
+    gone.list.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
+      var row=el('div','');
+      row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px';
+      row.appendChild(el('span','',x.title));
+      var sv=el('span','',NAMES[x.store]||'');sv.style.color='var(--mute)';row.appendChild(sv);
+      var rb=el('button','btn ghost','読み込めるようにする');
+      rb.type='button';
+      rb.style.cssText='padding:4px 12px;font-size:13px';
+      rb.onclick=function(){var u=snap();gone.list=gone.list.filter(function(y){return y!==x});save();render();toast('「'+x.title+'」を、また読み込めるようにしました。',u)};
+      row.appendChild(rb);
+      gl.appendChild(row)
+    });
+    gd.appendChild(gl);
+    head.appendChild(gd)
+  }
+  g.appendChild(head);
   trash.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
     var fo=x.t==='f',nm=fo?x.f.name:x.b.title,img=fo?x.f.img:x.b.img;
     if(q&&(nm+' '+(fo?'':x.b.author||'')).toLowerCase().indexOf(q)<0)return;
@@ -310,10 +349,11 @@ function renderTrash(g){
     db.onclick=function(){
       if(!arm){arm=true;db.textContent='もう一度押すと完全に削除';return}
       var u=snap();
+      forgetTrash(x);
       trash=trash.filter(function(y){return y!==x});
       save();
       render();
-      toast('「'+nm+'」を完全に削除しました。',u)
+      toast('「'+nm+'」を完全に削除しました。'+(gone.on?'今後は読み込みません。':''),u)
     };
     meta.appendChild(rb);meta.appendChild(db);card.appendChild(meta);
     g.appendChild(wrapCv(card));
@@ -322,7 +362,7 @@ function renderTrash(g){
 function render(){
   // 隠したものがなくなったら「隠したもの」タブから「すべて」へ
   if(view==='hidden'&&!nHidden())view='all';
-  if(view==='trash'&&!trash.length)view='all';
+  if(view==='trash'&&!trash.length&&!gone.list.length)view='all';
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
   // サービスの絞り込み:ボタン1つにまとめ、押すとメニューから選ぶ(本があるサービスだけ出す)
   var sm=$('#stMenu');sm.replaceChildren();
@@ -383,8 +423,8 @@ function render(){
   $('#tabDone').setAttribute('aria-selected',String(view==='done'));
   $('#tabFav').textContent='★ お気に入り '+(vb.filter(function(b){return b.fav}).length+vf.filter(function(i){return fdata[i].fav}).length);
   // 隠したものがあるときだけ「隠したもの」タブを出す
-  // ゴミ箱に何かあるときだけ「ゴミ箱」タブを出す
-  $('#tabTrash').hidden=!trash.length;
+  // ゴミ箱に何かあるとき(か、読み込まない本があるとき)だけ「ゴミ箱」タブを出す
+  $('#tabTrash').hidden=!trash.length&&!gone.list.length;
   $('#tabTrash').textContent='ゴミ箱 '+trash.length;
   $('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
   var nh=nHidden();

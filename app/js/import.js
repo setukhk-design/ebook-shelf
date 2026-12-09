@@ -189,7 +189,7 @@ $('#pz').addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey)&&e.ke
 $('#expF').onclick=function(){
   var d=new Date(),ymd=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
   var a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata,trash:trash})],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,books:books,folders:fdata,trash:trash,gone:gone})],{type:'application/json'}));
   a.download='電子本棚-バックアップ-'+ymd+'.json';
   document.body.appendChild(a);
   a.click();
@@ -334,6 +334,10 @@ $('#imp').onclick=function(){
         });
         tn++;
       }
+    });
+    // 読み込まない本も、まだないものを足す(チェックの設定はこの本棚のまま)
+    if(raw&&!Array.isArray(raw)&&raw.gone)normGone(raw.gone).list.forEach(function(x){
+      if(!inGone(x.asin,x.url,x.store,x.title))gone.list.push(x)
     });
     // 読み込んだ本も、巻数の付いたシリーズはフォルダにまとめる
     var gr=groupSeries({});

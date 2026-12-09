@@ -57,7 +57,7 @@ $('#syncMake').onclick=function(){
   if(!syncReady())return;
   var btn=this,code=newCode(),iv=crypto.getRandomValues(new Uint8Array(12));
   btn.disabled=true;syncMsg('コードを作っています…');
-  var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata,trash:trash}));
+  var data=TE.encode(JSON.stringify({version:2,books:books,folders:fdata,trash:trash,gone:gone}));
   Promise.all([codeId(code),codeKey(code),pack(data)]).then(function(r){
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},r[1],r[2][1]).then(function(ct){
       var out=new Uint8Array(13+ct.byteLength);out[0]=r[2][0];out.set(iv,1);out.set(new Uint8Array(ct),13);
@@ -116,6 +116,7 @@ $('#syncGet').onclick=function(){
     books.forEach(function(b){if(!Array.isArray(b.fids))b.fids=[]});
     fdata=(d.folders&&typeof d.folders==='object'&&!Array.isArray(d.folders))?d.folders:{};
     trash=Array.isArray(d.trash)?d.trash:[];
+    if(d.gone)gone=normGone(d.gone);
     folder='';sel={};selF={};
     save();render();toast('本棚をコピー元と同じにしました。',u);
     syncMsg('読み込みました。本棚をコピー元と同じにしました('+books.length+'冊)。');

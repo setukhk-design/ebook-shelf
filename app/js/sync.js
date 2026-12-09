@@ -53,7 +53,7 @@ function saShow(){
   var c=saConf();
   if(c)showCode('同期の合言葉',c.code,'ほかの端末で、この合言葉を入れて「同期する」を押すと、本棚がいつも同じになります。人には教えないでください。')
 }
-function saData(){return JSON.stringify({version:2,books:books,folders:fdata,trash:trash})}
+function saData(){return JSON.stringify({version:2,books:books,folders:fdata,trash:trash,gone:gone})}
 // 本棚を変えたとき(save のたび)に呼ばれる。同期中なら「まだ預けていない変更」として覚え、3秒後に預ける
 function syncTouch(){
   if(saApplying||!saLive)return;var c=saConf();if(!c)return;
@@ -102,6 +102,8 @@ function saApply(d){
   var before=saData(),u=snap();
   saApplying=true;
   books=d.books;fdata=(d.folders&&typeof d.folders==='object')?d.folders:{};trash=Array.isArray(d.trash)?d.trash:[];
+  // 読み込まない本は、前の版の端末から届いたデータ(gone がない)なら、この端末のものを残す
+  if(d.gone)gone=normGone(d.gone);
   mergeReadDups();
   dropEmptyDupFolders();
   save();render();saApplying=false;
