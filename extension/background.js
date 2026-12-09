@@ -304,7 +304,7 @@ async function grab(s) {
           const a = li.querySelector('a[href*="#tooltip"]');
           const tip = a && d.getElementById((a.getAttribute('href') || '').split('#')[1] || '');
           const h = tip && tip.querySelector('h2 a'), w = tip && tip.querySelector('.stAuthor');
-          const sl = tip && tip.querySelector('a[href*="series.html?srsid="]');
+          const sl = tip && tip.querySelector('a[href*="series.html?"][href*="srsid="]');
           const m = sl && (sl.getAttribute('href') || '').match(/[?&]srsid=([^&#]+)/);
           sh.push({ id, title: tt(im.alt), series: h ? tt(h.textContent) : '', author: w ? ha(w.textContent) : '', srsid: m ? decodeURIComponent(m[1]) : '' });
         });

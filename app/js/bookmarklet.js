@@ -383,7 +383,7 @@ function ebsBookmarklet(S){
             tp=a&&d.getElementById((a.getAttribute('href')||'').split('#')[1]||''),
             h=tp&&tp.querySelector('h2 a'),
             w=tp&&tp.querySelector('.stAuthor'),
-            sl=tp&&tp.querySelector('a[href*="series.html?srsid="]'),
+            sl=tp&&tp.querySelector('a[href*="series.html?"][href*="srsid="]'),
             m=sl&&(sl.getAttribute('href')||'').match(/[?&]srsid=([^&#]+)/);
           sh.push({id:id,t:tx(e.alt),se:h?tx(h.textContent):'',au:w?tx(w.textContent).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g,''):'',sr:m?decodeURIComponent(m[1]):''})
         });
