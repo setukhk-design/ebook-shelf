@@ -388,6 +388,29 @@ function folderByName(name,meta){
   if(/^data:image\//.test(im||'')&&!fdata[id].img)fdata[id].img=im;
   return id
 }
+// すぐ読むための目印(#ebs-read=)が付いたリンクの本と、目印のない同じリンクの本が両方あれば、1冊にまとめる。まとめた数を返す。
+// (honto で、目印を付ける前に取り込んだ本が、タイトルの違いで別の本として二重に追加されたものを片づける)
+// 前からある目印なしの本を残し、リンクを目印付きにして、フォルダ・お気に入り・読了は両方から引き継ぐ
+function mergeReadDups(){
+  var n=0,del={};
+  books.forEach(function(b){
+    if(del[b.id]||!/#ebs-read=/.test(b.url||''))return;
+    var base=b.url.split('#')[0],
+      c=books.filter(function(y){return y!==b&&!del[y.id]&&y.url===base})[0];
+    if(!c)return;
+    c.url=b.url;
+    (b.fids||[]).forEach(function(f){if(c.fids.indexOf(f)<0)c.fids.push(f)});
+    if(b.fav)c.fav=true;
+    if(b.done)c.done=true;
+    if(b.grp)c.grp=true;
+    if(!c.img&&b.img)c.img=b.img;
+    if(!c.author&&b.author)c.author=b.author;
+    del[b.id]=1;
+    n++;
+  });
+  if(n)books=books.filter(function(b){return !del[b.id]});
+  return n;
+}
 // 同じ場所(親)に同じ名前のフォルダがあり、片方が空(本も中のフォルダもない)なら、空の方を消す。消した数を返す。
 // (以前、同期でつないだときに、別々に作った同じフォルダが空のまま増えてしまったものを片づける)
 function dropEmptyDupFolders(){
@@ -409,6 +432,7 @@ function migrate(){
       delete b.folder;ch=true;
     }
   });
+  if(mergeReadDups())ch=true;
   if(dropEmptyDupFolders())ch=true;
   if(ch)save();
 }

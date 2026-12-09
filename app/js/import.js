@@ -70,7 +70,8 @@ function mergeArr(arr,auto){
     // URLが違っても、同じサービスで同じタイトルの本は登録済みとみなす(手動登録した本と重ならないように)
     var tt=b.title.replace(/\s+/g,' ').trim(),st=a?'kindle':storeOf({url:u});
     var x=books.filter(function(y){
-      return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt)
+      // #ebs-read= の目印が付いたリンクは、目印のない同じリンクの本とも同じ本とみなす
+      return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&/#ebs-read=/.test(u)&&y.url===u.split('#')[0])||(!a&&st!=='other'&&y.store===st&&y.title===tt)
     })[0];
     if(x){
       // 登録済みの本は、空いている著者・表紙だけ補う(自分で設定したものは上書きしない)

@@ -102,6 +102,7 @@ function saApply(d){
   var before=saData(),u=snap();
   saApplying=true;
   books=d.books;fdata=(d.folders&&typeof d.folders==='object')?d.folders:{};trash=Array.isArray(d.trash)?d.trash:[];
+  mergeReadDups();
   dropEmptyDupFolders();
   save();render();saApplying=false;
   if(saData()!==before)toast('ほかの端末の本棚にそろえました。',u);
