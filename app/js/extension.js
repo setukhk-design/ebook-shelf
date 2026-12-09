@@ -96,6 +96,8 @@ function updRow(k,r){
     var s=el('span','','⚠ '+NAMES[k]+':'+(lg?'ログインが必要です':'取得できませんでした')+(x.added?'('+x.added+'冊は追加)':''));
     s.style.color='var(--ko)';
     row.appendChild(s);
+    // 取得できなかった理由(拡張機能 1.5.1 から)
+    if(!lg&&typeof r.why==='string'&&r.why){var w=el('span','','('+r.why.slice(0,120)+')');w.style.cssText='color:var(--mute);font-size:12px';row.appendChild(w)}
     var u=LISTS[k]&&LISTS[k][0][1];
     if(u){
       var l=el('a','btn ghost',lg?'ログインする':'ページを開く');

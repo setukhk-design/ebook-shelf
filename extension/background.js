@@ -41,16 +41,23 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
-// ページの読み込みが終わるまで待つ
+// ページの読み込みが終わるまで待つ。広告などでなかなか終わらないページもあるので、
+// 20秒たったら、終わっていなくても先に進む(読み取りはページの表示を使わないので、たいてい大丈夫)
 async function waitLoad(tabId) {
   const t0 = Date.now();
   await sleep(800);
-  while (Date.now() - t0 < 45000) {
+  while (Date.now() - t0 < 20000) {
     const t = await chrome.tabs.get(tabId);
     if (t.status === 'complete') return t;
     await sleep(300);
   }
-  throw new Error('timeout');
+  return chrome.tabs.get(tabId);
+}
+
+// 決めた時間までに終わらなければ、エラーにする(ずっと読み込み中のままにならないように)
+function limit(p, ms, why) {
+  let tm;
+  return Promise.race([p, new Promise((_, ng) => { tm = setTimeout(() => ng(new Error(why)), ms); })]).finally(() => clearTimeout(tm));
 }
 
 // ctl:{cancelled:止めたか, win:読み込み用のウィンドウ}。send:サービスごとの知らせを送る
@@ -78,11 +85,12 @@ async function updateAll(stores, ctl, send) {
         if (!SITES[s].ok(tab.url || '')) res[s] = { ok: false, err: 'login', items: [] };
         else {
           await sleep(1000); // ページ側の準備を少し待つ
-          const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: grab, args: [s] });
-          res[s] = (r && r.result) || { ok: false, err: 'fail', items: [] };
+          // 1つのサービスの読み取りは、長くても5分まで
+          const [r] = await limit(chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: grab, args: [s] }), 300000, '読み取りが5分で終わりませんでした');
+          res[s] = (r && r.result) || { ok: false, err: 'fail', why: '読み取りの結果が返ってきませんでした', items: [] };
         }
       } catch (e) {
-        res[s] = { ok: false, err: 'fail', items: [] };
+        res[s] = { ok: false, err: 'fail', why: String((e && e.message) || e).slice(0, 120), items: [] };
       }
       // 途中で止めたサービスの結果は送らない(ページでは「読み込んでいません」と出す)
       if (ctl.cancelled) { delete res[s]; break; }
@@ -199,10 +207,16 @@ async function grab(s) {
     } else if (s === 'honto') {
       // My本棚(電子):ページの HTML から読み取る。本棚にはシリーズごとに表紙が1つだけ出るので、
       // シリーズの本棚(series.html)から巻を1冊ずつ取り出す
+      // ページを取ってくる。30秒で返ってこなければやめる
       const doc = async (u) => {
-        const r = await fetch(u, { credentials: 'include' });
-        if (!r.ok) throw new Error('http ' + r.status);
-        return new DOMParser().parseFromString(await r.text(), 'text/html');
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+        try {
+          const r = await fetch(u, { credentials: 'include', signal: ac.signal });
+          if (!r.ok) throw new Error(u.split('?')[0] + ' が ' + r.status + ' を返しました');
+          return new DOMParser().parseFromString(await r.text(), 'text/html');
+        } catch (e) {
+          throw new Error(ac.signal.aborted ? u.split('?')[0] + ' が30秒で返ってきませんでした' : (e && e.message) || String(e));
+        } finally { clearTimeout(tm); }
       };
       const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
       const cover = (id) => 'https://img.honto.jp/item/7/265/400/' + id + '_1.jpg';
@@ -257,6 +271,6 @@ async function grab(s) {
     }
     return { ok: true, items: o };
   } catch (e) {
-    return { ok: false, err: 'fail', items: o };
+    return { ok: false, err: 'fail', why: String((e && e.message) || e).slice(0, 120), items: o };
   }
 }
