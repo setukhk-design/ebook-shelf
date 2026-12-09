@@ -174,6 +174,10 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* フォルダを開いたときの上のボタン・編集画面などのボタンは小さめに */
 dialog .row .btn{padding:6px 12px;font-size:13px}
 #crumb .btn{padding:5px 11px;font-size:13px;border-radius:7px}
+/* 選択モードのボタンも小さめに。スマホでは最初の3つを1行目、残りを2行目に */
+#selbar{gap:8px}
+#selbar .btn{padding:5px 11px;font-size:13px;border-radius:7px}
+.brk{display:none}
 dialog input,dialog select{margin-bottom:10px}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
 .bar select{width:auto}
@@ -259,6 +263,9 @@ dialog input,dialog select{margin-bottom:10px}
   /* フォルダを開いたときの「← 上へ」「フォルダを編集」「フォルダを解除」を小さく */
   #crumb{gap:6px}
   #crumb .btn{padding:3px 8px;font-size:12px;border-radius:6px}
+  #selbar{gap:6px}
+  #selbar .btn{padding:4px 8px;font-size:12px;border-radius:6px;white-space:nowrap}
+  #selbar .brk{display:block;flex-basis:100%;height:0}
 }
 /* 画面の色の切り替えボタン(見出しの右) */
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -428,6 +435,7 @@ dialog input,dialog select{margin-bottom:10px}
     <button class="btn ghost" id="sEdit" type="button" aria-pressed="false">まとめて編集</button>
     <button class="btn ghost" id="sAll" type="button">表示中をすべて選択</button>
     <button class="btn ghost" id="sNone" type="button">選択を解除</button>
+    <span class="brk"></span>
     <button class="btn ghost" id="sHide" type="button">隠す</button>
     <button class="btn ghost" id="sDel" type="button">削除</button>
     <button class="btn ghost" id="sUnf" type="button" hidden>フォルダを解除</button>
