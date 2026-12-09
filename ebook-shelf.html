@@ -365,6 +365,7 @@ dialog input,dialog select{margin-bottom:10px}
     <button class="tab" id="tabBooks" role="tab" type="button" aria-selected="false">本</button>
     <button class="tab" id="tabFolders" role="tab" type="button" aria-selected="false">フォルダ</button>
     <button class="tab" id="tabUnf" role="tab" type="button" aria-selected="false">未分類</button>
+    <button class="tab" id="tabUnread" role="tab" type="button" aria-selected="false">未読</button>
     <button class="tab" id="tabFav" role="tab" type="button" aria-selected="false">お気に入り</button>
     <button class="tab" id="tabHid" role="tab" type="button" aria-selected="false" hidden>隠したもの</button>
     <button class="tab" id="tabTrash" role="tab" type="button" aria-selected="false" hidden>ゴミ箱</button>
@@ -859,6 +860,8 @@ dialog input,dialog select{margin-bottom:10px}
     var vb=books.filter(function(b){return !bHid(b)}),vf=Object.keys(fdata).filter(function(i){return !fHid(i)});
     $('#tabAll').textContent='すべて '+(fkids('').filter(function(i){return !fdata[i].hid}).length+vb.filter(function(b){return !b.fids.length}).length);$('#tabBooks').textContent='本 '+vb.length;$('#tabFolders').textContent='フォルダ '+vf.length;
     $('#tabUnf').textContent='未分類 '+vb.filter(function(b){return !b.fids.length}).length;
+    // 未読:「読了済み」にしていない本(フォルダには関係なく、全部の本から)
+    $('#tabUnread').textContent='未読 '+vb.filter(function(b){return !b.done}).length;$('#tabUnread').setAttribute('aria-selected',String(view==='unread'));
     $('#tabFav').textContent='★ お気に入り '+(vb.filter(function(b){return b.fav}).length+vf.filter(function(i){return fdata[i].fav}).length);
     // 隠したものがあるときだけ「隠したもの」タブを出す
     // ゴミ箱に何かあるときだけ「ゴミ箱」タブを出す
@@ -893,6 +896,7 @@ dialog input,dialog select{margin-bottom:10px}
       items=all.filter(function(b){return b.hid});
     }else if(view==='books')items=list;
     else if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
+    else if(view==='unread')items=list.filter(function(b){return !b.done});
     else if(view==='fav'){
       // お気に入り:お気に入りにしたフォルダと本
       tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&!fHid(i)&&hit(i)}).sort(byName);
@@ -912,6 +916,7 @@ dialog input,dialog select{margin-bottom:10px}
       if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
       var msg;
       if(view==='books')msg=books.length?'条件に合う本がありません。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
+      else if(view==='unread')msg=books.some(function(b){return !b.done})?'条件に合う未読の本がありません。':'未読の本はありません。';
       else if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
       else if(view==='hidden')msg='条件に合う隠したものがありません。';
       else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
@@ -1029,6 +1034,7 @@ dialog input,dialog select{margin-bottom:10px}
   $('#tabBooks').onclick=function(){view='books';folder='';sel={};selF={};selMode=false;render()};
   $('#tabFolders').onclick=function(){view='folders';folder='';sel={};selF={};selMode=false;render()};
   $('#tabUnf').onclick=function(){view='unfiled';folder='';sel={};selF={};selMode=false;render()};
+  $('#tabUnread').onclick=function(){view='unread';folder='';sel={};selF={};selMode=false;render()};
   $('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=false;render()};
   $('#tabHid').onclick=function(){view='hidden';folder='';sel={};selF={};selMode=false;render()};
   $('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
