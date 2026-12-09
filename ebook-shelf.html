@@ -560,11 +560,13 @@ dialog input,dialog select{margin-bottom:10px}
     return [];
   }
   var toastT;
-  function toast(msg,u){
+  // u:元に戻す用(snap())。act:[ボタンの文字, 開くURL] を渡すと、そのリンクのボタンを付ける
+  function toast(msg,u,act){
     var t=$('#toast');if(!t){t=el('div','');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:8px;background:#333;color:#fff;font-size:14px;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(t)}
     t.textContent=msg;t.hidden=false;clearTimeout(toastT);
     if(u){var ub=el('button','undo','元に戻す');ub.type='button';ub.onclick=function(e){e.stopPropagation();t.hidden=true;undo(u)};t.appendChild(ub)}
-    toastT=setTimeout(function(){t.hidden=true},u?10000:6000);
+    if(act){var ab=el('a','undo',act[0]);ab.href=act[1];ab.target='_blank';ab.rel='noopener noreferrer';ab.style.textDecoration='none';ab.onclick=function(){t.hidden=true};t.appendChild(ab)}
+    toastT=setTimeout(function(){t.hidden=true},(u||act)?10000:6000);
   }
   // 元に戻す:変更の直前の本棚を覚えておき、トーストのボタンで戻す
   function snap(){return {b:JSON.stringify(books),f:JSON.stringify(fdata),t:tileHid(),s:sort,folder:folder,view:view}}
@@ -671,17 +673,15 @@ dialog input,dialog select{margin-bottom:10px}
         try{navigator.clipboard.writeText(b.title)}catch(er){}
         if(!al){toast('Kindleアプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。');return}
         var an=APPS[b.store].name;
-        toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
-        // iPhone:起動用リンクを試し、1.5秒たってもページが見えたまま(アプリが起動しなかった)なら App Store を開く
-        // (アプリが開くとページは止まり、戻ってきたときに待ち時間の続きが動くことがある。
-        //  その間にページが隠れた・ほかに移った、または待ち時間が大きく延びた(=止まっていた)ときは App Store を開かない)
+        // iPhone・iPad:アプリが入っているかはページから分からないので、起動用リンクだけ開き、
+        // お知らせに「App Store」ボタンを出す(アプリが開かなかったときに押してもらう)。
+        // (前は1.5秒後に自動で App Store を開いていたが、アプリから戻ったときに App Store が出てしまうため、やめた)
         if(al.tryUrl){
-          e.preventDefault();var t0=Date.now(),left=false;
-          var off=function(){left=true};
-          document.addEventListener('visibilitychange',function(){if(document.hidden)off()});window.addEventListener('pagehide',off);window.addEventListener('blur',off);
-          location.href=al.tryUrl;
-          setTimeout(function(){window.removeEventListener('pagehide',off);window.removeEventListener('blur',off);if(!left&&!document.hidden&&Date.now()-t0<2500)location.href=al.href},1500);
+          e.preventDefault();
+          toast(an+'アプリを起動します(タイトルはコピー済み)。アプリが開かないときは、入っていないので App Store から入れてください。',null,['App Store',al.href]);
+          location.href=al.tryUrl;return;
         }
+        toast(al.direct?an+'アプリを起動します。タイトルをコピーしたので、アプリの検索欄に貼り付けてください。':an+'アプリのページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
       });
     }
     cv.style.background='hsl('+hue(b.title)+',35%,36%)';
