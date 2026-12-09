@@ -153,6 +153,7 @@ a.cover{text-decoration:none}
 textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:12px}
 .pz{border:2px dashed var(--line);border-radius:10px;padding:18px;color:var(--mute);min-height:64px;margin:8px 0;background:var(--bg)}
 .pz:empty::before{content:"ここをクリックして貼り付け(Ctrl+V / Cmd+V)"}
+.touch .pz:empty::before{content:"ここを長押しして貼り付け"}
 .cl{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
 .cr{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;color:var(--ink);font-size:14px;margin:0}
 .cr small{color:var(--mute);word-break:break-all;flex-basis:100%;padding-left:24px}
@@ -268,7 +269,7 @@ dialog input,dialog select{margin-bottom:10px}
     <form id="f" autocomplete="off">
       <div class="full"><label for="title">タイトル</label><input type="text" id="title" required></div>
       <div class="full"><label for="author">著者(任意)</label><input type="text" id="author" list="al"></div>
-      <div class="full"><label for="link">ASIN、または本のページのURL(空欄でも登録できます)</label><input type="text" id="link" placeholder="B0XXXXXXXX または https://…"><p class="warn" id="lnote">⚠ リンクがないと、このままでは本は読めません(表紙をタップしても開きません)。あとから「編集」でリンクを追加できます。</p></div>
+      <div class="full"><label for="link">ASIN か本のページのURL(任意)</label><input type="text" id="link" placeholder="B0XXXXXXXX または https://…"><p class="warn" id="lnote" hidden>⚠ リンクがないと、このままでは本は読めません(表紙をタップしても開きません)。あとから「編集」でリンクを追加できます。</p></div>
       <div class="full"><label for="img">表紙画像(任意)</label><input type="file" id="img" accept="image/*"></div>
       <p class="err full" id="err" role="alert"></p>
       <div class="full"><button class="btn" type="submit">本棚に追加</button></div>
@@ -276,13 +277,13 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
 
     <section class="mp" data-p="imp" hidden>
-    <p class="a"><b>方法A(設定不要)</b>:KindleやKoboの購入済み一覧ページを開き、<b>Ctrl+A → Ctrl+C</b>(Macは Cmd)で全体をコピーして、下の枠に貼り付けます。</p>
-    <p class="a"><b>方法B(ワンクリック)</b>:下のコードをブックマークのURL欄に保存しておくと、一覧ページでそのブックマークを押してコピーできます。本の商品ページ(1冊)で押すと、その本のタイトルとリンクを取り込めます。<b>Kindleの「コンテンツと端末の管理」かブラウザ版Kindleのライブラリ(read.amazon.co.jp)、楽天Koboの「マイライブラリ」、DMMブックスの「本棚」で押すと、全ページ分の購入済みの本を、著者・表紙付きでまとめて取り込めます。</b>以前のコードを保存済みの場合は、新しいコードで置き換えてください。</p>
+    <p class="a">各ストアの購入済み一覧ページで全体を選んでコピーし(パソコンは Ctrl+A → Ctrl+C)、下の枠に貼り付けます。</p>
     <div class="pz" id="pz" contenteditable="true" role="textbox" aria-label="コピーした内容の貼り付け欄"></div>
     <p class="a" id="lstMsg" role="status"></p>
     <div id="cands"></div>
     <details style="margin:10px 0 0">
-      <summary>方法Bのコード</summary>
+      <summary>ブックマークで取り込む(全ページまとめて)</summary>
+      <p class="a">下のコードをブックマークのURL欄に保存し、Kindleの「コンテンツと端末の管理」・ブラウザ版Kindleのライブラリ・楽天Koboの「マイライブラリ」・DMMブックスの「本棚」で押すと、全ページ分の本を著者・表紙付きで取り込めます(本の商品ページで押すと、その1冊)。以前のコードを保存済みなら、新しいコードに置き換えてください。</p>
       <textarea id="bm" readonly aria-label="ブックマーク用コード"></textarea>
       <button class="btn ghost" id="bmCopy" type="button" style="margin-top:8px">コードをコピー</button>
       <p class="a">一覧が複数ページある場合は、ページごとに繰り返してください(Kindle・ブラウザ版Kindle・楽天Kobo・DMMブックスの一覧は1回で全ページ分を取れます)。登録済みの本(同じサービスで同じタイトルの本も含む)は自動で除かれ、著者・表紙が空の本には補われます。</p>
@@ -291,11 +292,11 @@ dialog input,dialog select{margin-bottom:10px}
 
     <section class="mp" data-p="bak">
     <div class="sync">
-      <p class="a">ほかの端末(スマホなど)に本棚をコピーできます。コピー元で「コードを発行」を押すと、10分間使える10桁のコードが出ます。コピー先の端末でこのページを開き、ここにコードを入力して「コードで読み込む」を押してください(今ある本棚に、まだない本が追加されます)。</p>
+      <p class="a">コピー元で「コードを発行」→ コピー先でそのコードを入れて「読み込む」。まだない本だけ追加されます(コードは10分間有効)。</p>
       <div class="srow">
         <button class="btn ghost" id="syncMake" type="button">コードを発行</button>
         <input type="text" id="syncIn" placeholder="10桁のコード" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="コード">
-        <button class="btn ghost" id="syncGet" type="button">コードで読み込む</button>
+        <button class="btn ghost" id="syncGet" type="button">読み込む</button>
       </div>
       <b id="syncCode" class="code" hidden></b>
       <p class="err" id="syncMsg" role="status"></p>
@@ -303,7 +304,7 @@ dialog input,dialog select{margin-bottom:10px}
     <!-- バックアップ:ブラウザのデータが消えたときの備え。ファイルに保存して、あとから読み込める -->
     <details class="bk">
       <summary>ファイルに保存(バックアップ)</summary>
-      <p class="a">ブラウザのデータを消すと、本棚も消えてしまいます。ときどきファイルに保存しておくと、あとから戻せます(今ある本棚に、まだない本が追加されます)。</p>
+      <p class="a">ブラウザのデータを消すと本棚も消えるので、ときどき保存しておくと安心です。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost" id="expF" type="button">ファイルに保存</button>
         <label class="btn ghost" style="margin:0;font-size:inherit;color:var(--ink)">ファイルから読み込む<input type="file" id="impF" accept=".json,application/json,text/plain" hidden></label>
@@ -315,9 +316,9 @@ dialog input,dialog select{margin-bottom:10px}
     </section>
 
     <section class="mp" data-p="mob" hidden>
-    <p class="a">スマホ・タブレットで表紙を押したときの開き方を、サービスごとに選べます。</p>
+    <p class="a">表紙を押したときの開き方を、サービスごとに選べます。</p>
     <div id="mobl" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
-    <p class="a">「アプリを起動」は、アプリを開くところまでです。本はアプリの中で選んでください(押したときに本のタイトルをコピーするので、アプリの検索欄に貼り付けられます)。アプリを直接起動できないときは App Store / Google Play のページが開くので、「開く」を押してください。</p>
+    <p class="a">「アプリを起動」はアプリを開くだけです。本はアプリの中で選んでください(タイトルはコピーされるので、検索欄に貼り付けられます)。</p>
     </section>
   </details>
 
@@ -979,7 +980,9 @@ dialog input,dialog select{margin-bottom:10px}
   }});
   // スマホでの開き方の設定(スマホのときだけ出す)
   if(MOBILE){
-    $('#segMob').hidden=false;$('#manSum').textContent='＋ コピー・追加・取り込み・開き方';
+    // 開き方を一番左にして、開いたときに選ばれているようにする
+    var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
+    $('#manSum').textContent='＋ 開き方・コピー・追加・取り込み';
     var ml=$('#mobl');
     Object.keys(APPS).forEach(function(k){
       var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
@@ -1349,7 +1352,6 @@ dialog input,dialog select{margin-bottom:10px}
     sel={};selF={};bd.close();save();render();
   };
 
-  $('#link').oninput=function(){$('#lnote').hidden=!!this.value.trim()};
   $('#e_l').oninput=function(){$('#e_note').hidden=!!this.value.trim()||$('#e_s').value==='paper';$('#e_appw').hidden=MOBILE||!asinOf(this.value)};
   var ed=$('#ed');
   function openEd(b){
@@ -1416,7 +1418,7 @@ dialog input,dialog select{margin-bottom:10px}
       b.url=raw;
     }
     b.store=storeOf(b);
-    function done(img){b.img=img||'';books.unshift(b);save();$('#f').reset();$('#lnote').hidden=false;render();if(!b.asin&&!b.url)err.textContent='「'+b.title+'」をリンクなしで追加しました。このままでは本は読めません。リンクは「編集」から追加できます。'}
+    function done(img){b.img=img||'';books.unshift(b);save();$('#f').reset();render();if(!b.asin&&!b.url)err.textContent='「'+b.title+'」をリンクなしで追加しました。このままでは本は読めません。リンクは「編集」から追加できます。'}
     var file=$('#img').files[0];
     if(file)fit(file,done);else done('');
   };
