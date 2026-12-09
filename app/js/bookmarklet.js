@@ -289,12 +289,57 @@ function ebsBookmarklet(S){
     };
     var pd=function(id){return 'https://honto.jp/ebook/pd_'+id+'.html'};
     var cv=function(id){return 'https://img.honto.jp/item/7/400/0/'+id+'_1.jpg'};
-    // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
-    var hi=function(e){
-      var p=e.closest('picture'),
-        so=p&&p.querySelector('source'),
-        m=[e.getAttribute('src'),e.getAttribute('data-src'),so&&so.getAttribute('srcset')].join(' ').match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./);
-      return m?m[1]:''
+    // シリーズの本棚は、ページを開いたあとで巻を読み込むので、見えない枠(iframe)で実際に開き、巻が並ぶのを待って読み取る。
+    // 続きがあれば「もっと見る」(#dy_pagerNext2_シリーズID)を押す。長くても1分まで。読み取れなければ空の一覧を返す
+    var hf=function(sr,cb){
+      var f=document.createElement('iframe'),
+        t0=Date.now(),
+        last=-1,
+        same=0,
+        nc=0,
+        done=false,
+        iv;
+      var rd=function(d){
+        var box=d&&d.getElementById('contentTarget2_'+sr),
+          r=[],
+          z={};
+        if(!box)return r;
+        var its=box.querySelectorAll('.stItem01');
+        if(!its.length)its=box.children;
+        [].forEach.call(its,function(it){
+          var h=it.outerHTML,
+            m=h.match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./)||h.match(/readBookInShelf\w*\(\s*\d+\s*,\s*'?(\d+)/)||h.match(/\/ebook\/pd_(\d+)\.html/),
+            e=it.querySelector('img[alt]'),
+            k=it.querySelector('h2,h3,.stTitle,a'),
+            t=tx(e&&e.alt)||tx(k&&k.textContent);
+          if(m&&t&&!z[m[1]]){z[m[1]]=1;r.push({id:m[1],t:t})}
+        });
+        return r
+      };
+      var end=function(r){
+        if(done)return;
+        done=true;
+        clearInterval(iv);
+        if(f.parentNode)f.parentNode.removeChild(f);
+        cb(r)
+      };
+      iv=setInterval(function(){
+        var d=null;
+        try{d=f.contentDocument}catch(e){end([]);return}
+        if(Date.now()-t0>60000){end(rd(d));return}
+        var box=d&&d.getElementById('contentTarget2_'+sr);
+        if(!box||d.readyState!=='complete')return;
+        var n=rd(d).length;
+        if(n!==last){last=n;same=0;return}
+        if(++same<3||!n&&Date.now()-t0<20000)return;
+        var nx=d.getElementById('dy_pagerNext2_'+sr),
+          p=nx&&nx.parentNode;
+        if(p&&nc<50&&!/stDispNone/.test(p.className||'')&&d.defaultView.getComputedStyle(p).display!=='none'){nc++;same=0;nx.click();return}
+        end(rd(d))
+      },500);
+      f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
+      f.src='/my/shelf/series.html?srsid='+encodeURIComponent(sr);
+      document.body.appendChild(f)
     };
     var hv=function(i){
       if(i>=sh.length){out();return}
@@ -307,16 +352,7 @@ function ebsBookmarklet(S){
         setTimeout(function(){hv(i+1)},300)
       };
       if(!b.sr){fin();return}
-      hd('/my/shelf/series.html?srsid='+encodeURIComponent(b.sr)).then(function(d){
-        var box=d.getElementById('contentTarget2_'+b.sr),
-          z={};
-        if(box)[].forEach.call(box.querySelectorAll('img'),function(e){
-          var id=hi(e),
-            t=tx(e.alt);
-          if(id&&t&&!z[id]){z[id]=1;vs.push({id:id,t:t})}
-        });
-        fin()
-      },function(){fin()});
+      hf(b.sr,function(r){vs=r;fin()});
     };
     var hl=function(){
       prog();

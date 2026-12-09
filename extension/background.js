@@ -220,11 +220,57 @@ async function grab(s) {
       };
       const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
       const cover = (id) => 'https://img.honto.jp/item/7/400/0/' + id + '_1.jpg';
-      // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
-      const idOf = (e) => {
-        const p = e.closest('picture'), so = p && p.querySelector('source');
-        const m = [e.getAttribute('src'), e.getAttribute('data-src'), so && so.getAttribute('srcset')].join(' ').match(/img\.honto\.jp\/item\/[\d/]+\/(\d+)_\d+\./);
-        return m ? m[1] : '';
+      // シリーズの本棚は、ページを開いたあとで巻を読み込むので、見えない枠(iframe)で実際に開き、巻が並ぶのを待って読み取る。
+      // 続きがあれば「もっと見る」(#dy_pagerNext2_シリーズID)を押す。長くても1分まで。読み取れなければ空の一覧を返す
+      var hf=function(sr,cb){
+        var f=document.createElement('iframe'),
+          t0=Date.now(),
+          last=-1,
+          same=0,
+          nc=0,
+          done=false,
+          iv;
+        var rd=function(d){
+          var box=d&&d.getElementById('contentTarget2_'+sr),
+            r=[],
+            z={};
+          if(!box)return r;
+          var its=box.querySelectorAll('.stItem01');
+          if(!its.length)its=box.children;
+          [].forEach.call(its,function(it){
+            var h=it.outerHTML,
+              m=h.match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./)||h.match(/readBookInShelf\w*\(\s*\d+\s*,\s*'?(\d+)/)||h.match(/\/ebook\/pd_(\d+)\.html/),
+              e=it.querySelector('img[alt]'),
+              k=it.querySelector('h2,h3,.stTitle,a'),
+              t=tt((e&&e.alt)||'')||tt((k&&k.textContent)||'');
+            if(m&&t&&!z[m[1]]){z[m[1]]=1;r.push({id:m[1],t:t})}
+          });
+          return r
+        };
+        var end=function(r){
+          if(done)return;
+          done=true;
+          clearInterval(iv);
+          if(f.parentNode)f.parentNode.removeChild(f);
+          cb(r)
+        };
+        iv=setInterval(function(){
+          var d=null;
+          try{d=f.contentDocument}catch(e){end([]);return}
+          if(Date.now()-t0>60000){end(rd(d));return}
+          var box=d&&d.getElementById('contentTarget2_'+sr);
+          if(!box||d.readyState!=='complete')return;
+          var n=rd(d).length;
+          if(n!==last){last=n;same=0;return}
+          if(++same<3||!n&&Date.now()-t0<20000)return;
+          var nx=d.getElementById('dy_pagerNext2_'+sr),
+            p=nx&&nx.parentNode;
+          if(p&&nc<50&&!/stDispNone/.test(p.className||'')&&d.defaultView.getComputedStyle(p).display!=='none'){nc++;same=0;nx.click();return}
+          end(rd(d))
+        },500);
+        f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
+        f.src='/my/shelf/series.html?srsid='+encodeURIComponent(sr);
+        document.body.appendChild(f)
       };
       // 著者名の後ろの(著)などは取る
       const ha = (x) => tt(x).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g, '');
@@ -252,20 +298,8 @@ async function grab(s) {
         await sleep(400);
       }
       for (const b of sh) {
-        const vols = [];
-        if (b.srsid) {
-          try {
-            const d = await doc('/my/shelf/series.html?srsid=' + encodeURIComponent(b.srsid));
-            // シリーズの本の並び(#contentTarget2_シリーズID)の中の表紙だけを使う(おすすめなどの表紙は使わない)
-            const box = d.getElementById('contentTarget2_' + b.srsid), vs = {};
-            if (box) box.querySelectorAll('img').forEach((e) => {
-              const id = idOf(e), t = tt(e.alt);
-              if (id && t && !vs[id]) { vs[id] = 1; vols.push({ id, title: t }); }
-            });
-          } catch (e) { /* 読み取れなければ、本棚に出ている1冊だけにする */ }
-          await sleep(300);
-        }
-        if (vols.length) vols.forEach((y) => o.push({ title: y.title, asin: '', url: pd(y.id), author: b.author, img: cover(y.id), series: b.series, simg: cover(b.id) }));
+        const vols = b.srsid ? await new Promise((r) => hf(b.srsid, r)) : [];
+        if (vols.length) vols.forEach((y) => o.push({ title: y.t, asin: '', url: pd(y.id), author: b.author, img: cover(y.id), series: b.series, simg: cover(b.id) }));
         else if (b.title) o.push({ title: b.title, asin: '', url: pd(b.id), author: b.author, img: cover(b.id) });
       }
     }
