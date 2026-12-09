@@ -130,6 +130,7 @@ a.cover{text-decoration:none}
 .sync .t2{margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)}
 #sa{margin-top:6px;padding-top:4px;border-top:1px solid var(--line)}
 .sync .code{display:block;margin-top:10px;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ink);user-select:all}
+#saOn .srow .code{margin-top:0}
 .hidx{position:absolute;top:6px;right:6px;z-index:2;height:24px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0 9px;cursor:pointer;opacity:0;transition:opacity .15s}
 .hidx:hover{background:rgba(0,0,0,.8)}
 .book:hover .hidx,.hidx:focus-visible{opacity:1}
@@ -307,18 +308,16 @@ dialog input,dialog select{margin-bottom:10px}
     <div class="sync" id="sa">
       <p class="t2">自動で同期</p>
       <div id="saOff">
-        <p class="a">合言葉でつないだ端末どうし、本棚がずっと同じになります(新しく保存した方にそろいます)。</p>
+        <p class="a">1台目:空のまま「同期する」→ 合言葉が出ます。<br>2台目から:その合言葉を入れて「同期する」。</p>
         <div class="srow">
-          <button class="btn ghost" id="saStart" type="button">同期をはじめる</button>
-          <input type="text" id="saIn" placeholder="合言葉(10文字)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
-          <button class="btn ghost" id="saJoin" type="button">つなぐ</button>
+          <input type="text" id="saIn" placeholder="合言葉(2台目から)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
+          <button class="btn ghost" id="saGo" type="button">同期する</button>
         </div>
       </div>
       <div id="saOn" hidden>
-        <p class="a">同期中です。ほかの端末では、この合言葉を入れて「つなぐ」を押してください。</p>
-        <b id="saCode" class="code"></b>
+        <p class="a">同期中。この合言葉をほかの端末で入れると、本棚がいつも同じになります。</p>
+        <div class="srow"><b id="saCode" class="code"></b><button class="btn ghost" id="saCopy" type="button">コピー</button></div>
         <div class="srow" style="margin-top:8px">
-          <button class="btn ghost" id="saNow" type="button">今すぐ同期</button>
           <button class="btn ghost" id="saStop" type="button">同期をやめる</button>
         </div>
       </div>
@@ -521,7 +520,9 @@ dialog input,dialog select{margin-bottom:10px}
   var NAMES={kindle:'Kindle',kobo:'楽天Kobo',bookwalker:'BOOK☆WALKER',ebookjapan:'ebookjapan',honto:'honto',cmoa:'コミックシーモア',dmm:'DMMブックス',paper:'紙書籍',other:'その他'};
   var HOSTS=[[/kobo\./i,'kobo'],[/books\.rakuten\.co\.jp\/(e-book\/kobo|rk)\//i,'kobo'],[/bookwalker\./i,'bookwalker'],[/ebookjapan\./i,'ebookjapan'],[/honto\./i,'honto'],[/cmoa\./i,'cmoa'],[/dmm\./i,'dmm'],[/amazon\./i,'kindle']];
   var $=function(s){return document.querySelector(s)};
-  // ゴミ箱:削除した本・フォルダ。{t:'b',b:本,at:日時} / {t:'f',id,f:フォルダ,members:[入っていた本のID],kids:[中のフォルダのID],at}
+  // ゴミ箱:削除した本・フォルダ。{t:'b',b:本,at:日時}
+  // フォルダ:{t:'f',id,f:フォルダ,subs:{ID:中のフォルダ},bks:[一緒にゴミ箱に入れた本],keep:{本のID:[外したフォルダのID]},members:[入っていた本のID],at}
+  // (前の形式 {t:'f',id,f,members,kids,at} は、中の本を本棚に残したもの)
   var TKEY='ebookshelf:trash',trash=[];try{trash=JSON.parse(localStorage.getItem(TKEY)||'[]');if(!Array.isArray(trash))trash=[]}catch(e){trash=[]}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(books));localStorage.setItem(FKEY,JSON.stringify(fdata));localStorage.setItem(TKEY,JSON.stringify(trash))}catch(e){}syncTouch()}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -627,11 +628,22 @@ dialog input,dialog select{margin-bottom:10px}
     var m={},at=Date.now();ids.forEach(function(i){m[i]=1});
     books=books.filter(function(b){if(!m[b.id])return true;trash.push({t:'b',b:b,at:at});return false});
   }
-  // フォルダをゴミ箱へ。中の本は本棚に残し、中のフォルダは一つ上へ(元に戻すときに入れ直せるよう、入っていたものを覚えておく)
+  // フォルダをゴミ箱へ。中のフォルダと中の本も一緒に入れる
+  // (ほかのフォルダにも入っている本は、本棚に残してこのフォルダから外すだけ)。戻り値は一つ上のフォルダ
   function trashFolder(id){
     var d=fdata[id];if(!d)return '';
-    trash.push({t:'f',id:id,f:JSON.parse(JSON.stringify(d)),members:books.filter(function(b){return inFolder(b,id)}).map(function(b){return b.id}),kids:fkids(id),at:Date.now()});
-    return disbandQuiet(id);
+    var p=d.parent||'';if(p&&!fdata[p])p='';
+    var tree=descendants(id),subs={};Object.keys(tree).forEach(function(k){subs[k]=fdata[k]});tree[id]=1;
+    var bks=[],keep={},mem=[];
+    books=books.filter(function(b){
+      var inT=b.fids.filter(function(i){return tree[i]});if(!inT.length)return true;
+      mem.push(b.id);
+      if(b.fids.length>inT.length){keep[b.id]=inT;b.fids=b.fids.filter(function(i){return !tree[i]});return true}
+      bks.push(b);return false;
+    });
+    trash.push({t:'f',id:id,f:d,subs:subs,bks:bks,keep:keep,members:mem,at:Date.now()});
+    Object.keys(tree).forEach(function(k){delete fdata[k]});
+    return p;
   }
   // ゴミ箱から本棚に戻す
   function restoreTrash(x){
@@ -640,6 +652,21 @@ dialog input,dialog select{margin-bottom:10px}
       if(books.some(function(b){return b.id===x.b.id}))return;
       x.b.fids=(x.b.fids||[]).filter(function(i){return fdata[i]});books.push(x.b);return;
     }
+    if(x.bks){
+      // 中のフォルダ・本と一緒に戻す(同じIDのフォルダがもうあれば、新しいIDにする)
+      var map={};[x.id].concat(Object.keys(x.subs||{})).forEach(function(k){map[k]=fdata[k]?'f'+uid()+k.slice(-3):k});
+      var rf=x.f;if(rf.parent&&!fdata[rf.parent])rf.parent='';fdata[map[x.id]]=rf;
+      Object.keys(x.subs||{}).forEach(function(k){var d=x.subs[k];d.parent=map[d.parent]||map[x.id];fdata[map[k]]=d});
+      x.bks.forEach(function(b){
+        if(books.some(function(y){return y.id===b.id}))return;
+        b.fids=(b.fids||[]).map(function(i){return map[i]||i}).filter(function(i){return fdata[i]});books.push(b);
+      });
+      Object.keys(x.keep||{}).forEach(function(bid){
+        var b=books.filter(function(y){return y.id===bid})[0];if(!b)return;
+        x.keep[bid].forEach(function(i){var m=map[i];if(m&&fdata[m]&&b.fids.indexOf(m)<0)b.fids.push(m)});
+      });
+      return;
+    }
     var id=x.id;if(fdata[id])id='f'+uid();
     var f=x.f;if(f.parent&&!fdata[f.parent])f.parent='';fdata[id]=f;
     books.forEach(function(b){if(x.members.indexOf(b.id)>-1&&b.fids.indexOf(id)<0)b.fids.push(id)});
@@ -647,7 +674,12 @@ dialog input,dialog select{margin-bottom:10px}
     x.kids.forEach(function(k){if(fdata[k]&&(fdata[k].parent||'')===(f.parent||''))fdata[k].parent=id});
   }
   // ゴミ箱にある本か(ストアからの読み込みで、削除した本をまた追加しないため)
-  function inTrash(a,u,st,tt){return trash.some(function(x){var y=x.b;return x.t==='b'&&((a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt))})}
+  function inTrash(a,u,st,tt){
+    var hit=function(y){return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&st!=='other'&&y.store===st&&y.title===tt)};
+    return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)});
+  }
+  // ゴミ箱の中の本をすべて(フォルダと一緒に入れた本も)
+  function trashBks(){var o=[];trash.forEach(function(x){if(x.t==='b')o.push(x.b);else if(x.bks)o=o.concat(x.bks)});return o}
   function fnames(b){return b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).join(' ')}
   // 隠す:本は b.hid、フォルダは hid。隠したフォルダ(親が隠れているフォルダも)の中にしかない本も隠れる
   function fHid(id){var n=0;while(id&&fdata[id]&&n++<30){if(fdata[id].hid)return true;id=fdata[id].parent}return false}
@@ -835,7 +867,7 @@ dialog input,dialog select{margin-bottom:10px}
       var card=el('div','book'),cv=el('div','cover'+(fo?' folder':''));
       cv.style.background='hsl('+hue(nm)+','+(fo?'30%,30%':'35%,36%')+')';
       if(img){cv.style.background='var(--line)';var im=document.createElement('img');im.alt='';im.draggable=false;fitCover(cv,im);im.src=img;cv.appendChild(im)}else cv.appendChild(el('span','',nm));
-      var sv=fo?'フォルダ・'+x.members.length+'冊':(NAMES[x.b.store]||'');
+      var sv=fo?'フォルダ・'+(x.bks?x.bks.length:x.members.length)+'冊':(NAMES[x.b.store]||'');
       cv.appendChild(el('div','tag',sv));
       var ov=el('div','ov');ov.appendChild(el('b','',nm));cv.appendChild(ov);card.appendChild(cv);
       var info=el('div','info');info.appendChild(el('p','t',nm));info.appendChild(el('p','a sv',sv));card.appendChild(info);
@@ -1277,14 +1309,15 @@ dialog input,dialog select{margin-bottom:10px}
     fdDelArm=false;$('#f_del').hidden=!id;$('#f_del').textContent='フォルダを削除';
     fd.showModal();
   }
-  // フォルダの削除:2回押しで実行。中の本は本棚に残し、中のフォルダは一つ上の階層へ移す(「フォルダを解除」と同じ)
+  // フォルダの削除:2回押しで実行。中のフォルダ・本ごとゴミ箱へ
   var fdDelArm=false,fdFav=false;
   $('#f_del').onclick=function(){
     if(!fdId||!fdata[fdId])return;
-    if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すとゴミ箱へ(中の本は本棚に残ります)';return}
-    var u=snap(),nm=fdata[fdId].name,p=trashFolder(fdId);
-    if(folder===fdId)folder=p;
-    fd.close();save();render();toast('フォルダ「'+nm+'」をゴミ箱に移しました。中の本は本棚に残っています。',u);
+    if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すと中の本ごとゴミ箱へ';return}
+    var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
+    if(folder===fdId||dd[folder])folder=p;
+    var nk=Object.keys(tx.keep).length;
+    fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。'+(nk?'(ほかのフォルダにも入っている'+nk+'冊は本棚に残しました)':''),u);
   };
   $('#fedit').onclick=function(){openFd(folder)};
   $('#f_x').onclick=function(){fd.close()};
@@ -1624,7 +1657,7 @@ dialog input,dialog select{margin-bottom:10px}
       var idm={},have=function(b){
         var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
         var same=function(x){return (a&&x.asin===a)||(!a&&u&&x.url===u)||(!a&&!u&&x.title===b.title)};
-        var hit=books.filter(same)[0]||(trash.filter(function(x){return x.t==='b'&&same(x.b)})[0]||{}).b;
+        var hit=books.filter(same)[0]||trashBks().filter(same)[0];
         if(hit&&b.id)idm[b.id]=hit.id;
         return hit;
       };
@@ -1643,6 +1676,22 @@ dialog input,dialog select{margin-bottom:10px}
           var f={name:x.f.name.slice(0,100),parent:typeof x.f.parent==='string'?x.f.parent:'',img:/^(data:image\/|https:\/\/)/.test(x.f.img||'')?x.f.img:''};
           if(x.f.fav===true)f.fav=true;if(typeof x.f.added==='number')f.added=x.f.added;
           // 入っていた本は、この本棚の本のIDに置き換える
+          if(x.bks&&typeof x.bks==='object'){
+            // 中のフォルダ・本と一緒に入れた形式
+            var subs={},tree={},xs=(x.subs&&typeof x.subs==='object')?x.subs:{};tree[x.id]=1;
+            Object.keys(xs).forEach(function(k){var d=xs[k];if(!d||typeof d.name!=='string'||fdata[k])return;
+              subs[k]={name:d.name.slice(0,100),parent:typeof d.parent==='string'?d.parent:'',img:/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:''};
+              if(d.fav===true)subs[k].fav=true;if(typeof d.ord==='number')subs[k].ord=d.ord;if(typeof d.added==='number')subs[k].added=d.added;tree[k]=1});
+            var bks=[];(Array.isArray(x.bks)?x.bks:[]).forEach(function(b){
+              if(!b||typeof b.title!=='string'||have(b))return;
+              var nb=mk(b,0);(Array.isArray(b.fids)?b.fids:[]).forEach(function(i){if(tree[i]&&nb.fids.indexOf(i)<0)nb.fids.push(i)});
+              if(b.id)idm[b.id]=nb.id;bks.push(nb);
+            });
+            var keep={},xk=(x.keep&&typeof x.keep==='object')?x.keep:{};
+            Object.keys(xk).forEach(function(bid){var m=idm[bid];if(m&&Array.isArray(xk[bid]))keep[m]=xk[bid].filter(function(i){return tree[i]})});
+            var mem2=(Array.isArray(x.members)?x.members:[]).map(function(i){return idm[i]}).filter(Boolean);
+            trash.push({t:'f',id:x.id,f:f,subs:subs,bks:bks,keep:keep,members:mem2,at:at});tn++;return;
+          }
           var mem=(Array.isArray(x.members)?x.members:[]).map(function(i){return idm[i]}).filter(Boolean);
           trash.push({t:'f',id:x.id,f:f,members:mem,kids:(Array.isArray(x.kids)?x.kids:[]).filter(function(k){return typeof k==='string'}),at:at});tn++;
         }
@@ -1778,27 +1827,34 @@ dialog input,dialog select{margin-bottom:10px}
     // 同期中に本棚を変えていたら、続けてもう一度(通信できなかったときは、1分ごとの同期に任せる)
     .then(function(){saBusy=false;var c3=saConf();if(ok&&c3&&c3.mod){clearTimeout(saT);saT=setTimeout(function(){syncRun(false)},3000)}});
   }
-  $('#saStart').onclick=function(){
+  // 「同期する」:合言葉が空なら新しく作って1台目としてはじめる。入っていれば、その合言葉の本棚とつなぐ
+  $('#saGo').onclick=function(){
     if(!syncReady())return;
-    var code=newSa(),btn=this;btn.disabled=true;saMsg('はじめています…');
-    saSet({code:code,ver:0,mod:Date.now()});
-    syncRun(false).then(function(){btn.disabled=false;saUi()});
-  };
-  $('#saJoin').onclick=function(){
-    if(!syncReady())return;
-    var code=normSa($('#saIn').value);if(!code){saMsg('合言葉は、英小文字と数字の10文字です(例: k7m2x9qa4h)。',1);return}
-    var btn=this;btn.disabled=true;saMsg('つないでいます…');
+    var btn=this,v=$('#saIn').value.trim();
+    if(!v){
+      var nc=newSa();btn.disabled=true;saMsg('はじめています…');
+      saSet({code:nc,ver:0,mod:Date.now()});saUi();
+      syncRun(false).then(function(){btn.disabled=false;var c=saConf();if(c&&c.ver)saMsg('同期をはじめました。ほかの端末で、上の合言葉を入れて「同期する」を押してください。')});
+      return;
+    }
+    var code=normSa(v);if(!code){saMsg('合言葉は、英小文字と数字の10文字です(例: k7m2x9qa4h)。',1);return}
+    btn.disabled=true;saMsg('つないでいます…');
     saGet(code).then(function(r){
       if(!r)throw new Error('nf');
       // つなぐときは、この端末の本棚にない本・フォルダ・ゴミ箱を足してから、そろえた本棚を預ける(どちらの本も消えないように)
       $('#io').value=JSON.stringify(r.data);$('#imp').click();$('#io').value='';$('#ioMsg').textContent='';
       saSet({code:code,ver:r.ver,mod:Date.now()});$('#saIn').value='';saUi();
       return syncRun(false);
-    }).then(function(){saMsg('つなぎました。これからは本棚が自動でそろいます。')})
+    }).then(function(){saMsg('同期しました。これからは本棚が自動でそろいます。')})
     .catch(function(e){saMsg(e&&e.message==='nf'?'この合言葉は見つかりません。打ち間違いがないか確かめてください。':'つなげませんでした('+(e&&e.message||e)+')。',1)})
     .then(function(){btn.disabled=false});
   };
-  $('#saNow').onclick=function(){syncRun(true)};
+  $('#saCopy').onclick=function(){
+    var c=saConf();if(!c)return;
+    var done=function(){saMsg('合言葉をコピーしました。')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c.code).then(done,function(){saMsg('コピーできませんでした。合言葉を書き写してください。',1)});
+    else saMsg('コピーできませんでした。合言葉を書き写してください。',1);
+  };
   var saStopArm=false;
   $('#saStop').onclick=function(){
     if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと同期をやめます';return}
