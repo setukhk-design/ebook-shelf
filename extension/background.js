@@ -219,7 +219,7 @@ async function grab(s) {
         } finally { clearTimeout(tm); }
       };
       const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
-      const cover = (id) => 'https://img.honto.jp/item/7/265/400/' + id + '_1.jpg';
+      const cover = (id) => 'https://img.honto.jp/item/7/400/0/' + id + '_1.jpg';
       // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
       const idOf = (e) => {
         const p = e.closest('picture'), so = p && p.querySelector('source');

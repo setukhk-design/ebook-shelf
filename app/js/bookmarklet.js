@@ -288,7 +288,7 @@ function ebsBookmarklet(S){
       return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
     };
     var pd=function(id){return 'https://honto.jp/ebook/pd_'+id+'.html'};
-    var cv=function(id){return 'https://img.honto.jp/item/7/265/400/'+id+'_1.jpg'};
+    var cv=function(id){return 'https://img.honto.jp/item/7/400/0/'+id+'_1.jpg'};
     // 表紙の画像のアドレス(…/商品ID_1.jpg)から商品IDを取り出す
     var hi=function(e){
       var p=e.closest('picture'),
