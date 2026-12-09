@@ -220,63 +220,73 @@ async function grab(s) {
       };
       const pd = (id) => 'https://honto.jp/ebook/pd_' + id + '.html';
       const cover = (id) => 'https://img.honto.jp/item/7/400/0/' + id + '_1.jpg';
-      // シリーズの本棚は、ページを開いたあとで巻を読み込むので、見えない枠(iframe)で実際に開き、巻が並ぶのを待って読み取る。
-      // 続きがあれば「もっと見る」(#dy_pagerNext2_シリーズID)を押す。長くても1分まで。読み取れなければ空の一覧を返す
+      // シリーズの本棚(series.html。巻数順 srt=0)から、持っている巻を取り出す。持っていない巻も「未購入」と灰色(…--gray)で並ぶので除く。
+      // ページの HTML に巻がなければ、見えない枠(iframe)で実際に開き、巻が並ぶのを待って読み取る(1ページ目だけ。長くても1分)
       var hf=function(sr,cb){
-        var f=document.createElement('iframe'),
-          t0=Date.now(),
-          last=-1,
-          same=0,
-          nc=0,
-          done=false,
-          iv;
+        var r=[],
+          z={},
+          sp=1;
+        var U=function(p){return '/my/shelf/series.html?srsid='+encodeURIComponent(sr)+'&srt=0&pgno='+p};
         var rd=function(d){
-          var box=d&&d.getElementById('contentTarget2_'+sr),
-            r=[],
-            z={};
-          if(!box)return r;
-          var its=box.querySelectorAll('.stItem01');
-          if(!its.length)its=box.children;
+          var its=d.querySelectorAll('[id^="myShelfModalTooltip"]');
           [].forEach.call(its,function(it){
+            if(/--gray/.test(it.className||'')||/未購入/.test(it.textContent||''))return;
             var h=it.outerHTML,
-              m=h.match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./)||h.match(/readBookInShelf\w*\(\s*\d+\s*,\s*'?(\d+)/)||h.match(/\/ebook\/pd_(\d+)\.html/),
+              m=h.match(/readBookInShelf\w*\(\s*'?\d*'?\s*,\s*'?(\d+)/)||h.match(/img\.honto\.jp\/item\/[\d\/]+\/(\d+)_\d+\./),
+              k=it.querySelector('.my-shelf-series-box__title'),
               e=it.querySelector('img[alt]'),
-              k=it.querySelector('h2,h3,.stTitle,a'),
-              t=tt((e&&e.alt)||'')||tt((k&&k.textContent)||'');
+              t=tt(k&&k.textContent)||tt(e&&e.alt);
             if(m&&t&&!z[m[1]]){z[m[1]]=1;r.push({id:m[1],t:t})}
           });
-          return r
+          return its.length
         };
-        var end=function(r){
-          if(done)return;
-          done=true;
-          clearInterval(iv);
-          if(f.parentNode)f.parentNode.removeChild(f);
-          cb(r)
+        var fr=function(){
+          var f=document.createElement('iframe'),
+            t0=Date.now(),
+            last=-1,
+            same=0,
+            done=false,
+            iv;
+          var end=function(){
+            if(done)return;
+            done=true;
+            clearInterval(iv);
+            if(f.parentNode)f.parentNode.removeChild(f);
+            cb(r)
+          };
+          iv=setInterval(function(){
+            var d=null;
+            try{d=f.contentDocument}catch(e){end();return}
+            if(Date.now()-t0>60000){end();return}
+            if(!d||d.readyState!=='complete')return;
+            var n=d.querySelectorAll('[id^="myShelfModalTooltip"]').length;
+            if(n!==last){last=n;same=0;return}
+            if(++same<3||!n&&Date.now()-t0<20000)return;
+            rd(d);
+            end()
+          },500);
+          f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
+          f.src=U(1);
+          document.body.appendChild(f)
         };
-        iv=setInterval(function(){
-          var d=null;
-          try{d=f.contentDocument}catch(e){end([]);return}
-          if(Date.now()-t0>60000){end(rd(d));return}
-          var box=d&&d.getElementById('contentTarget2_'+sr);
-          if(!box||d.readyState!=='complete')return;
-          var n=rd(d).length;
-          if(n!==last){last=n;same=0;return}
-          if(++same<3||!n&&Date.now()-t0<20000)return;
-          var nx=d.getElementById('dy_pagerNext2_'+sr),
-            p=nx&&nx.parentNode;
-          if(p&&nc<50&&!/stDispNone/.test(p.className||'')&&d.defaultView.getComputedStyle(p).display!=='none'){nc++;same=0;nx.click();return}
-          end(rd(d))
-        },500);
-        f.style.cssText='position:fixed;left:-3000px;top:0;width:1000px;height:800px;border:0;visibility:hidden';
-        f.src='/my/shelf/series.html?srsid='+encodeURIComponent(sr);
-        document.body.appendChild(f)
+        var nx=function(){
+          doc(U(sp)).then(function(d){
+            var n=rd(d),
+              tot=d.getElementById('paginationTotal'),
+              to=d.getElementById('paginationTo'),
+              T=+((tot&&tot.textContent)||'').replace(/\D/g,'')||0,
+              E=+((to&&to.textContent)||'').replace(/\D/g,'')||0;
+            if(!n){if(sp===1)fr();else cb(r);return}
+            if(T&&E&&E<T&&sp<20){sp++;setTimeout(nx,300)}else cb(r)
+          },function(){if(sp===1)fr();else cb(r)})
+        };
+        nx()
       };
       // 著者名の後ろの(著)などは取る
       const ha = (x) => tt(x).replace(/\s*[（(](?:著|作|画|絵|文|漫画|原作|作画|イラスト|訳|編|著者|監修|原案|キャラクター原案)[)）]/g, '');
       const sh = [], seen = {};
       for (let pg = 1; pg <= 50; pg++) {
-        const d = await doc('/my/shelf.html?icl=2&srt=1&pgno=' + pg);
+        const d = await doc('/my/shelf.html?icl=2&dsptp=1&srt=1&pgno=' + pg);
         const lis = d.querySelectorAll('li.stShelfList'), tot = d.getElementById('paginationTotal');
         // 本棚のページでなければ、ログインが必要
         if (pg === 1 && !lis.length && !tot && !d.getElementById('stShelf')) return { ok: false, err: 'login', items: o };
