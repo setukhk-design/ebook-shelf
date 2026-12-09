@@ -171,6 +171,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .bigcode{display:block;margin:14px 0 8px;font:700 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;padding-left:.18em;color:var(--ink);user-select:all}
 .bigcode.long{font-size:30px;letter-spacing:.08em;padding-left:.08em}
 dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+/* フォルダを開いたときの上のボタン・編集画面などのボタンは小さめに */
+dialog .row .btn{padding:6px 12px;font-size:13px}
+#crumb .btn{padding:5px 11px;font-size:13px;border-radius:7px}
 dialog input,dialog select{margin-bottom:10px}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
 .bar select{width:auto}
@@ -245,7 +248,7 @@ dialog input,dialog select{margin-bottom:10px}
   #tools .btn{padding:7px 10px}
   /* ② 編集画面の下のボタンを1行に */
   dialog .row{flex-wrap:nowrap;align-items:center;gap:6px}
-  dialog .row .btn{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none}
+  dialog .row .btn{padding:5px 9px;font-size:12px;white-space:nowrap;flex:none}
   dialog .row .del{font-size:12px;white-space:nowrap}
   dialog .row #f_del{white-space:normal;min-width:0;flex:1;text-align:left}
   dialog .row #e_rf{border:0;background:none;padding:2px 0;font-size:12px;text-decoration:underline;color:var(--mute)}
@@ -255,7 +258,7 @@ dialog input,dialog select{margin-bottom:10px}
   .seg .lg{display:none}
   /* フォルダを開いたときの「← 上へ」「フォルダを編集」「フォルダを解除」を小さく */
   #crumb{gap:6px}
-  #crumb .btn{padding:4px 10px;font-size:12px;border-radius:6px}
+  #crumb .btn{padding:3px 8px;font-size:12px;border-radius:6px}
 }
 /* 画面の色の切り替えボタン(見出しの右) */
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -558,7 +561,7 @@ dialog input,dialog select{margin-bottom:10px}
 
 <script>
 (function(){
-  var KEY='ebookshelf:v1',FKEY='ebookshelf:folders:v2',OLDF='ebookshelf:folders:v1',books=[],fdata={},store='all',q='',folder='',view='all',sort=(function(){try{return localStorage.getItem('ebookshelf:sort')||'new'}catch(e){return 'new'}})(),selMode=false,sel={},cand=[],candImg={},layout=(function(){try{return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'}catch(e){return 'grid'}})(),editId=null,delArm=false,rmImg=false,origStore='',sdArm=false,suArm=false,drag=null,selF={},curTiles=[];
+  var KEY='ebookshelf:v1',FKEY='ebookshelf:folders:v2',OLDF='ebookshelf:folders:v1',books=[],fdata={},store='all',q='',folder='',view='all',sort=(function(){try{return localStorage.getItem('ebookshelf:sort')||'new'}catch(e){return 'new'}})(),selMode=false,sel={},cand=[],candImg={},layout=(function(){try{return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'}catch(e){return 'grid'}})(),editId=null,delArm=false,rmImg=false,origStore='',sdArm=false,suArm=false,drag=null,selF={},curTiles=[],curItems=[];
   try{books=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){books=[]}
   if(!Array.isArray(books))books=[];
   try{fdata=JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){fdata={}}
@@ -923,7 +926,7 @@ dialog input,dialog select{margin-bottom:10px}
       var card=el('div','book'),cv=el('div','cover'+(fo?' folder':''));
       cv.style.background='hsl('+hue(nm)+','+(fo?'30%,30%':'35%,36%')+')';
       if(img){cv.style.background='var(--line)';var im=document.createElement('img');im.alt='';im.draggable=false;fitCover(cv,im);im.src=img;cv.appendChild(im)}else cv.appendChild(el('span','',nm));
-      var sv=fo?'フォルダ・'+(x.bks?x.bks.length:x.members.length)+'冊':(NAMES[x.b.store]||'');
+      var sv=fo?'フォルダ・'+x.members.length+'冊':(NAMES[x.b.store]||'');
       cv.appendChild(el('div','tag',sv));
       var ov=el('div','ov');ov.appendChild(el('b','',nm));cv.appendChild(ov);card.appendChild(cv);
       var info=el('div','info');info.appendChild(el('p','t',nm));info.appendChild(el('p','a sv',sv));card.appendChild(info);
@@ -1019,7 +1022,7 @@ dialog input,dialog select{margin-bottom:10px}
       tiles=(q?Object.keys(fdata).filter(function(i){return !fHid(i)&&hit(i)}):fkids('').filter(function(i){return !fdata[i].hid})).sort(byName);
       if(view==='all')items=q?list:list.filter(function(b){return !b.fids.length});
     }
-    curTiles=tiles;
+    curTiles=tiles;curItems=items.map(function(b){return b.id});
     // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(本・未分類タブは紙書籍だけ)
     var showNew=((view==='all'||view==='folders'||view==='fav'||view==='books'||view==='unfiled')&&!tileHid()||view==='hidden'&&tileHid())&&!selMode,newKinds=(view==='books'||view==='unfiled')?['paper']:['folder','paper'];
     if(!tiles.length&&!items.length){
@@ -1406,17 +1409,7 @@ dialog input,dialog select{margin-bottom:10px}
   };
   $('#selBtn').onclick=function(){selMode=!selMode;sel={};selF={};render()};
   function selIds(){return Object.keys(sel)}
-  function shownBooks(){
-    var l=books.filter(visible);
-    if(view==='hidden')return l.filter(function(b){return b.hid});
-    if(folder)return l.filter(function(b){return inFolder(b,folder)&&!b.hid});
-    l=l.filter(function(b){return !bHid(b)});
-    if(view==='books')return l;
-    if(view==='unfiled')return l.filter(function(b){return !b.fids.length});
-    if(view==='fav')return l.filter(function(b){return b.fav});
-    return view==='all'?(q?l:l.filter(function(b){return !b.fids.length})):[];
-  }
-  $('#sAll').onclick=function(){shownBooks().forEach(function(b){sel[b.id]=1});curTiles.forEach(function(i){selF[i]=1});render()};
+  $('#sAll').onclick=function(){curItems.forEach(function(i){sel[i]=1});curTiles.forEach(function(i){selF[i]=1});render()};
   $('#sNone').onclick=function(){sel={};selF={};render()};
   function selFIds(){return Object.keys(selF).filter(function(i){return fdata[i]})}
   $('#sUnf').onclick=function(){
@@ -1429,12 +1422,29 @@ dialog input,dialog select{margin-bottom:10px}
     var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
     var lb=[n?n+'冊':'',fs.length?fs.length+'フォルダ(中の本ごと)':''].filter(Boolean).join('・');
     if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+lb+'をゴミ箱へ';return}
-    var u=snap(),nb0=books.length;
-    fs.forEach(function(id){if(fdata[id]){var p=trashFolder(id);if(folder&&!fdata[folder])folder=p}});
+    var u=snap(),nb0=books.length,nf0=Object.keys(fdata).length;
+    // 消える本(選んだ本と、選んだフォルダの中の本)
+    var gone={};Object.keys(sel).forEach(function(i){gone[i]=1});
+    fs.forEach(function(id){var t=descendants(id);t[id]=1;books.forEach(function(b){if(b.fids.some(function(i){return t[i]}))gone[b.id]=1})});
+    // 中の本が1冊以上あって、それが全部消えるフォルダも一緒に消す(空のフォルダが残らないように)。一番上のものだけ選ぶ
+    var cand={};Object.keys(fdata).forEach(function(id){
+      var t=descendants(id);t[id]=1;var inb=books.filter(function(b){return b.fids.some(function(i){return t[i]})});
+      if(fs.indexOf(id)>-1||(inb.length&&inb.every(function(b){return gone[b.id]})))cand[id]=1;
+    });
+    var tops=Object.keys(cand).filter(function(id){var p=fdata[id].parent;return !(p&&cand[p])});
+    // 消す前に、どの本がどのフォルダに入っていたかを覚えておく(先にほかのフォルダと一緒にゴミ箱へ入った本も、元に戻すとき入れ直せるように)
+    var pre={};tops.forEach(function(id){var t=descendants(id);t[id]=1;pre[id]=books.filter(function(b){return b.fids.some(function(i){return t[i]})}).map(function(b){return [b.id,b.fids.filter(function(i){return t[i]})]})});
+    var fp=folder;tops.forEach(function(id){
+      if(!fdata[id])return;var p=trashFolder(id),tx=trash[trash.length-1];if(fp&&!fdata[fp])fp=p;
+      if(tx&&tx.t==='f'&&tx.id===id){var inb={};tx.bks.forEach(function(b){inb[b.id]=1});
+        pre[id].forEach(function(x){if(!inb[x[0]]){tx.keep[x[0]]=x[1];if(tx.members.indexOf(x[0])<0)tx.members.push(x[0])}})}
+    });
+    if(folder&&!fdata[folder])folder=fdata[fp]?fp:'';
     trashBooks(Object.keys(sel));sel={};selF={};
     // 本棚が空になったら選択モードを終える(そのままだと、次に本を入れたとき編集ボタンが出ない)
     if(!books.length&&!Object.keys(fdata).length)selMode=false;
-    save();render();toast((fs.length?fs.length+'フォルダと':'')+(nb0-books.length)+'冊をゴミ箱に移しました。',u);
+    var nf=nf0-Object.keys(fdata).length;
+    save();render();toast((nf?nf+'フォルダと':'')+(nb0-books.length)+'冊をゴミ箱に移しました。',u);
   };
   $('#sHide').onclick=function(){
     var on=view!=='hidden',nB=0,nF=0,u=snap();
