@@ -32,7 +32,8 @@ export default {
       const body = await req.arrayBuffer();
       if (!body.byteLength || body.byteLength > MAX) return res('bad size', 413);
       if (sync) {
-        const v = Math.floor(+req.headers.get('X-Ver') || Date.now());
+        // 版は保存した時刻。時計が大きく進んだ端末(やいたずら)の版がずっと勝ち続けないよう、今より1分以上先にはしない
+        const v = Math.min(Math.floor(+req.headers.get('X-Ver') || Date.now()), Date.now() + 60000);
         await env.SHELF.put(key, body, { expirationTtl: TTL_SYNC, metadata: { v } });
         return res('ok', 200, { 'X-Ver': String(v) });
       }
