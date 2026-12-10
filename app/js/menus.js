@@ -191,16 +191,13 @@ $('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=
 })();
 
 // 「購入一覧 ▾」:各ストアの購入済み一覧ページを開くメニュー(前は「購入一覧」タブ)。
-// 本棚に本があるサービスと、「読み込むサービス」で選んだサービスを出す(どれもなければ全部)
-function lsStores(){
-  var us=(typeof updSel==='function'&&updSel())||[],
-    ls=Object.keys(NAMES).filter(function(k){return LISTS[k]&&(usedStores().indexOf(k)>-1||us.indexOf(k)>-1)});
-  return ls.length?ls:Object.keys(NAMES).filter(function(k){return LISTS[k]})
-}
+// 本棚に本があるサービスだけ出す
+function lsStores(){return Object.keys(NAMES).filter(function(k){return LISTS[k]&&usedStores().indexOf(k)>-1})}
 function lsMenu(open){
   var m=$('#lsMenu');
   if(open){
     m.replaceChildren();
+    if(!lsStores().length)m.appendChild(el('p','mnote','本棚にまだ本がありません。本を取り込むと、そのサービスの購入済み一覧がここに出ます。'));
     lsStores().forEach(function(k){
       LISTS[k].forEach(function(x){
         var a=el('a','',(/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0])+' ↗');

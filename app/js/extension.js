@@ -93,7 +93,17 @@ function openUs(then){
     c.checked=def.indexOf(k)>-1;
     c.style.cssText='width:auto;margin:0';
     var n=books.filter(function(b){return b.store===k}).length;
-    lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));box.appendChild(lb);
+    lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));
+    // ログインしていないときのために、そのサービスのページ(ログインしていなければログイン画面になる)を開くリンクも置く
+    var row=el('div','usrow');row.appendChild(lb);
+    var lu=LISTS[k]&&LISTS[k][0][1];
+    if(lu){
+      var a=el('a','btn ghost','ログインする ↗');
+      a.href=lu;a.target='_blank';a.rel='noopener noreferrer';
+      a.setAttribute('aria-label',NAMES[k]+'にログインする(新しいタブで開く)');
+      row.appendChild(a)
+    }
+    box.appendChild(row);
   });
   $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
   $('#us').showModal();

@@ -128,6 +128,10 @@ input[type=search],input[type=text],textarea,select{
 /* 購入一覧のメニュー:ストアのページへのリンク */
 .menu a{padding:8px 12px;border-radius:6px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .menu a:hover{background:var(--line)}
+.menu .mnote{margin:0;padding:8px 12px;max-width:260px;color:var(--mute);font-size:13px;white-space:normal}
+/* 読み込むサービス選択:サービスのチェックと「ログインする」を1行に */
+.usrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.usrow .btn{padding:4px 12px;font-size:13px;text-decoration:none;flex:none}
 .menu button[aria-checked="true"]{font-weight:700}
 .menu button[aria-checked="true"]::before{content:"✓";position:absolute;left:10px}
 /* リスト表示:表紙を小さくして縦一列に並べ、横にタイトル・著者などを出す */
