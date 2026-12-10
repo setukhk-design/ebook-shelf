@@ -331,22 +331,6 @@ function goneBox(){
 }
 function render(){
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
-  // サービスの絞り込み:ボタン1つにまとめ、押すとメニューから選ぶ(本があるサービスだけ出す)
-  var sm=$('#stMenu');sm.replaceChildren();
-  var sts=[['all','すべてのサービス']].concat(Object.keys(NAMES).map(function(k){return [k,NAMES[k]]})).map(function(p){
-    return [p[0],p[1],p[0]==='all'?books.length:books.filter(function(b){return b.store===p[0]}).length];
-  }).filter(function(p){return p[0]==='all'||p[2]});
-  if(!sts.some(function(p){return p[0]===store}))store='all';
-  sts.forEach(function(p){
-    var c=el('button','',p[1]);
-    c.type='button';
-    c.setAttribute('role','menuitemradio');
-    c.setAttribute('aria-checked',String(store===p[0]));
-    c.appendChild(el('small','',String(p[2])));
-    c.onclick=function(e){e.stopPropagation();store=p[0];stMenu(false);render()};sm.appendChild(c);
-  });
-  var cur=sts.filter(function(p){return p[0]===store})[0];
-  $('#stBtn').textContent=cur[1]+' '+cur[2]+' ▾';$('#stBtn').setAttribute('aria-pressed',String(store!=='all'));
   if(folder&&!fdata[folder])folder='';
   // 自分のタブがなくなっていたら「すべて」に戻る
   var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;

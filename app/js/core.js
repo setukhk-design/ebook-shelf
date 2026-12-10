@@ -6,7 +6,6 @@ var KEY='ebookshelf:v1',
   OLDF='ebookshelf:folders:v1',
   books=[],
   fdata={},
-  store='all',
   q='',
   folder='',
   view='all',
@@ -497,7 +496,7 @@ function trashBks(){
 }
 function fnames(b){return b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).join(' ')}
 function visible(b){
-  return (store==='all'||b.store===store)&&(b.title+' '+(b.author||'')+' '+fnames(b)).toLowerCase().indexOf(q)>-1
+  return (b.title+' '+(b.author||'')+' '+fnames(b)).toLowerCase().indexOf(q)>-1
 }
 function addOpt(sl,v,t){var o=document.createElement('option');o.value=v;o.textContent=t;sl.appendChild(o)}
 function fkids(pid){

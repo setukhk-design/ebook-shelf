@@ -74,10 +74,7 @@ main{max-width:1040px;margin:0 auto;padding:28px 18px 60px}
 h1{font:700 32px/1.2 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;margin:0 0 4px;letter-spacing:.04em}
 .sub{color:var(--mute);margin:0 0 22px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
 button,input,select,textarea{font:inherit;color:inherit}
-.chip{border:1px solid var(--ctl);background:var(--panel);padding:5px 14px;border-radius:99px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 input[type=search],input[type=text],textarea,select{
   background:var(--panel);
   border:1px solid var(--ctl);
@@ -791,11 +788,10 @@ dialog .row .trbtn{margin-left:auto}
   .mw{position:static}
   .menu,.menu.left,.menu.help{left:0;right:0;width:auto;min-width:0;max-height:70vh;overflow:auto}
   .menu button{white-space:normal}
-  /* ① サービスの選択は1行目、検索〜? は2行目に1列で並べる */
+  /* ① 検索〜? を1行に並べる(検索欄が残りの幅に広がる) */
   #tools{gap:6px}
-  #tools>.mw:first-child{flex:1 0 100%}
   #tools #q{flex:1 1 0;min-width:0;max-width:none}
-  #tools>.btn,#tools>.mw:not(:first-child){flex:none}
+  #tools>.btn,#tools>.mw{flex:none}
   #tools .btn{padding:7px 10px}
   /* ② 編集画面などの下のボタンを1行に(文字13px・高さ36px。押しやすい大きさにする) */
   dialog .row{flex-wrap:nowrap;align-items:center;gap:6px}

@@ -60,20 +60,13 @@ if(MOBILE){
     row.appendChild(g);ml.appendChild(row);
   });
 }
-// サービスの絞り込みメニュー
-function stMenu(open){$('#stMenu').hidden=!open;$('#stBtn').setAttribute('aria-expanded',String(open))}
-$('#stBtn').onclick=function(e){e.stopPropagation();var o=$('#stMenu').hidden;closeMenus();stMenu(o)};
 // 使い方(? ボタン)
 function helpMenu(open){$('#helpBox').hidden=!open;$('#helpBtn').setAttribute('aria-expanded',String(open))}
-function closeMenus(){sortMenu(false);stMenu(false);helpMenu(false);layMenu(false);lsMenu(false)}
+function closeMenus(){sortMenu(false);helpMenu(false);layMenu(false);lsMenu(false)}
 $('#helpBtn').onclick=function(e){e.stopPropagation();var o=$('#helpBox').hidden;closeMenus();helpMenu(o)};
 document.addEventListener('click',function(e){if(!$('#helpBox').hidden&&!e.target.closest('.mw'))helpMenu(false)});
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&!$('#helpBox').hidden){helpMenu(false);$('#helpBtn').focus()}
-});
-document.addEventListener('click',function(e){if(!$('#stMenu').hidden&&!e.target.closest('.mw'))stMenu(false)});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#stMenu').hidden){stMenu(false);$('#stBtn').focus()}
 });
 // 表示の切り替え:表紙を並べる(grid。大きさは小・中・大) / リスト(list)。ボタンを押すとメニューから選ぶ
 function csGet(){return document.documentElement.getAttribute('data-cs')||'m'}
