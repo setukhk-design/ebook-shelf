@@ -226,7 +226,7 @@ $('#ts_add').onclick=function(){
     tcfg.del=tcfg.del.filter(function(x){return x!==t});
     if(bn&&bn!==TBASE[t])tcfg.names[t]=bn;
     tcSave();$('#ts_name').value='';err.textContent='';
-    $('#'+t).click();drawTabset();
+    goView(TABVIEW[t]);drawTabset();
     toast('「'+tabName(t)+'」タブを戻しました。');
     return
   }

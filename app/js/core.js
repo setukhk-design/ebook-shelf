@@ -16,6 +16,7 @@ var KEY='ebookshelf:v1',
   sel={},
   cand=[],
   candImg={},
+  candSer={},
   layout=(function(){
     try{
       return localStorage.getItem('ebookshelf:layout')==='list'?'list':'grid'
@@ -31,7 +32,6 @@ var KEY='ebookshelf:v1',
 try{books=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){books=[]}
 if(!Array.isArray(books))books=[];
 try{fdata=JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){fdata={}}
-var base0=Date.now();books.forEach(function(b,i){if(!b.added)b.added=base0-i});
 // 日本で使える主な電子書籍サービス(本のURLのアドレスで見分ける)
 var NAMES={
   kindle:'Kindle',
@@ -116,10 +116,40 @@ var $=function(s){return document.querySelector(s)};
 // (前の形式 {t:'f',id,f,members,kids,at} は、中の本を本棚に残したもの)
 var TKEY='ebookshelf:trash',
   trash=[];
-try{
-  trash=JSON.parse(localStorage.getItem(TKEY)||'[]');
-  if(!Array.isArray(trash))trash=[]
-}catch(e){trash=[]}
+try{trash=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){trash=[]}
+// 壊れたデータ(null の本、名前のないフォルダ、一覧のないゴミ箱のフォルダなど)で止まらないように、
+// 使えない本・フォルダ・ゴミ箱の項目を除き、足りない一覧は空にする。開いたときと、同期・コピーで受け取ったときに使う
+function okBook(b){
+  if(!b||typeof b.title!=='string')return false;
+  if(!Array.isArray(b.fids))b.fids=[];
+  return true
+}
+// フォルダの一覧(ID → フォルダ)。オブジェクトでなければ {}
+function okFolders(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return {};
+  Object.keys(o).forEach(function(k){if(!o[k]||typeof o[k].name!=='string')delete o[k]});
+  return o
+}
+function cleanData(){
+  books=Array.isArray(books)?books.filter(okBook):[];
+  fdata=okFolders(fdata);
+  trash=Array.isArray(trash)?trash.filter(function(x){
+    if(!x)return false;
+    if(x.t==='b')return okBook(x.b);
+    if(x.t!=='f'||!x.f||typeof x.f.name!=='string'||typeof x.id!=='string')return false;
+    if(!Array.isArray(x.members))x.members=[];
+    if(x.bks){
+      x.bks=Array.isArray(x.bks)?x.bks.filter(okBook):[];
+      x.subs=okFolders(x.subs);
+      if(!x.keep||typeof x.keep!=='object')x.keep={};
+      Object.keys(x.keep).forEach(function(k){if(!Array.isArray(x.keep[k]))delete x.keep[k]});
+    }else if(!Array.isArray(x.kids))x.kids=[];
+    return true
+  }):[];
+}
+cleanData();
+// 追加した日がない本(前の版のデータ)には、いまの並び順のまま付ける
+var base0=Date.now();books.forEach(function(b,i){if(!b.added)b.added=base0-i});
 // 完全に削除した本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みで見つかったときの扱いを決める。
 // mode:'skip'(読み込まない。完全に削除したときはこれ)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
 // list:[{asin,url,store,title,at,mode,grp}]。grp:入っていたフォルダの名前(一覧ではフォルダごとにまとめて扱う。goneGroups)。
@@ -453,12 +483,12 @@ function trashFolder(id){
   Object.keys(tree).forEach(function(k){delete fdata[k]});
   return p;
 }
-// ゴミ箱から本棚に戻す
+// ゴミ箱から本棚に戻す。本棚に同じ本(同じID)がもうあって戻さなかったときは false
 function restoreTrash(x){
   trash=trash.filter(function(y){return y!==x});
   if(x.t==='b'){
-    if(bookOf(x.b.id))return;
-    x.b.fids=(x.b.fids||[]).filter(function(i){return fdata[i]});books.push(x.b);return;
+    if(bookOf(x.b.id))return false;
+    x.b.fids=(x.b.fids||[]).filter(function(i){return fdata[i]});books.push(x.b);return true;
   }
   if(x.bks){
     // 中のフォルダ・本と一緒に戻す(同じIDのフォルダがもうあれば、新しいIDにする)
@@ -473,13 +503,14 @@ function restoreTrash(x){
       var b=bookOf(bid);if(!b)return;
       x.keep[bid].forEach(function(i){var m=map[i];if(m&&fdata[m]&&b.fids.indexOf(m)<0)b.fids.push(m)});
     });
-    return;
+    return true;
   }
   var id=x.id;if(fdata[id])id='f'+uid();
   var f=x.f;if(f.parent&&!fdata[f.parent])f.parent='';fdata[id]=f;
   books.forEach(function(b){if(x.members.indexOf(b.id)>-1&&b.fids.indexOf(id)<0)b.fids.push(id)});
   // 中にあったフォルダは、削除したときに移った場所(一つ上)にまだあれば、元のとおり中に戻す
   x.kids.forEach(function(k){if(fdata[k]&&(fdata[k].parent||'')===(f.parent||''))fdata[k].parent=id});
+  return true;
 }
 // 取り込もうとしている本(ASIN・URL・ストア・タイトル)と同じ本か。#ebs-read= の目印は無視して比べる
 function sameBk(y,a,u,st,tt){

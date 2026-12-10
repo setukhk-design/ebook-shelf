@@ -150,11 +150,6 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
   var TABKEY='ebookshelf:tabs',bar=document.querySelector('.tabs'),drag=null,timer=0,noClick=false;
   try{
     var ord=JSON.parse(localStorage.getItem(TABKEY)||'null');
-    // 最初の並びを「購入一覧・すべて…」に変えた(2026-12)。前の最初の並び(すべて・購入一覧…)のままの端末は、1回だけ入れ替える
-    if(localStorage.getItem(TABKEY+'v')!=='2'){
-      if(Array.isArray(ord)&&ord[0]==='tabAll'&&ord[1]==='tabLists'){ord[0]='tabLists';ord[1]='tabAll';localStorage.setItem(TABKEY,JSON.stringify(ord))}
-      localStorage.setItem(TABKEY+'v','2')
-    }
     // 最初の並びを「すべて・フォルダなし…」に変えた(2026-12)。保存した並びでも、1回だけ「フォルダなし」を「すべて」の右に移す
     if(localStorage.getItem(TABKEY+'v')!=='3'){
       if(Array.isArray(ord)&&ord.indexOf('tabAll')>-1&&ord.indexOf('tabUnf')>-1){ord=ord.filter(function(x){return x!=='tabUnf'});ord.splice(ord.indexOf('tabAll')+1,0,'tabUnf');localStorage.setItem(TABKEY,JSON.stringify(ord))}

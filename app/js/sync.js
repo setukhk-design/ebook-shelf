@@ -86,7 +86,7 @@ function saApply(d){
   if(!d||!Array.isArray(d.books))return;
   var before=saData(),u=snap();
   saApplying=true;
-  books=d.books;fdata=(d.folders&&typeof d.folders==='object')?d.folders:{};trash=Array.isArray(d.trash)?d.trash:[];
+  books=d.books;fdata=d.folders;trash=d.trash;cleanData();
   // 完全に削除した本の一覧は、前の版の端末から届いたデータ(gone がない)なら、この端末のものを残す
   if(d.gone)gone=normGone(d.gone);
   mergeReadDups();
@@ -189,13 +189,12 @@ $('#saGo').onclick=function(){
   saGet(code).then(function(r){
     if(!r)throw new Error('nf');
     if(!Array.isArray(r.data.books))throw new Error('データが読めません');
-    // つなぐときは、まずサーバーの本棚(本のIDもそのまま)にそろえ、この端末にしかない本・フォルダ・ゴミ箱を足してから預ける。
-    // 本のIDをそろえておかないと、ほかの端末で「本が消える」と見えてしまう
+    // つなぐときは、まずサーバーの本棚(本のID・完全に削除した本の一覧もそのまま)にそろえ、この端末にしかない本・フォルダ・ゴミ箱・完全に削除した本を足してから預ける。
+    // そろえておかないと、ほかの端末で「本が消える」(完全に削除した本の一覧からも消える)と見えてしまう
     var mine=saData();
     saApplying=true;
-    books=r.data.books;
-    fdata=(r.data.folders&&typeof r.data.folders==='object')?r.data.folders:{};
-    trash=Array.isArray(r.data.trash)?r.data.trash:[];
+    books=r.data.books;fdata=r.data.folders;trash=r.data.trash;cleanData();
+    if(r.data.gone)gone=normGone(r.data.gone);
     save();
     $('#io').value=mine;$('#imp').click();$('#io').value='';$('#ioMsg').textContent='';saApplying=false;render();
     saDelOld(code);

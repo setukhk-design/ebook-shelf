@@ -120,17 +120,17 @@ function mergeArr(arr,auto){
       added++;
       return
     }
-    cs.push({title:tt.slice(0,200),asin:a,url:u,author:au,img:im,on:!!a||/\/ebook\//.test(u)||!!im});
+    cs.push({title:tt.slice(0,200),asin:a,url:u,author:au,img:im,ser:sn,on:!!a||/\/ebook\//.test(u)||!!im});
   });
-  // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる
+  // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる(候補のときは、取り込んだときにまとめる)
   var gr=auto?groupSeries(simg,smap):{moved:0};
   if(fill||added||gr.moved){save();render()}
-  return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg};
+  return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg,smap:smap};
 }
 // 完全に削除した本の一覧から、同じ本を外す(本棚に戻したとき)
 function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk(y,a,u,st,tt)})}
 function showCand(arr){
-  var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
+  var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;candSer=r.smap;
   note('#lstMsg',cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':''));
   drawCand();
 }
@@ -160,7 +160,8 @@ function drawCand(){
   all.onclick=function(){rows.forEach(function(r){if(!r[0].hidden){r[1].on=r[2].checked=true}});cnt()};
   none.onclick=function(){rows.forEach(function(r){if(!r[0].hidden){r[1].on=r[2].checked=false}});cnt()};
   go.onclick=function(){
-    var n=0,base=Date.now();
+    // 本棚に追加したときと同じく、ストアでのまとまり(シリーズ・雑誌の名前)を覚え、それでもフォルダにまとめる
+    var n=0,base=Date.now(),smap=candSer;
     cand.forEach(function(c){
       if(!c.on||exists(c.asin,c.url))return;
       ungone(c.asin,c.url,storeOf({asin:c.asin,url:c.url}),c.title);
@@ -175,10 +176,11 @@ function drawCand(){
         added:base-n
       };
       b.store=storeOf(b);
+      if(c.ser){b.ser=c.ser.slice(0,200);smap[b.id]=c.ser}
       books.push(b);
       n++;
     });
-    var gr=groupSeries(candImg);
+    var gr=groupSeries(candImg,smap);
     cand=[];box.replaceChildren();save();render();
     note('#lstMsg',n+'冊を本棚に追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':''));
   };
@@ -303,12 +305,7 @@ $('#imp').onclick=function(){
       }
       else if(x.t==='f'&&x.f&&typeof x.f.name==='string'&&typeof x.id==='string'){
         if(fdata[x.id]||trash.some(function(y){return y.t==='f'&&y.id===x.id}))return;
-        var f={
-          name:x.f.name.slice(0,100),
-          parent:typeof x.f.parent==='string'?x.f.parent:'',
-          img:okImg(x.f.img)
-        };
-        if(x.f.fav===true)f.fav=true;if(typeof x.f.added==='number')f.added=x.f.added;
+        var f=mkF(x.f,typeof x.f.parent==='string'?x.f.parent:'');
         // 入っていた本は、この本棚の本のIDに置き換える
         if(x.bks&&typeof x.bks==='object'){
           // 中のフォルダ・本と一緒に入れた形式

@@ -120,10 +120,7 @@ $('#syncGet').onclick=function(){
     var d=JSON.parse(new TextDecoder().decode(pt)),bs=Array.isArray(d)?d:d&&d.books;
     if(!Array.isArray(bs))throw new Error('データの形が違います');
     var u=snap();
-    books=bs.filter(function(b){return b&&typeof b.title==='string'&&b.id});
-    books.forEach(function(b){if(!Array.isArray(b.fids))b.fids=[]});
-    fdata=(d.folders&&typeof d.folders==='object'&&!Array.isArray(d.folders))?d.folders:{};
-    trash=Array.isArray(d.trash)?d.trash:[];
+    books=bs.filter(function(b){return b&&b.id});fdata=d.folders;trash=d.trash;cleanData();
     if(d.gone)gone=normGone(d.gone);
     folder='';sel={};selF={};
     save();render();toast('本棚をコピー元と同じにしました。',u);

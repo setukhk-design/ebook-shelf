@@ -240,11 +240,10 @@ function renderTrash(g){
     var meta=el('div','meta trmeta');
     var rb=el('button','unh','元に戻す');rb.type='button';rb.setAttribute('aria-label',nm+' を本棚に戻す');
     rb.onclick=function(){
-      var u=snap();
-      restoreTrash(x);
+      var u=snap(),ok=restoreTrash(x);
       save();
       render();
-      toast((fo?'フォルダ「'+nm+'」':'「'+nm+'」')+'を本棚に戻しました。',u)
+      toast(ok?(fo?'フォルダ「'+nm+'」':'「'+nm+'」')+'を本棚に戻しました。':'「'+nm+'」は本棚にもうあるので、ゴミ箱から消しました。',u)
     };
     var db=el('button','unh danger','完全に削除');db.type='button';db.setAttribute('aria-label',nm+' を完全に削除');var arm=false;
     db.onclick=function(){
