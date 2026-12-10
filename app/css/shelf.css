@@ -72,7 +72,6 @@ body{
 }
 main{max-width:1040px;margin:0 auto;padding:28px 18px 60px}
 h1{font:700 32px/1.2 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;margin:0 0 4px;letter-spacing:.04em}
-.sub{color:var(--mute);margin:0 0 22px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
 button,input,select,textarea{font:inherit;color:inherit}
 input[type=search],input[type=text],textarea,select{
@@ -810,6 +809,6 @@ dialog .row .trbtn{margin-left:auto}
   #selbar .brk{display:block;flex-basis:100%;height:0}
   #selbar #sn{flex-basis:100%}
 }
-/* 画面の色の切り替えボタン(見出しの右) */
-.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* 見出し「電子本棚」と、画面の色の切り替えボタン(見出しの右)。下の説明文はなくしたので、そのぶんの間をあける */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
 .thm{padding:6px 12px;font-size:13px;white-space:nowrap;flex:none}
