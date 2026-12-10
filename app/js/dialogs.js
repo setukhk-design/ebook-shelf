@@ -30,7 +30,9 @@ $('#p_ok').onclick=function(){
   var f=$('#p_i').files[0];if(f)fit(f,fin);else fin('');
 };
 function openFd(id,parent,fav){
-  fdId=id||'';fdRm=false;fdFav=!id&&!!fav;
+  fdId=id||'';fdRm=false;
+  // お気に入り:作るときは、お気に入りタブで作ったらはじめから入れておく
+  $('#f_fav').checked=id?!!fdata[id].fav:!!fav;
   $('#fd_title').textContent=id?'フォルダの編集':'空のフォルダを作成';
   $('#f_n').value=id?fdata[id].name:'';
   var sl=$('#f_p');sl.replaceChildren();addOpt(sl,'','(なし:一番上)');
@@ -42,7 +44,6 @@ function openFd(id,parent,fav){
   fd.showModal();
 }
 // フォルダをゴミ箱に入れる:1回押すと、中のフォルダ・本ごとゴミ箱へ(お知らせの「元に戻す」で戻せる)
-var fdFav=false;
 $('#f_del').onclick=function(){
   if(!fdId||!fdata[fdId])return;
   var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
@@ -56,10 +57,12 @@ $('#f_ok').onclick=function(){
   var nv=$('#f_n').value.trim();if(!nv){$('#f_err').textContent='フォルダ名を入力してください。';return}
   var f=$('#f_i').files[0],par=$('#f_p').value;
   function fin(img){
-    if(!fdId){var nid=mkFolder(nv,par,img||'');if(fdFav)fdata[nid].fav=true}
+    var fv=$('#f_fav').checked;
+    if(!fdId){var nid=mkFolder(nv,par,img||'');if(fv)fdata[nid].fav=true}
     else{
       var d=fdata[fdId];
       d.name=nv;
+      if(fv)d.fav=true;else delete d.fav;
       d.parent=par;
       if(img)d.img=img;
       else if(fdRm)d.img=''
@@ -182,6 +185,7 @@ function openEd(b){
   $('#e_app').checked=!!b.app;
   $('#e_appw').hidden=MOBILE||!b.asin;
   $('#e_done').checked=!!b.done;
+  $('#e_fav').checked=!!b.fav;
   var fl=$('#e_fl');fl.replaceChildren();var af=allFolders();
   if(!af.length){var np=el('p','a','フォルダはまだありません。');np.style.padding='8px 10px';fl.appendChild(np)}
   af.forEach(function(p){
@@ -236,6 +240,8 @@ $('#e_ok').onclick=function(){
   else delete b.app;
   if($('#e_done').checked)b.done=true;
   else delete b.done;
+  if($('#e_fav').checked)b.fav=true;
+  else delete b.fav;
   if($('#e_k').value)b.kind=$('#e_k').value;
   else delete b.kind;
   var sv=$('#e_s').value;

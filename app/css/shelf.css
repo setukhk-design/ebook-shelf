@@ -621,6 +621,9 @@ dialog input,dialog select{margin-bottom:10px}
   justify-content:center
 }
 .meta .ed:hover{background:var(--line);color:var(--ink)}
+/* ゴミ箱ボタン:編集ボタンのすぐ左(この2つを右端に寄せる) */
+.meta .tr{margin-left:auto}
+.meta .tr+.ed{margin-left:0}
 /* フォルダの外に出す枠:画面の上と下の真ん中に、広めの帯で出す(指やマウスで狙いやすく) */
 .outzone{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:999;width:min(640px,calc(100vw - 24px));min-height:88px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 20px;border:2px dashed var(--ctl);border-radius:14px;background:var(--panel);color:var(--ink);font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .outzone.bot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
@@ -737,7 +740,7 @@ dialog input,dialog select{margin-bottom:10px}
     box-shadow:inset 4px 0 4px -3px rgba(0,0,0,.28),0 3px 0 -1px var(--line)
   }
   .grid .cover span{font-size:10px;line-height:1.3;-webkit-line-clamp:5}
-  .grid .fav{font-size:14px;padding:0 4px;min-width:28px;min-height:28px;margin-left:-4px}
+  .grid .fav{font-size:14px;padding:0 1px;min-width:22px;min-height:28px;margin-left:-3px}
   .grid .book .cover .tag,.touch .grid .book .cover .tag{
     top:auto;
     bottom:3px;
@@ -750,8 +753,16 @@ dialog input,dialog select{margin-bottom:10px}
     text-overflow:ellipsis;
     white-space:nowrap
   }
-  .grid .meta{min-height:20px;margin:0;gap:0 4px;font-size:10px}
-  .grid .meta .ed{font-size:13px;padding:0 4px;min-width:28px;min-height:28px}
+  /* 表紙の下の行に ☆・ゴミ箱・✎ を1行で並べる(折り返すと表紙の高さがずれるので、ボタンを詰め、読了は「✓」だけにする) */
+  .grid .meta{min-height:20px;margin:0;gap:0 1px;font-size:10px;flex-wrap:nowrap}
+  .grid .meta .ed{font-size:13px;padding:0 1px;min-width:22px;min-height:28px}
+  .grid .meta .ed:last-child{margin-right:-3px}
+  .grid .meta .tr svg{width:14px;height:14px}
+  .grid .meta .rdt{display:none}
+  .grid .meta .a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grid .meta button{flex-shrink:0}
+  /* 表紙・小(横5冊)では幅が足りないので、読了の印は出さない(読了は本の ✎ で見られる) */
+  html[data-cs=s] .grid .meta .rd{display:none}
   .grid .meta.trmeta{flex-direction:column;align-items:stretch;gap:4px;margin-top:4px}
   .grid .trmeta .unh{font-size:11px;padding:3px 4px;min-height:36px}
   .grid .cover.folder::before{height:6px}

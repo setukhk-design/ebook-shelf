@@ -84,6 +84,14 @@ function favBtn(on,name,toggle){
   f.onclick=function(e){e.preventDefault();e.stopPropagation();toggle();save();render()};
   return f;
 }
+// ゴミ箱ボタン(編集ボタンの左)。1回押すとゴミ箱へ(お知らせの「元に戻す」と、ゴミ箱タブから戻せる)
+function trBtn(name,act){
+  var t=el('button','ed tr','');t.type='button';t.title='ゴミ箱へ';
+  t.setAttribute('aria-label',name+' をゴミ箱へ');
+  t.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+  t.onclick=function(e){e.preventDefault();e.stopPropagation();act()};
+  return t
+}
 function bookCard(b){
   var lk=links(b)[0],card=el('div','book'),cv=(!selMode&&lk)?el('a','cover'):el('div','cover'+(sel[b.id]?' sel':''));
   if(!selMode&&lk){
@@ -134,7 +142,8 @@ function bookCard(b){
   info.onclick=function(e){if(layout==='list'){e.stopPropagation();cv.click()}};
   card.appendChild(info);
   var meta=el('div','meta');
-  if(b.done)meta.appendChild(el('span','a','✓ 読了'));
+  // 読了の印。スマホの幅では「✓」だけにする(表紙の下の行に ☆・ゴミ箱・✎ と並べるため)
+  if(b.done){var rd=el('span','a rd','✓');rd.appendChild(el('span','rdt',' 読了'));rd.title='読了';meta.appendChild(rd)}
   var dg=DUPS[dupKey(b.title)];
   if(dg){
     var ds=el('span','a','⚠ 重複');
@@ -153,8 +162,11 @@ function bookCard(b){
     cv.onclick=tg;cv.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}};
     return wrapCv(card);
   }
-  // お気に入りの ☆ は表紙の左下、編集ボタンは表紙の右下(表紙の下の行の両端)
+  // お気に入りの ☆ は表紙の左下、ゴミ箱・編集ボタンは表紙の右下(表紙の下の行の両端)
   meta.insertBefore(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}),meta.firstChild);
+  meta.appendChild(trBtn(b.title,function(){
+    var u=snap();trashBooks([b.id]);save();render();toast('「'+b.title+'」をゴミ箱に入れました。',u)
+  }));
   var e=el('button','ed','✎');
   e.type='button';
   e.title='編集';
@@ -482,7 +494,7 @@ function render(){
     var meta=el('div','meta');t.appendChild(meta);
     // 左下:フォルダの中(直下)の本のうち、読了済みの冊数(読了済みの本があるときだけ)
     var inb=books.filter(function(b){return inFolder(b,id)}),dn=inb.filter(function(b){return b.done}).length;
-    if(dn)meta.appendChild(el('span','a','✓ 読了 '+dn+'/'+inb.length));
+    if(dn){var rd=el('span','a rd','✓');rd.appendChild(el('span','rdt',' 読了'));rd.appendChild(document.createTextNode(' '+dn+'/'+inb.length));rd.title='読了 '+dn+'/'+inb.length;meta.appendChild(rd)}
     if(!selMode)meta.insertBefore(favBtn(!!d.fav,'フォルダ「'+d.name+'」',function(){if(d.fav)delete d.fav;else d.fav=true}),meta.firstChild);
     if(!selMode){
       var fe=el('button','ed','✎');
@@ -490,6 +502,10 @@ function render(){
       fe.title='編集';
       fe.setAttribute('aria-label','フォルダ「'+d.name+'」を編集');
       fe.onclick=function(){openFd(id)};
+      meta.appendChild(trBtn('フォルダ「'+d.name+'」',function(){
+        var u=snap(),nm=d.name;trashFolder(id);var tx=trash[trash.length-1];
+        save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。',u)
+      }));
       meta.appendChild(fe)
     }
     mkDnd(t,{t:'f',id:id});return wrapCv(t);
