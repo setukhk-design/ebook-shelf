@@ -201,7 +201,7 @@ function openEd(b){
   rf.textContent=inCur?'このフォルダから削除':(b.fids.length>1?'すべてのフォルダから削除':'フォルダから削除');
   $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱へ';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
-  var kl=$('#e_k');kl.replaceChildren();kindOpts(kl);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
+  var kl=$('#e_k');kl.replaceChildren();kindOpts(kl,b);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
   $('#e_i').value='';rmImg=false;$('#e_rm').hidden=!b.img;ed.showModal();
 }
 function collectFids(){
