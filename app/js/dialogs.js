@@ -40,14 +40,14 @@ function openFd(id,parent,fav){
   allFolders().forEach(function(p){if(!ex[p[0]])addOpt(sl,p[0],fpath(p[0]))});
   sl.value=id?(fdata[id].parent||''):(parent||'');
   $('#f_i').value='';$('#f_err').textContent='';$('#f_rm').hidden=!(id&&fdata[id].img);
-  $('#f_del').hidden=!id;$('#f_del').textContent='フォルダをゴミ箱へ';
+  $('#f_del').hidden=!id;
   fd.showModal();
 }
 // フォルダをゴミ箱に入れる:1回押すと、中のフォルダ・本ごとゴミ箱へ(お知らせの「元に戻す」で戻せる)
 $('#f_del').onclick=function(){
   if(!fdId||!fdata[fdId])return;
-  var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
-  if(folder===fdId||dd[folder])folder=p;
+  var u=snap(),nm=fdata[fdId].name,sub=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
+  if(folder===fdId||sub[folder])folder=p;
   fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。',u);
 };
 $('#fedit').onclick=function(){openFd(folder)};
@@ -69,7 +69,7 @@ $('#f_ok').onclick=function(){
     }
     save();fd.close();render();
   }
-  if(f)fit(f,function(d){fin(d)});else fin('');
+  if(f)fit(f,fin);else fin('');
 };
 $('#selBtn').onclick=function(){selMode=!selMode;sel={};selF={};render()};
 function selIds(){return Object.keys(sel)}
@@ -85,16 +85,16 @@ $('#sDel').onclick=function(){
   var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
   var u=snap(),nb0=books.length,nf0=Object.keys(fdata).length;
   // 消える本(選んだ本と、選んだフォルダの中の本)
-  var gone={};Object.keys(sel).forEach(function(i){gone[i]=1});
+  var out={};Object.keys(sel).forEach(function(i){out[i]=1});
   fs.forEach(function(id){
     var t=descendants(id);
     t[id]=1;
-    books.forEach(function(b){if(b.fids.some(function(i){return t[i]}))gone[b.id]=1})
+    books.forEach(function(b){if(b.fids.some(function(i){return t[i]}))out[b.id]=1})
   });
   // 中の本が1冊以上あって、それが全部消えるフォルダも一緒に消す(空のフォルダが残らないように)。一番上のものだけ選ぶ
   var cand={};Object.keys(fdata).forEach(function(id){
     var t=descendants(id);t[id]=1;var inb=books.filter(function(b){return b.fids.some(function(i){return t[i]})});
-    if(fs.indexOf(id)>-1||(inb.length&&inb.every(function(b){return gone[b.id]})))cand[id]=1;
+    if(fs.indexOf(id)>-1||(inb.length&&inb.every(function(b){return out[b.id]})))cand[id]=1;
   });
   var tops=Object.keys(cand).filter(function(id){var p=fdata[id].parent;return !(p&&cand[p])});
   // 消す前に、どの本がどのフォルダに入っていたかを覚えておく(先にほかのフォルダと一緒にゴミ箱へ入った本も、元に戻すとき入れ直せるように)
@@ -203,7 +203,7 @@ function openEd(b){
   var cp=curParent(),inCur=!!cp&&inFolder(b,cp),rf=$('#e_rf');
   rf.hidden=!b.fids.length;rf.dataset.fid=inCur?cp:'';
   rf.textContent=inCur?'このフォルダから外へ':(b.fids.length>1?'すべてのフォルダから外へ':'フォルダから外へ');
-  $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱へ';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
+  $('#e_err').textContent='';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
   var kl=$('#e_k');kl.replaceChildren();kindOpts(kl,b);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
   $('#e_i').value='';rmImg=false;$('#e_rm').hidden=!b.img;ed.showModal();
@@ -215,18 +215,18 @@ function collectFids(){
 }
 $('#e_x').onclick=function(){ed.close()};
 $('#e_rf').onclick=function(){
-  var b=books.filter(function(x){return x.id===editId})[0];if(!b)return;
+  var b=bookOf(editId);if(!b)return;
   var fid=this.dataset.fid;
   b.fids=fid?b.fids.filter(function(x){return x!==fid}):[];
   save();ed.close();render();
 };
 $('#e_rm').onclick=function(){rmImg=true;this.hidden=true};
 $('#e_del').onclick=function(){
-  var u=snap(),dt=(books.filter(function(x){return x.id===editId})[0]||{}).title||'';
+  var u=snap(),dt=(bookOf(editId)||{}).title||'';
   trashBooks([editId]);save();ed.close();render();toast('「'+dt+'」をゴミ箱に入れました。',u);
 };
 $('#e_ok').onclick=function(){
-  var b=books.filter(function(x){return x.id===editId})[0];if(!b)return;
+  var b=bookOf(editId);if(!b)return;
   var t=$('#e_t').value.trim(),raw=$('#e_l').value.trim(),er=$('#e_err');
   if(!t){er.textContent='タイトルを入力してください。';return}
   var a=asinOf(raw),u='';

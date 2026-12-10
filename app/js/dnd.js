@@ -28,7 +28,7 @@ function endDrag(){drag=null;outZones(false);clearDrop()}
 function outTo(it,fid){
   var cp=curParent();if(!cp)return;
   if(it.t==='b'){
-    var b=books.filter(function(x){return x.id===it.id})[0];if(!b)return;
+    var b=bookOf(it.id);if(!b)return;
     b.fids=b.fids.filter(function(x){return x!==cp});if(fid&&b.fids.indexOf(fid)<0)b.fids.push(fid);
   }else if(fdata[it.id])fdata[it.id].parent=fid;
 }
@@ -174,7 +174,7 @@ function mkDnd(card,item){
 })();
 // 自由な並び替え
 var curSeq=[];
-function itemObj(x){return x.t==='b'?(x.b||books.filter(function(b){return b.id===x.id})[0]):fdata[x.id]}
+function itemObj(x){return x.t==='b'?(x.b||bookOf(x.id)):fdata[x.id]}
 // ドロップした位置:'b'(前)・'a'(後)・'c'(真ん中:フォルダに入れる/まとめる)。左右(リストは上下)の端の3割ずつを前後とする
 function dropZone(e,card){
   if(view==='dups')return 'c';
@@ -205,12 +205,14 @@ function reorder(src,tgt,after){
 }
 var dd=$('#dd'),ddSrc=null,ddTgt=null;
 function nameOf(it){
-  return it.t==='b'?((books.filter(function(b){return b.id===it.id})[0]||{}).title||''):(fdata[it.id]?fdata[it.id].name:'')
+  return it.t==='b'?((bookOf(it.id)||{}).title||''):(fdata[it.id]?fdata[it.id].name:'')
 }
 function dropOn(tgt){
   ddSrc=drag;ddTgt=tgt;
+  // フォルダに入れられるか(フォルダは、自分自身や自分の中のフォルダには入れられない)
+  var can=tgt.t==='f'&&!(ddSrc.t==='f'&&(ddSrc.id===tgt.id||descendants(ddSrc.id)[tgt.id]));
   // フォルダの上にドロップしたときは、確認なしでそのフォルダの中に入れる
-  if(tgt.t==='f'&&fdata[tgt.id]&&!(ddSrc.t==='f'&&(ddSrc.id===tgt.id||descendants(ddSrc.id)[tgt.id]))){
+  if(can&&fdata[tgt.id]){
     var u=snap();
     endDrag();
     moveItem(ddSrc,tgt.id);
@@ -221,13 +223,12 @@ function dropOn(tgt){
   }
   $('#dd_t').textContent='「'+nameOf(ddSrc)+'」を「'+nameOf(tgt)+'」の上にドロップしました。';
   $('#dd_n').value='';$('#dd_err').textContent='';
-  var can=tgt.t==='f'&&!(ddSrc.t==='f'&&(ddSrc.id===tgt.id||descendants(ddSrc.id)[tgt.id]));
   $('#dd_in').hidden=!can;$('#dd_in').textContent='「'+nameOf(tgt)+'」の中に入れる';
   dd.showModal();
 }
 function moveItem(it,fid){
   if(it.t==='b'){
-    var b=books.filter(function(x){return x.id===it.id})[0];if(!b)return;
+    var b=bookOf(it.id);if(!b)return;
     var cp=curParent();if(cp)b.fids=b.fids.filter(function(x){return x!==cp});
     if(b.fids.indexOf(fid)<0)b.fids.push(fid);
   }else if(fdata[it.id])fdata[it.id].parent=fid;

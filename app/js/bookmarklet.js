@@ -557,15 +557,11 @@ hashImport();window.addEventListener('hashchange',hashImport);
   a.href=BMC;
   a.hidden=MOBILE;
   a.onclick=function(e){e.preventDefault();toast('このボタンは、ブックマークバーにドラッグして使います。')};
-  $('#bmd_cp').onclick=function(){
-    var b=this;
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BMC).then(function(){b.textContent='コピーしました'},function(){b.textContent='コピーできませんでした'});
-    else b.textContent='コピーできませんでした'
-  };
+  $('#bmd_cp').onclick=function(){copyBtn(this,BMC)};
   var ls=$('#bmd_ls');
   Object.keys(LISTS).filter(function(k){return BM_FULL.indexOf(k)>-1||usedStores().indexOf(k)>-1}).forEach(function(k){
     LISTS[k].forEach(function(x){
-      var l=el('a','btn ghost',/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]);
+      var l=el('a','btn ghost',listName(k,x));
       l.href=x[1];
       if(PWA){l.target='_blank';l.rel='noopener noreferrer'}
       ls.appendChild(l)

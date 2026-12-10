@@ -86,9 +86,9 @@ function favBtn(on,name,toggle){
   return f;
 }
 function bookCard(b){
-  var lk=links(b)[0],card=el('div','book'),cv=(!selMode&&lk)?el('a','cover'):el('div','cover'+(sel[b.id]?' sel':''));
+  var lk=link(b),card=el('div','book'),cv=(!selMode&&lk)?el('a','cover'):el('div','cover'+(sel[b.id]?' sel':''));
   if(!selMode&&lk){
-    var al=lk[3],web=/^https?:/i.test(lk[1])&&!al;
+    var al=lk[2],web=/^https?:/i.test(lk[1])&&!al;
     cv.href=lk[1];
     cv.draggable=false;
     cv.setAttribute('aria-label',al?b.title+' の'+lk[0]:(/読む$/.test(lk[0])?b.title+' を'+lk[0]:b.title+' を'+lk[0].replace(/で開く$/,'')+'で開く'));
@@ -106,16 +106,7 @@ function bookCard(b){
       else toast(an+'アプリの '+sn+' のページが開きます。「開く」を押すとアプリが起動します(タイトルはコピー済みです)。');
     });
   }
-  cv.style.background='hsl('+hue(b.title)+',35%,36%)';
-  if(b.img){
-    cv.style.background='var(--line)';
-    var im=document.createElement('img');
-    im.alt='';
-    im.draggable=false;
-    fitCover(cv,im);
-    im.src=b.img;
-    cv.appendChild(im)
-  }else cv.appendChild(el('span','',b.title));
+  coverArt(cv,b.title,b.img,'35%,36%');
   cv.appendChild(el('div','tag',(NAMES[b.store]||'')+(isApp(b)?'・アプリ':'')));
   // 検索・お気に入りで、フォルダの中の本も並ぶときは、入っているフォルダ名も出す
   var fl=(b.fids.length&&(q||view==='fav'))?'フォルダ: '+b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).filter(Boolean).join('、'):'';
@@ -195,9 +186,10 @@ var LISTS={
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
   kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
 };
+// 購入済み一覧ページ x([名前, URL])の表示名(「楽天Koboのマイライブラリ」など)
+function listName(k,x){return /ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]}
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
 var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'];
-// 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
 // その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは UIガイドライン.md
 var goneOpen=false;
@@ -236,16 +228,7 @@ function renderTrash(g){
     var fo=x.t==='f',nm=fo?x.f.name:x.b.title,img=fo?x.f.img:x.b.img;
     if(q&&(nm+' '+(fo?'':x.b.author||'')).toLowerCase().indexOf(q)<0)return;
     var card=el('div','book'),cv=el('div','cover'+(fo?' folder':''));
-    cv.style.background='hsl('+hue(nm)+','+(fo?'30%,30%':'35%,36%')+')';
-    if(img){
-      cv.style.background='var(--line)';
-      var im=document.createElement('img');
-      im.alt='';
-      im.draggable=false;
-      fitCover(cv,im);
-      im.src=img;
-      cv.appendChild(im)
-    }else cv.appendChild(el('span','',nm));
+    coverArt(cv,nm,img,fo?'30%,30%':'35%,36%');
     var sv=fo?'フォルダ・'+x.members.length+'冊':(NAMES[x.b.store]||'');
     cv.appendChild(el('div','tag',sv));
     var ov=el('div','ov');ov.appendChild(el('b','',nm));cv.appendChild(ov);card.appendChild(cv);
@@ -333,7 +316,7 @@ function render(){
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
   if(folder&&!fdata[folder])folder='';
   // 自分のタブがなくなっていたら「すべて」に戻る
-  var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
+  var ct=curCtab();
   if(view.indexOf('c:')===0&&!ct)view='all';
   // 自分のタブでは、シリーズのフォルダを開いているときだけ「← 上へ」などを出す(上へ戻るとタブの一覧に戻る)。
   // 「フォルダ」タブ(ctf)は、すべてのフォルダを並べ、フォルダを開くと「すべて」と同じく階層をたどれる
@@ -369,7 +352,6 @@ function render(){
   tabsUi();
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
-  $('#sDel').textContent='ゴミ箱へ';
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';
   var al=$('#al');
@@ -386,7 +368,6 @@ function render(){
     $('#dupbtn').textContent=view==='dups'?'閉じる':'確認する'
   }
   if(view==='dups'&&!dn)view='all';
-  if(view==='lists')view='all';
   if(view==='trash'){$('#selBtn').hidden=true;renderTrash(g);return}
   if(view==='dups'){
     // 二重購入の可能性がある本だけを、同じタイトルどうし並べて表示する
@@ -397,12 +378,11 @@ function render(){
   var all=sorted(books.filter(visible)),tiles=[],items=[],ctCnt=null;
   var hit=function(i){return !q||fdata[i].name.toLowerCase().indexOf(q)>-1},
     byName=function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')};
-  var list=all;
-  if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
+  if(view==='unfiled')items=all.filter(function(b){return !b.fids.length});
   else if(ct&&!ctf){
     // 自分のタブ:条件に合う本。取り込みでシリーズのフォルダにまとめた本は、そのフォルダにまとめて出す(検索中は本を1冊ずつ出す)。
     // フォルダを開くと、その中の、条件に合う本だけを出す
-    var cb=list.filter(function(b){return ctabHit(ct,b)});
+    var cb=all.filter(function(b){return ctabHit(ct,b)});
     if(folder)items=cb.filter(function(b){return inFolder(b,folder)});
     else if(q)items=cb;
     else{
@@ -419,13 +399,13 @@ function render(){
   else if(view==='fav'){
     // お気に入り:お気に入りにしたフォルダと本
     tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&hit(i)}).sort(byName);
-    items=list.filter(function(b){return b.fav});
+    items=all.filter(function(b){return b.fav});
   }else if(folder){
     items=all.filter(function(b){return inFolder(b,folder)});
     tiles=fkids(folder).filter(hit);
   }else{
     tiles=(q?Object.keys(fdata).filter(hit):fkids('')).sort(byName);
-    if(view==='all')items=q?list:list.filter(function(b){return !b.fids.length});
+    if(view==='all')items=q?all:all.filter(function(b){return !b.fids.length});
   }
   curTiles=tiles;curItems=items.map(function(b){return b.id});
   // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(フォルダなしタブは紙書籍だけ)
@@ -451,16 +431,7 @@ function render(){
   if(showNew)g.appendChild(newTile(newKinds));
   function folderCard(id){
     var d=fdata[id],t=el('div','book'),bt=el('button','cover folder'+(selMode&&selF[id]?' sel':''));bt.type='button';
-    bt.style.background='hsl('+hue(d.name)+',30%,30%)';
-    if(d.img){
-      bt.style.background='var(--line)';
-      var fi=document.createElement('img');
-      fi.alt='';
-      fi.draggable=false;
-      fitCover(bt,fi);
-      fi.src=d.img;
-      bt.appendChild(fi)
-    }else bt.appendChild(el('span','',d.name));
+    coverArt(bt,d.name,d.img,'30%,30%');
     // 自分のタブでは、中の本のうちタブの条件に合う冊数を出す
     var sub=ctCnt?0:fkids(id).length,bn=ctCnt?ctCnt[id]:bcount(id);
     bt.appendChild(el('div','tag',bn+'冊'+(sub?'・'+sub+'フォルダ':'')));

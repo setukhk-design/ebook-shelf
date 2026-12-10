@@ -2,6 +2,13 @@
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 
 $('#q').oninput=function(e){q=e.target.value.trim().toLowerCase();render()};
+// メニューを、外をクリック・Escキーで閉じる(menu・btn:メニューと開くボタンのセレクタ、show:開け閉めする関数)
+function autoClose(menu,btn,show){
+  document.addEventListener('click',function(e){if(!$(menu).hidden&&!e.target.closest('.mw'))show(false)});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&!$(menu).hidden){show(false);$(btn).focus()}
+  });
+}
 // 並べ替え:⇅ ボタンでメニューを開いて選ぶ
 var SORTS={};
 [].forEach.call(document.querySelectorAll('#sortMenu button'),function(b){SORTS[b.dataset.v]=b.textContent});
@@ -20,11 +27,7 @@ $('#sortBtn').onclick=function(e){e.stopPropagation();var o=$('#sortMenu').hidde
   sortMenu(false);
   render();
 }});
-// メニューの外をクリック・Escキーで閉じる
-document.addEventListener('click',function(e){if(!$('#sortMenu').hidden&&!e.target.closest('.mw'))sortMenu(false)});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#sortMenu').hidden){sortMenu(false);$('#sortBtn').focus()}
-});
+autoClose('#sortMenu','#sortBtn',sortMenu);
 sortUi();
 // 「同期・追加・取り込み」の中の切り替え
 [].forEach.call(document.querySelectorAll('.seg button'),function(b){b.onclick=function(){
@@ -64,10 +67,7 @@ if(MOBILE){
 function helpMenu(open){$('#helpBox').hidden=!open;$('#helpBtn').setAttribute('aria-expanded',String(open))}
 function closeMenus(){sortMenu(false);helpMenu(false);layMenu(false);lsMenu(false)}
 $('#helpBtn').onclick=function(e){e.stopPropagation();var o=$('#helpBox').hidden;closeMenus();helpMenu(o)};
-document.addEventListener('click',function(e){if(!$('#helpBox').hidden&&!e.target.closest('.mw'))helpMenu(false)});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#helpBox').hidden){helpMenu(false);$('#helpBtn').focus()}
-});
+autoClose('#helpBox','#helpBtn',helpMenu);
 // 表示の切り替え:表紙を並べる(grid。大きさは小・中・大) / リスト(list)。ボタンを押すとメニューから選ぶ
 function csGet(){return document.documentElement.getAttribute('data-cs')||'m'}
 function layCur(){return layout==='list'?'list':csGet()}
@@ -113,10 +113,7 @@ $('#layBtn').onclick=function(e){e.stopPropagation();var o=$('#layMenu').hidden;
   try{localStorage.setItem('ebookshelf:layout',layout)}catch(x){}
   layMenu(false);layUi();render();
 }});
-document.addEventListener('click',function(e){if(!$('#layMenu').hidden&&!e.target.closest('.mw'))layMenu(false)});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#layMenu').hidden){layMenu(false);$('#layBtn').focus()}
-});
+autoClose('#layMenu','#layBtn',layMenu);
 layUi();
 // 自分のタブでシリーズのフォルダを開いているときは、タブの一覧に戻る
 $('#back').onclick=function(){folder=(view.indexOf('c:')===0&&!ctFolderView()||!fdata[folder])?'':(fdata[folder].parent||'');render()};
@@ -146,10 +143,7 @@ document.addEventListener('click',function(e){
   if(String(window.getSelection?window.getSelection():'').length)return;
   $('#back').click();
 });
-$('#tabAll').onclick=function(){view='all';folder='';sel={};selF={};selMode=false;render()};
-$('#tabUnf').onclick=function(){view='unfiled';folder='';sel={};selF={};selMode=false;render()};
-$('#tabFav').onclick=function(){view='fav';folder='';sel={};selF={};selMode=false;render()};
-$('#tabTrash').onclick=function(){view='trash';folder='';sel={};selF={};selMode=false;render()};
+Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABVIEW[t])}});
 // タブの並べ替え:ドラッグで入れ替える(マウスは少し動かすと、スマホ・タブレットは0.4秒長押ししてから)。
 // 並びは端末ごとに ebookshelf:tabs に保存(タブのIDの一覧)。保存した並びにないタブ(あとで増えたものなど)は右端に置く
 (function(){
@@ -215,11 +209,12 @@ function lsStores(){return Object.keys(NAMES).filter(function(k){return LISTS[k]
 function lsMenu(open){
   var m=$('#lsMenu');
   if(open){
+    var ss=lsStores();
     m.replaceChildren();
-    if(!lsStores().length)m.appendChild(el('p','mnote','本棚にまだ本がありません。本を取り込むと、そのサービスの購入済み一覧がここに出ます。'));
-    lsStores().forEach(function(k){
+    if(!ss.length)m.appendChild(el('p','mnote','本棚にまだ本がありません。本を取り込むと、そのサービスの購入済み一覧がここに出ます。'));
+    ss.forEach(function(k){
       LISTS[k].forEach(function(x){
-        var a=el('a','',(/ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0])+' ↗');
+        var a=el('a','',listName(k,x)+' ↗');
         a.href=x[1];a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('role','menuitem');
         a.onclick=function(){lsMenu(false)};
         m.appendChild(a)
@@ -229,10 +224,7 @@ function lsMenu(open){
   m.hidden=!open;$('#lsBtn').setAttribute('aria-expanded',String(open))
 }
 $('#lsBtn').onclick=function(e){e.stopPropagation();var o=$('#lsMenu').hidden;closeMenus();lsMenu(o);if(o){var f=$('#lsMenu a');if(f)f.focus()}};
-document.addEventListener('click',function(e){if(!$('#lsMenu').hidden&&!e.target.closest('.mw'))lsMenu(false)});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#lsMenu').hidden){lsMenu(false);$('#lsBtn').focus()}
-});
+autoClose('#lsMenu','#lsBtn',lsMenu);
 // メニューのボタンを、見えているほうのバー(拡張機能の「読み込む」か、ブックマークの「取り込む」)に置く。どちらも出ないときは専用のバー
 function placeLs(){
   var w=$('#lsMw'),u=$('#updbar'),b=$('#bmbar'),l=$('#lsbar');

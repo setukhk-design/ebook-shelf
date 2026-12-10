@@ -66,7 +66,7 @@ function mergeArr(arr,auto){
     // シリーズの表紙(DMMの本棚でシリーズに表示される表紙)。フォルダの表紙に使う
     var sn=typeof b.series==='string'?b.series.replace(/\s+/g,' ').trim():'';
     if(sn&&/^https:\/\//.test(b.simg||''))simg[serKey(sn)]=b.simg;
-    var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'',k=a||u;
+    var a=okAsin(b.asin),u=okUrl(b.url),k=a||u;
     // 著者・表紙(画像URL)は、取り込み用コードが取れたときだけ入る
     var au=typeof b.author==='string'?b.author.replace(/\s+/g,' ').trim().slice(0,200):'',
       im=/^https:\/\//i.test(b.img||'')?b.img:'';
@@ -131,8 +131,7 @@ function mergeArr(arr,auto){
 function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk(y,a,u,st,tt)})}
 function showCand(arr){
   var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
-  var m=$('#lstMsg');m.style.color='var(--mute)';
-  m.textContent=cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':'');
+  note('#lstMsg',cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':''));
   drawCand();
 }
 function drawCand(){
@@ -181,21 +180,18 @@ function drawCand(){
     });
     var gr=groupSeries(candImg);
     cand=[];box.replaceChildren();save();render();
-    var m=$('#lstMsg');
-    m.style.color='var(--mute)';
-    m.textContent=n+'冊を本棚に追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
+    note('#lstMsg',n+'冊を本棚に追加しました。'+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':''));
   };
   bar.appendChild(f);bar.appendChild(all);bar.appendChild(none);
   box.appendChild(bar);box.appendChild(list);box.appendChild(go);cnt();
 }
 $('#pz').addEventListener('paste',function(e){
   e.preventDefault();
-  var cd=e.clipboardData,tx=cd?cd.getData('text/plain'):'',h=cd?cd.getData('text/html'):'',arr=null,m=$('#lstMsg');
+  var cd=e.clipboardData,tx=cd?cd.getData('text/plain'):'',h=cd?cd.getData('text/html'):'',arr=null;
   if(/^\s*\[/.test(tx)){try{arr=JSON.parse(tx)}catch(x){}}
   if(!arr&&h)arr=grab(new DOMParser().parseFromString(h,'text/html'));
   if(!Array.isArray(arr)||!arr.length){
-    m.style.color='var(--ko)';
-    m.textContent='貼り付けた内容から本を読み取れませんでした。一覧ページ全体をコピーしたか確認してください。';
+    note('#lstMsg','貼り付けた内容から本を読み取れませんでした。一覧ページ全体をコピーしたか確認してください。',1);
     $('#cands').replaceChildren();
     return
   }
@@ -213,7 +209,7 @@ $('#expF').onclick=function(){
   a.click();
   a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
-  var m=$('#ioMsg');m.style.color='var(--mute)';m.textContent='ファイルに保存しました('+books.length+'冊)。';
+  note('#ioMsg','ファイルに保存しました('+books.length+'冊)。');
 };
 // バックアップのファイルを読み込む(中身は下の読み込みと同じ処理)
 $('#impF').onchange=function(){
@@ -221,7 +217,6 @@ $('#impF').onchange=function(){
   f.text().then(function(t){$('#io').value=t;$('#imp').click();$('#io').value='';inp.value=''});
 };
 $('#imp').onclick=function(){
-  var m=$('#ioMsg');
   try{
     var raw=JSON.parse($('#io').value),arr=Array.isArray(raw)?raw:raw&&raw.books;if(!Array.isArray(arr))throw 0;var n=0;
     var fo=(raw&&!Array.isArray(raw)&&raw.folders&&typeof raw.folders==='object')?raw.folders:{};
@@ -230,21 +225,22 @@ $('#imp').onclick=function(){
     // (2台で別々に作ったシリーズのフォルダなどが、同期でつないだときに空のフォルダとして増えないように)。
     // 親が先に決まるよう、浅いフォルダから順に見る
     var fmap={},fdep=function(k){var n=0,p=fo[k].parent;while(typeof p==='string'&&p&&fo[p]&&n<30){p=fo[p].parent;n++}return n};
+    // 読み込むフォルダ d を、この本棚の形に整える(parent:親のID)
+    var mkF=function(d,parent){
+      var f={name:d.name.slice(0,100),parent:parent,img:okImg(d.img)};
+      if(d.fav===true)f.fav=true;
+      if(typeof d.ord==='number')f.ord=d.ord;
+      if(typeof d.added==='number')f.added=d.added;
+      return f;
+    };
     Object.keys(fo).filter(function(k){return fo[k]&&typeof fo[k].name==='string'}).sort(function(a,b){return fdep(a)-fdep(b)}).forEach(function(k){
       var d=fo[k];if(fdata[k]){fmap[k]=k;return}
       var par=(typeof d.parent==='string'&&d.parent!==k)?d.parent:'',mp=par?(fmap[par]||par):'',nm=d.name.slice(0,100);
-      var im=/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:'';
+      var im=okImg(d.img);
       var same=Object.keys(fdata).filter(function(i){return fdata[i].name===nm&&(fdata[i].parent||'')===mp})[0];
       if(same){fmap[k]=same;if(!fdata[same].img&&im)fdata[same].img=im;return}
       fmap[k]=k;
-      fdata[k]={
-        name:nm,
-        parent:mp,
-        img:im
-      };
-      if(d.fav===true)fdata[k].fav=true;
-      if(typeof d.ord==='number')fdata[k].ord=d.ord;
-      if(typeof d.added==='number')fdata[k].added=d.added;
+      fdata[k]=mkF(d,mp);
     });
     // 読み込む本が入っているフォルダを、この本棚のフォルダのIDにする(この本棚にあるものだけ)
     var fidsOf=function(b){
@@ -253,7 +249,7 @@ $('#imp').onclick=function(){
     };
     // 読み込む本を、この本棚の形に整える(フォルダはこの本棚にあるものだけ)
     var mk=function(b,nn){
-      var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
+      var a=okAsin(b.asin),u=okUrl(b.url);
       var ids=fidsOf(b);
       if(typeof b.folder==='string'&&b.folder){var fid=folderByName(b.folder,fo);if(ids.indexOf(fid)<0)ids.push(fid)}
       var nb={
@@ -262,7 +258,7 @@ $('#imp').onclick=function(){
         author:String(b.author||''),
         asin:a,
         url:u,
-        img:/^(data:image\/|https:\/\/)/.test(b.img||'')?b.img:'',
+        img:okImg(b.img),
         fids:ids,
         added:(+b.added||Date.now()-nn),
         lastRead:(+b.lastRead||0)
@@ -279,7 +275,7 @@ $('#imp').onclick=function(){
     };
     // 本棚かゴミ箱にある同じ本(なければ undefined)。idm:読み込み元の本のID → この本棚の本のID(フォルダを元に戻すときに使う)
     var idm={},have=function(b){
-      var a=/^[A-Z0-9]{10}$/.test(b.asin||'')?b.asin:'',u=/^https?:\/\//i.test(b.url||'')?b.url:'';
+      var a=okAsin(b.asin),u=okUrl(b.url);
       var same=function(x){return (a&&x.asin===a)||(!a&&u&&x.url===u)||(!a&&!u&&x.title===b.title)};
       var hit=books.filter(same)[0]||trashBks().filter(same)[0];
       if(hit&&b.id)idm[b.id]=hit.id;
@@ -310,7 +306,7 @@ $('#imp').onclick=function(){
         var f={
           name:x.f.name.slice(0,100),
           parent:typeof x.f.parent==='string'?x.f.parent:'',
-          img:/^(data:image\/|https:\/\/)/.test(x.f.img||'')?x.f.img:''
+          img:okImg(x.f.img)
         };
         if(x.f.fav===true)f.fav=true;if(typeof x.f.added==='number')f.added=x.f.added;
         // 入っていた本は、この本棚の本のIDに置き換える
@@ -318,14 +314,7 @@ $('#imp').onclick=function(){
           // 中のフォルダ・本と一緒に入れた形式
           var subs={},tree={},xs=(x.subs&&typeof x.subs==='object')?x.subs:{};tree[x.id]=1;
           Object.keys(xs).forEach(function(k){var d=xs[k];if(!d||typeof d.name!=='string'||fdata[k])return;
-            subs[k]={
-              name:d.name.slice(0,100),
-              parent:typeof d.parent==='string'?d.parent:'',
-              img:/^(data:image\/|https:\/\/)/.test(d.img||'')?d.img:''
-            };
-            if(d.fav===true)subs[k].fav=true;
-            if(typeof d.ord==='number')subs[k].ord=d.ord;
-            if(typeof d.added==='number')subs[k].added=d.added;
+            subs[k]=mkF(d,typeof d.parent==='string'?d.parent:'');
             tree[k]=1});
           var bks=[];(Array.isArray(x.bks)?x.bks:[]).forEach(function(b){
             if(!b||typeof b.title!=='string'||have(b))return;
@@ -361,7 +350,6 @@ $('#imp').onclick=function(){
     var gr=groupSeries({});
     save();
     render();
-    m.style.color='var(--mute)';
-    m.textContent=n+'冊を追加しました。'+(tn?'(ゴミ箱に'+tn+'件)':'')+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':'');
-  }catch(e){m.style.color='var(--ko)';m.textContent='読み込めませんでした。この本棚で保存したファイルか確かめてください。'}
+    note('#ioMsg',n+'冊を追加しました。'+(tn?'(ゴミ箱に'+tn+'件)':'')+(gr.moved?'(シリーズの'+gr.moved+'冊をフォルダにまとめました)':''));
+  }catch(e){note('#ioMsg','読み込めませんでした。この本棚で保存したファイルか確かめてください。',1)}
 };

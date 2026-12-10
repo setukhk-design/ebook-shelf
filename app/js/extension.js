@@ -62,7 +62,7 @@ function askLogin(k,again){
   sk.onclick=function(){loginRow(null);updStatus(nm+'を飛ばしています…');lgAns('skip')};
   bt.appendChild(go);bt.appendChild(sk);row.appendChild(bt);
   loginRow(row);
-  var m=$('#updmsg');m.style.color='var(--ko)';m.textContent=nm+'にログインしていません。ログインして読み込むか、飛ばすか選んでください。';
+  note('#updmsg',nm+'にログインしていません。ログインして読み込むか、飛ばすか選んでください。',1);
   go.focus({preventScroll:true});row.scrollIntoView({block:'nearest'})
 }
 // ログイン画面を開いたあと:ログインが終わると自動で続きを読み込む。「ログインできた」で確かめ直すこともできる
@@ -97,10 +97,8 @@ function openUs(then){
     lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));
     // ログインしていないときのために、そのサービスのページ(ログインしていなければログイン画面になる)を開くリンクも置く
     var row=el('div','usrow');row.appendChild(lb);
-    var lu=LISTS[k]&&LISTS[k][0][1];
-    if(lu){
-      var a=el('a','btn ghost','ログイン ↗');
-      a.href=lu;a.target='_blank';a.rel='noopener noreferrer';
+    var a=storeLink(k,'ログイン ↗');
+    if(a){
       a.setAttribute('aria-label',NAMES[k]+'にログインする(新しいタブで開く)');
       row.appendChild(a)
     }
@@ -127,6 +125,18 @@ $('#upd').onclick=function(){
 };
 // 読み込みの集計(サービスごとの結果が届くたびに足していく)
 var updAcc=null;
+function newAcc(){return {total:0,fill:0,grp:0,nLogin:0,nFail:0,nSkip:[],done:{}}}
+// サービス k の購入済み一覧のページ(ログインしていなければログイン画面になる)を新しいタブで開くリンク(ページがなければ null)
+function storeLink(k,t){
+  var u=LISTS[k]&&LISTS[k][0][1];if(!u)return null;
+  var a=el('a','btn ghost',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';
+  return a
+}
+// 結果の行に、そのサービスのページを開く小さいボタンを付ける
+function rowLink(row,k,t){
+  var l=storeLink(k,t);
+  if(l){l.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';row.appendChild(l)}
+}
 function updStatus(t){
   var m=$('#updmsg');
   m.style.color='var(--mute)';
@@ -136,7 +146,7 @@ function startUpd(st){
   updBusy=true;updReq=st.slice();$('#upd').disabled=true;$('#updSet').disabled=true;
   $('#updres').replaceChildren();$('#updres').hidden=true;
   $('#updStop').hidden=false;$('#updStop').disabled=false;
-  updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,nSkip:[],done:{}};
+  updAcc=newAcc();
   updStatus('読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)');
   window.postMessage({src:'ebs-page',type:'update',stores:st,ask:true},'*');
   updWatchStart();
@@ -160,11 +170,10 @@ function updRow(k,r){
   }
   else if(r.err==='login'&&r.skipped){
     // ログインしていないので、自分で「飛ばす」を選んだ。エラーにはしない
-    (a.nSkip=a.nSkip||[]).push(NAMES[k]);
+    a.nSkip.push(NAMES[k]);
     row.appendChild(el('span','','– '+NAMES[k]+':ログインしていないため飛ばしました'));
     row.style.color='var(--mute)';
-    var lu=LISTS[k]&&LISTS[k][0][1];
-    if(lu){var ll=el('a','btn ghost','ログインする');ll.href=lu;ll.target='_blank';ll.rel='noopener noreferrer';ll.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';row.appendChild(ll)}
+    rowLink(row,k,'ログインする');
   }
   else{
     var lg=r.err==='login';if(lg)a.nLogin++;else a.nFail++;
@@ -173,25 +182,16 @@ function updRow(k,r){
     row.appendChild(s);
     // 取得できなかった理由(拡張機能 1.5.1 から)
     if(!lg&&typeof r.why==='string'&&r.why){var w=el('span','','('+r.why.slice(0,120)+')');w.style.cssText='color:var(--mute);font-size:12px';row.appendChild(w)}
-    var u=LISTS[k]&&LISTS[k][0][1];
-    if(u){
-      var l=el('a','btn ghost',lg?'ログインする':'ページを開く');
-      l.href=u;
-      l.target='_blank';
-      l.rel='noopener noreferrer';
-      l.style.cssText='padding:4px 12px;font-size:13px;text-decoration:none';
-      row.appendChild(l)
-    }
+    rowLink(row,k,lg?'ログインする':'ページを開く');
   }
   box.appendChild(row);box.hidden=false;
 }
 // 読み込みの終わり。止めたときは、読み込んでいないサービスも1行ずつ出す
 function updFinish(cancelled,err){
-  var a=updAcc||{total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}},m=$('#updmsg'),box=$('#updres');
+  var a=updAcc||newAcc(),box=$('#updres');
   updBusy=false;$('#upd').disabled=false;$('#updSet').disabled=false;$('#updStop').hidden=true;
   if(err&&!Object.keys(a.done).length){
-    m.style.color='var(--ko)';
-    m.textContent='拡張機能との通信に失敗しました:'+err+'(chrome://extensions で「電子本棚 更新」の↻を押してから、このページを再読み込みしてください)';
+    note('#updmsg','拡張機能との通信に失敗しました:'+err+'(chrome://extensions で「電子本棚 更新」の↻を押してから、このページを再読み込みしてください)',1);
     box.hidden=true;
     updAcc=null;
     return
@@ -210,16 +210,16 @@ function updFinish(cancelled,err){
     box.appendChild(row)
   });
   var t=(cancelled?'途中で止めました。':'')+(a.total?a.total+'冊を追加しました。':(cancelled?'':'新しい本はありませんでした。'))+(a.fill?'(登録済みの'+a.fill+'冊の著者・表紙などを更新)':'')+(a.grp?'(シリーズの'+a.grp+'冊をフォルダにまとめました)':'');
-  if(a.nSkip&&a.nSkip.length)t+=' ログインしていない'+a.nSkip.join('・')+'は飛ばしました。';
+  if(a.nSkip.length)t+=' ログインしていない'+a.nSkip.join('・')+'は飛ばしました。';
   if(cancelled&&rest.length)t+=' 残りの'+rest.map(function(k){return NAMES[k]}).join('・')+'は読み込んでいません。もう一度「ストアから本を読み込む」を押すと、続きも読み込めます。';
   else if(a.nLogin)t+=' ログインしてから、もう一度「ストアから本を読み込む」を押してください。';
   else if(a.nFail)t+=' 時間をおいて、もう一度お試しください。';
-  m.style.color=(cancelled||a.nLogin||a.nFail)?'var(--ko)':'var(--mute)';m.textContent=t;
+  note('#updmsg',t,cancelled||a.nLogin||a.nFail);
   box.hidden=!box.children.length;updAcc=null;
 }
 // 前の版の拡張機能:全部の結果をまとめて返す
 function updDone(res,err){
-  if(!updAcc)updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,done:{}};
+  if(!updAcc)updAcc=newAcc();
   if(!err)(updReq.length?updReq:Object.keys(res)).forEach(function(k){updRow(k,res[k])});
   updFinish(false,err);
 }

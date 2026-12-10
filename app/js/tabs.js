@@ -7,6 +7,8 @@
 var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
 var TBASE={tabAll:'すべて',tabUnf:'フォルダなし',tabFav:'★ お気に入り',tabTrash:'ゴミ箱'};
+// もとからあるタブを押したときの view
+var TABVIEW={tabAll:'all',tabUnf:'unfiled',tabFav:'fav',tabTrash:'trash'};
 // 自分のタブの中身
 var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ(すべてのフォルダ)',author:'著者',kind:'種類',recent:'最近追加した本'};
 // 「最近追加した本」の日数
@@ -30,6 +32,10 @@ var tcfg=(function(){
 function tabGone(tid){return tcfg.del.indexOf(tid)>-1}
 function tcSave(){try{localStorage.setItem(TCKEY,JSON.stringify(tcfg))}catch(e){}}
 function ctab(tid){return tcfg.custom.filter(function(x){return 'tc_'+x.id===tid})[0]||null}
+// いま開いている自分のタブ(なければ null)
+function curCtab(){return view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null}
+// タブを開く(v:view。開いているフォルダと選択は解く)
+function goView(v){view=v;folder='';sel={};selF={};selMode=false;render()}
 // タブに出す名前(自分で付けた名前があればそれ)
 function tabName(tid){
   var n=tcfg.names[tid];
@@ -65,15 +71,11 @@ function seriesFolders(){
 // いま開いているのが「フォルダ」タブか(すべてのフォルダを並べ、フォルダを開くと「すべて」と同じく中を見られる)。
 // 前の版で作ったフォルダのタブ(1つのフォルダを選んでいた。v)も、このタブとして扱う
 function ctFolderView(){
-  var c=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
+  var c=curCtab();
   return !!c&&c.type==='folder'
 }
 // 自分のタブを押したとき
-function openCtab(c){
-  sel={};selF={};selMode=false;
-  view='c:'+c.id;folder='';
-  render()
-}
+function openCtab(c){goView('c:'+c.id)}
 function mkCtab(c){
   var b=el('button','tab');
   b.type='button';b.id='tc_'+c.id;
@@ -88,9 +90,7 @@ tcfg.custom.forEach(function(c){document.querySelector('.tabs').appendChild(mkCt
   var s=tcfg.start;if(!s||s==='tabAll'||tcfg.hide.indexOf(s)>-1||tabGone(s))return;
   var c=ctab(s);
   if(c)view='c:'+c.id;
-  else if(s==='tabFav')view='fav';
-  else if(s==='tabUnf')view='unfiled';
-  else if(s==='tabTrash')view='trash';
+  else if(TABVIEW.hasOwnProperty(s))view=TABVIEW[s];
 })();
 // タブの名前・数・選ばれているか・隠すかを直す(render から呼ぶ)
 function tabsUi(){
@@ -100,7 +100,8 @@ function tabsUi(){
     tabFav:books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length,
     tabTrash:trash.length
   };
-  var on={tabAll:view==='all',tabUnf:view==='unfiled',tabFav:view==='fav',tabTrash:view==='trash'};
+  var on={};
+  Object.keys(TABVIEW).forEach(function(t){on[t]=view===TABVIEW[t]});
   tcfg.custom.forEach(function(c){
     var t='tc_'+c.id;
     // フォルダのタブは、開いたときに並ぶフォルダの数(いちばん上の階層)

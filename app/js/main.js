@@ -48,9 +48,9 @@ document.querySelectorAll('dialog').forEach(function(d){
     o.forEach(function(x){x[0].classList.add('popact');if(x[2])x[2].classList.add('popact')});
     document.documentElement.classList.toggle('popopen',o.length>0)
   }
-  new MutationObserver(function(){if(!pend){pend=true;Promise.resolve().then(mark)}})
-    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
-  document.addEventListener('toggle',function(){if(!pend){pend=true;Promise.resolve().then(mark)}},true);
+  function later(){if(!pend){pend=true;Promise.resolve().then(mark)}}
+  new MutationObserver(later).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
+  document.addEventListener('toggle',later,true);
   // 閉じるときに押した指で、本のドラッグ(長押し)を始めない
   window.addEventListener('touchstart',function(e){if(shut)e.stopPropagation()},true);
   window.addEventListener('dragstart',function(e){if(shut){e.preventDefault();e.stopPropagation()}},true);

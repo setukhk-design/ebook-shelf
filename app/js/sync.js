@@ -34,20 +34,11 @@ function normSa(t){
   t=String(t||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-0xFEE0)}).toLowerCase().replace(/[\s\-]/g,'');
   return /^[2-9a-hjkmnp-z]{10}$/.test(t)?t:''
 }
-function saUrl(id,q){return SYNC_URL.replace(/\/$/,'')+'/k/'+id+(q||'')}
+function saUrl(id,q){return srvUrl('/k/'+id+(q||''))}
 function saId(c){return crypto.subtle.digest('SHA-256',TE.encode('ebs-sync:'+c)).then(hex)}
-function saKey(c){
-  if(!saKeyC[c])saKeyC[c]=crypto.subtle.importKey('raw',TE.encode(c),'PBKDF2',false,['deriveKey']).then(function(k){
-    return crypto.subtle.deriveKey({
-      name:'PBKDF2',
-      salt:TE.encode('ebs-sync-key'),
-      iterations:100000,
-      hash:'SHA-256'
-    },k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-  });
-  return saKeyC[c];
-}
-function saMsg(t,bad){var m=$('#saMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
+// 鍵は作るのに時間がかかるので、合言葉ごとに覚えておく
+function saKey(c){return saKeyC[c]||(saKeyC[c]=pbKey(c,'ebs-sync-key'))}
+function saMsg(t,bad){note('#saMsg',t,bad)}
 function saUi(){var c=saConf();$('#saOff').hidden=!!c;$('#saOn').hidden=!c;$('#saBadge').hidden=!c}
 function saShow(){
   var c=saConf();
@@ -61,15 +52,11 @@ function syncTouch(){
 }
 // 預ける
 function saPut(c,v){
-  var iv=crypto.getRandomValues(new Uint8Array(12));
-  return Promise.all([saId(c.code),saKey(c.code),pack(TE.encode(saData()))]).then(function(r){
-    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},r[1],r[2][1]).then(function(ct){
-      var out=new Uint8Array(13+ct.byteLength);out[0]=r[2][0];out.set(iv,1);out.set(new Uint8Array(ct),13);
-      return fetch(saUrl(r[0]),{
-        method:'PUT',
-        headers:{'Content-Type':'application/octet-stream','X-Ver':String(v)},
-        body:out
-      });
+  return Promise.all([saId(c.code),seal(saKey(c.code),TE.encode(saData()))]).then(function(r){
+    return fetch(saUrl(r[0]),{
+      method:'PUT',
+      headers:{'Content-Type':'application/octet-stream','X-Ver':String(v)},
+      body:r[1]
     });
   }).then(function(res){
     if(!res.ok)throw new Error(res.status===413?'本棚が大きすぎます':'サーバーの応答 '+res.status);
@@ -83,10 +70,8 @@ function saGet(code){
   return saId(code).then(function(id){return fetch(saUrl(id),{cache:'no-store'})}).then(function(res){
     if(res.status===404)return null;if(!res.ok)throw new Error('サーバーの応答 '+res.status);
     ver=+res.headers.get('X-Ver')||0;
-    return Promise.all([res.arrayBuffer(),saKey(code)]).then(function(r){
-      var u8=new Uint8Array(r[0]);
-      return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(1,13)},r[1],u8.slice(13)).then(function(pt){return unpack(u8[0],new Uint8Array(pt))});
-    }).then(function(pt){return {ver:ver,data:JSON.parse(new TextDecoder().decode(pt))}});
+    return Promise.all([res.arrayBuffer(),saKey(code)]).then(function(r){return unseal(r[1],r[0])})
+      .then(function(pt){return {ver:ver,data:JSON.parse(new TextDecoder().decode(pt))}});
   });
 }
 function saHead(code){
