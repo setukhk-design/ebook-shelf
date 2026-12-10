@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261211x">
-<script src="app/js/head.js?v=20261211x"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261211y">
+<script src="app/js/head.js?v=20261211y"></script>
 </head>
 <body>
 <main>
@@ -196,15 +196,15 @@
       <div class="menu help" id="helpBox" role="dialog" aria-label="使い方" hidden>
         <p class="t">使い方</p>
         <ul>
-          <li>表紙を押すと本が開きます。左上の ☆ でお気に入り、右下の ✎ で編集できます。</li>
+          <li>表紙を押すと本が開きます。表紙の左下の ☆ でお気に入り、右下の ✎ で編集できます。</li>
           <li>本やフォルダを、別の本・フォルダの真ん中にドラッグ&ドロップすると、まとめられます(フォルダの上なら、その中に入ります)。</li>
           <li>表紙の左右の端(リスト表示では上下の端)にドロップすると、その位置に移動できます。</li>
-          <li>フォルダの中では、ドラッグ中に画面の上に出る枠や「← 上へ」にドロップすると、フォルダの外に出せます。</li>
+          <li>フォルダの中では、ドラッグ中に画面の上と下に出る枠や「← 上へ」にドロップすると、フォルダの外に出せます。</li>
           <li>フォルダを開いているとき、ボタンや本以外の余白(本と本のすきまなど)を押すと、一つ上に戻ります。</li>
           <li>ゴミ箱へ入れる・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
           <li>⇅ の並べ替えの「未読了を上に」「読了済みを上に」で、読み終わっていない本・読み終わった本を先に並べられます(本の ✎ で「読了済み」にできます)。</li>
           <li>スマホ・タブレットでは、長押ししてからドラッグします。</li>
-          <li>タブ(すべて・購入一覧など)も、ドラッグで好きな順番に並べ替えられます(スマホ・タブレットは長押ししてから)。</li>
+          <li>タブ(すべて・お気に入りなど)も、ドラッグで好きな順番に並べ替えられます(スマホ・タブレットは長押ししてから)。</li>
         </ul>
       </div>
     </div>
@@ -256,12 +256,12 @@
   </section>
 
   <div class="bar" id="selbar" hidden>
+    <span class="a" id="sn" role="status"></span>
     <button class="btn ghost" id="sEdit" type="button" aria-pressed="false">まとめて編集</button>
     <button class="btn ghost" id="sAll" type="button">表示中をすべて選択</button>
     <button class="btn ghost" id="sNone" type="button">選択を解除</button>
     <span class="brk"></span>
     <button class="btn ghost" id="sDel" type="button">ゴミ箱へ</button>
-    <span class="a" id="sn"></span>
   </div>
 
   <div id="view" role="tabpanel">
@@ -279,16 +279,18 @@
   <div id="grid" class="grid"></div>
   </div>
 
-  <p class="note">データはこのブラウザ内にだけ保存されます。表紙をタップすると本が開きます(ログイン中のアカウントで購入済みの本のみ)。</p>
+  <p class="note">データはこのブラウザに保存されます(「本棚を同期」を使うと、ほかの端末ともそろいます)。</p>
 </main>
 
 <datalist id="al"></datalist>
-<dialog id="ed" aria-label="本の編集">
+<dialog id="ed" aria-labelledby="e_h">
+  <p class="t" id="e_h" style="margin:0 0 10px">本の編集</p>
   <label for="e_t">タイトル</label><input type="text" id="e_t">
   <label for="e_a">著者</label><input type="text" id="e_a" list="al">
   <label>フォルダ(複数に入れられます)</label>
   <div class="cl" id="e_fl" style="max-height:150px;margin-top:0"></div>
   <input type="text" id="e_nf" placeholder="新しいフォルダ名を入力して追加(任意)">
+  <button class="btn ghost" id="e_rf" type="button" hidden>フォルダから外へ</button>
   <label for="e_l">ASIN、または本のページのURL</label><input type="text" id="e_l">
   <p class="warn" id="e_note" hidden>⚠ リンクが空のままだと、このままでは本は読めません。</p>
   <div style="margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="e_done" style="width:auto;margin:0">読了済み</label></div>
@@ -296,28 +298,27 @@
   <div id="e_appw" style="margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="e_app" style="width:auto;margin:0">Kindleアプリで開く(ブラウザで「Back to library」が出て読めない本)</label></div>
   <label for="e_s">サービス</label><select id="e_s"></select>
   <label for="e_k">種類(「種類」のタブで使う)</label><select id="e_k"></select>
-  <label for="e_i">表紙画像(選ぶと差し替え)</label><input type="file" id="e_i" accept="image/*">
+  <label for="e_i">表紙画像(選ぶと差し替え)</label>
+  <div class="imgrow"><input type="file" id="e_i" accept="image/*"><button class="btn ghost" id="e_rm" type="button">画像を削除</button></div>
   <p class="err" id="e_err" role="alert"></p>
   <div class="row">
     <button class="btn" id="e_ok" type="button">保存</button>
     <button class="btn ghost" id="e_x" type="button">キャンセル</button>
-    <button class="btn ghost" id="e_rf" type="button" hidden>フォルダから外へ</button>
-    <button class="del" id="e_rm" type="button">画像を削除</button>
-    <button class="del" id="e_del" type="button">ゴミ箱へ</button>
+    <button class="btn ghost trbtn" id="e_del" type="button">ゴミ箱へ</button>
   </div>
 </dialog>
 <dialog id="fd" aria-label="フォルダの編集">
   <p class="t" id="fd_title" style="margin:0 0 10px"></p>
   <label for="f_n">フォルダ名</label><input type="text" id="f_n">
   <label for="f_p">親フォルダ(この中に入れる)</label><select id="f_p"></select>
-  <label for="f_i">表紙画像(選ぶと差し替え)</label><input type="file" id="f_i" accept="image/*">
+  <label for="f_i">表紙画像(選ぶと差し替え)</label>
+  <div class="imgrow"><input type="file" id="f_i" accept="image/*"><button class="btn ghost" id="f_rm" type="button">画像を削除</button></div>
   <div style="margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="f_fav" style="width:auto;margin:0">お気に入り</label></div>
   <p class="err" id="f_err" role="alert"></p>
   <div class="row">
     <button class="btn" id="f_ok" type="button">保存</button>
     <button class="btn ghost" id="f_x" type="button">キャンセル</button>
-    <button class="del" id="f_rm" type="button">画像を削除</button>
-    <button class="del" id="f_del" type="button">フォルダをゴミ箱へ</button>
+    <button class="btn ghost trbtn" id="f_del" type="button">フォルダをゴミ箱へ</button>
   </div>
 </dialog>
 
@@ -412,17 +413,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261211x"></script>
-<script src="app/js/render.js?v=20261211x"></script>
-<script src="app/js/tabs.js?v=20261211x"></script>
-<script src="app/js/menus.js?v=20261211x"></script>
-<script src="app/js/dnd.js?v=20261211x"></script>
-<script src="app/js/dialogs.js?v=20261211x"></script>
-<script src="app/js/import.js?v=20261211x"></script>
-<script src="app/js/copy.js?v=20261211x"></script>
-<script src="app/js/sync.js?v=20261211x"></script>
-<script src="app/js/bookmarklet.js?v=20261211x"></script>
-<script src="app/js/extension.js?v=20261211x"></script>
-<script src="app/js/main.js?v=20261211x"></script>
+<script src="app/js/core.js?v=20261211y"></script>
+<script src="app/js/render.js?v=20261211y"></script>
+<script src="app/js/tabs.js?v=20261211y"></script>
+<script src="app/js/menus.js?v=20261211y"></script>
+<script src="app/js/dnd.js?v=20261211y"></script>
+<script src="app/js/dialogs.js?v=20261211y"></script>
+<script src="app/js/import.js?v=20261211y"></script>
+<script src="app/js/copy.js?v=20261211y"></script>
+<script src="app/js/sync.js?v=20261211y"></script>
+<script src="app/js/bookmarklet.js?v=20261211y"></script>
+<script src="app/js/extension.js?v=20261211y"></script>
+<script src="app/js/main.js?v=20261211y"></script>
 </body>
 </html>

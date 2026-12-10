@@ -551,11 +551,19 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* フォルダを開いたときの上のボタン・編集画面などのボタンは小さめに */
 dialog .row .btn{padding:6px 12px;font-size:13px}
 #crumb .btn{padding:5px 11px;font-size:13px;border-radius:7px}
-/* 選択モードのボタンも小さめに。スマホでは最初の3つを1行目、残りを2行目に */
+/* 選択モードのボタンも小さめに。今の状態(N冊選択中)を先頭に出す。スマホでは状態を1行目、最初の3つのボタンを2行目、残りを3行目に */
 #selbar{gap:8px}
+#selbar #sn{color:var(--ink);font-weight:700;font-size:14px}
 #selbar .btn{padding:5px 11px;font-size:13px;border-radius:7px}
 .brk{display:none}
 dialog input,dialog select{margin-bottom:10px}
+/* 編集画面(本・フォルダ):「画像を削除」は表紙画像の欄の横、「フォルダから外へ」はフォルダの欄の下に置く */
+.imgrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.imgrow input{margin:0;flex:1 1 200px;min-width:0}
+.imgrow .btn,#e_rf{padding:5px 12px;font-size:13px;min-height:32px}
+#e_rf{margin:0 0 10px}
+/* 編集画面の下の行は「保存」「キャンセル」「ゴミ箱へ」だけ。ゴミ箱へは右に離す */
+dialog .row .trbtn{margin-left:auto}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
 .bar select{width:auto}
 /* 拡張機能をすすめるお知らせ(取り込むボタンの下) */
@@ -753,7 +761,7 @@ dialog input,dialog select{margin-bottom:10px}
     box-shadow:inset 4px 0 4px -3px rgba(0,0,0,.28),0 3px 0 -1px var(--line)
   }
   .grid .cover span{font-size:10px;line-height:1.3;-webkit-line-clamp:5}
-  .grid .fav{font-size:14px;padding:0 1px;min-width:22px;min-height:28px;margin-left:-3px}
+  .grid .fav{font-size:14px;padding:0 2px;min-width:28px;min-height:28px;margin-left:-3px}
   .grid .book .cover .tag,.touch .grid .book .cover .tag{
     top:3px;
     right:3px;
@@ -764,9 +772,9 @@ dialog input,dialog select{margin-bottom:10px}
     text-overflow:ellipsis;
     white-space:nowrap
   }
-  /* 表紙の下の行に ☆・✎ を1行で並べる(折り返すと表紙の高さがずれるので、ボタンを詰め、読了は「✓」だけにする) */
+  /* 表紙の下の行に ☆・✎ を1行で並べる(☆・✎ の押せる幅は28px。折り返すと表紙の高さがずれるので、読了は「✓」だけにする) */
   .grid .meta{min-height:20px;margin:0;gap:0 1px;font-size:10px;flex-wrap:nowrap}
-  .grid .meta .ed{font-size:13px;padding:0 1px;min-width:22px;min-height:28px}
+  .grid .meta .ed{font-size:13px;padding:0 2px;min-width:28px;min-height:28px}
   .grid .meta .ed:last-child{margin-right:-3px}
   .grid .meta .rdt{display:none}
   .grid .meta .a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -790,12 +798,11 @@ dialog input,dialog select{margin-bottom:10px}
   #tools #q{flex:1 1 0;min-width:0;max-width:none}
   #tools>.btn,#tools>.mw:not(:first-child){flex:none}
   #tools .btn{padding:7px 10px}
-  /* ② 編集画面の下のボタンを1行に */
+  /* ② 編集画面などの下のボタンを1行に(文字13px・高さ36px。押しやすい大きさにする) */
   dialog .row{flex-wrap:nowrap;align-items:center;gap:6px}
-  dialog .row .btn{padding:5px 9px;font-size:12px;white-space:nowrap;flex:none}
-  dialog .row .del{font-size:12px;white-space:nowrap}
-  dialog .row #f_del{white-space:normal;min-width:0;flex:1;text-align:left}
-  dialog .row #e_rf{border:0;background:none;padding:2px 0;font-size:12px;text-decoration:underline;color:var(--mute)}
+  dialog .row .btn{padding:6px 12px;font-size:13px;min-height:36px;white-space:nowrap;flex:none}
+  /* ドラッグでまとめるときの窓は、ボタン3つが横に並びきらないので、縦に並べて幅いっぱいにする(UIガイドライン 7) */
+  #dd .row{flex-direction:column;align-items:stretch}
   /* ③ 同期・追加・取り込み・開き方の切り替えを1行に(名前を短くする) */
   .seg{flex-wrap:nowrap}
   .seg button{padding:7px 10px;font-size:13px;white-space:nowrap}
@@ -806,6 +813,7 @@ dialog input,dialog select{margin-bottom:10px}
   #selbar{gap:6px}
   #selbar .btn{padding:4px 8px;font-size:12px;border-radius:6px;white-space:nowrap}
   #selbar .brk{display:block;flex-basis:100%;height:0}
+  #selbar #sn{flex-basis:100%}
 }
 /* 画面の色の切り替えボタン(見出しの右) */
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
