@@ -13,8 +13,9 @@
   --line:#cdd8d6;
   --acc:#14343b;
   --accink:#f6f9f8;
-  /* 強調(選択した本・ドラッグ先・押している「選択」ボタン・キーボード操作中の枠)。本棚の基本色と同じにして、どの色の表紙の上でも見えるようにする */
-  --k:#14343b;
+  /* 強調(選択した本・ドラッグ先・押している「選択」ボタン・キーボード操作中の枠)。背景の緑がかった灰色になじむ緑青。
+     背景・上に乗せる文字(--accink)との差は 4.5:1 以上 */
+  --k:#2f6f5e;
   --ko:#b3202a;
   color-scheme:light;
   box-sizing:border-box;
@@ -34,7 +35,7 @@
     --line:#274146;
     --acc:#e4efed;
     --accink:#0f1b1e;
-    --k:#e4efed;
+    --k:#6cc0a6;
     --ko:#ef6b73;
     color-scheme:dark
   }
@@ -51,7 +52,7 @@
   --line:#274146;
   --acc:#e4efed;
   --accink:#0f1b1e;
-  --k:#e4efed;
+  --k:#6cc0a6;
   --ko:#ef6b73;
   color-scheme:dark
 }
