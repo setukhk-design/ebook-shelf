@@ -361,15 +361,11 @@ function render(){
     });
   }
   $('#selBtn').hidden=false;
-  $('#tabAll').setAttribute('aria-selected',String(view==='all'));
-  $('#tabUnf').setAttribute('aria-selected',String(view==='unfiled'));
-  $('#tabFav').setAttribute('aria-selected',String(view==='fav'));
-  $('#tabAll').textContent='すべて '+(fkids('').length+books.filter(function(b){return !b.fids.length}).length);
-  $('#tabUnf').textContent='未分類 '+books.filter(function(b){return !b.fids.length}).length;
-  $('#tabFav').textContent='★ お気に入り '+(books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length);
-  // 「ゴミ箱」タブはいつも出す(空のときも)
-  $('#tabTrash').textContent='ゴミ箱 '+trash.length;
-  $('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
+  // 自分のタブがなくなっていたら「すべて」に戻る
+  var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
+  if(view.indexOf('c:')===0&&!ct)view='all';
+  // タブの名前・数・選ばれているか・隠すか(tabs.js)。「ゴミ箱」タブは、隠していなければ空のときも出す
+  tabsUi();
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
   $('#sDel').textContent='ゴミ箱へ';
@@ -402,6 +398,7 @@ function render(){
     byName=function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')};
   var list=all;
   if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
+  else if(ct)items=list.filter(function(b){return ctabHit(ct,b)});
   else if(view==='fav'){
     // お気に入り:お気に入りにしたフォルダと本
     tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&hit(i)}).sort(byName);
@@ -422,6 +419,7 @@ function render(){
     if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
     var msg;
     if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
+    else if(ct)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。';
     else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
     else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';

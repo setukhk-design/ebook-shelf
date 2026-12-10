@@ -256,7 +256,7 @@ function links(b){
   return [];
 }
 var toastT;
-// u:元に戻す用(snap())。act:[ボタンの文字, 開くURL] を渡すと、そのリンクのボタンを付ける
+// u:元に戻す用(snap()。関数なら、それを呼んで戻す)。act:[ボタンの文字, 開くURL] を渡すと、そのリンクのボタンを付ける
 function toast(msg,u,act){
   var t=$('#toast');
   if(!t){
@@ -270,7 +270,7 @@ function toast(msg,u,act){
   if(u){
     var ub=el('button','undo','元に戻す');
     ub.type='button';
-    ub.onclick=function(e){e.stopPropagation();t.hidden=true;undo(u)};
+    ub.onclick=function(e){e.stopPropagation();t.hidden=true;if(typeof u==='function')u();else undo(u)};
     t.appendChild(ub)
   }
   if(act){

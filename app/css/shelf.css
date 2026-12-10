@@ -622,14 +622,38 @@ dialog input,dialog select{margin-bottom:10px}
   padding:16px 14px;
   border-radius:14px
 }
+/* タブの列と、右の「⚙ タブの設定」 */
+.tabrow{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:16px
+}
 .tabs{
   display:flex;
   gap:4px;
-  border-bottom:1px solid var(--line);
-  margin-bottom:16px;
+  flex:1 1 auto;
+  min-width:0;
   overflow-x:auto;
   scrollbar-width:none
 }
+.tabcfg{flex:none;min-height:32px;white-space:nowrap;color:var(--mute);margin-bottom:3px}
+@media(max-width:600px){.tabcfg .lg{display:none}}
+/* タブの設定(タブのすぐ下) */
+.tabset h3{font-size:14px;margin:16px 0 6px}
+.tslist{list-style:none;margin:8px 0 0;padding:0}
+.tsrow{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.tsrow .chk{margin:0;white-space:nowrap;min-height:32px}
+.tsname{flex:1 1 180px;min-width:0}
+.tsname input{min-height:36px}
+.tsname small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.tsnew{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:flex-end}
+.tsnew label{margin:0}
+.tsnew>label,.tsnew>.tsv{flex:1 1 160px}
+.tsnew select,.tsnew input{min-height:36px}
+.tsv label{margin-bottom:3px}
+.tabset .err{margin-top:6px}
 .tabs::-webkit-scrollbar{
   display:none
 }
