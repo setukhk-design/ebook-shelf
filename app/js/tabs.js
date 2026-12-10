@@ -8,7 +8,10 @@ var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
 var TBASE={tabAll:'すべて',tabFav:'★ お気に入り',tabUnf:'未分類',tabTrash:'ゴミ箱'};
 // 自分のタブの中身
-var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ',author:'著者'};
+var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ',author:'著者',kind:'種類',recent:'最近追加した本'};
+// 「最近追加した本」の日数
+var RDAYS=[[7,'7日'],[30,'30日'],[90,'90日'],[365,'1年']];
+function rdayName(v){var r=RDAYS.filter(function(x){return x[0]===+v})[0];return r?r[1]:v+'日'}
 var tcfg=(function(){
   var c=null;
   try{c=JSON.parse(localStorage.getItem(TCKEY)||'null')}catch(e){}
@@ -39,6 +42,8 @@ function ctabDesc(c){
   if(c.type==='store')return 'サービス:'+(NAMES[c.v]||c.v);
   if(c.type==='folder')return 'フォルダ:'+(fdata[c.v]?fpath(c.v):'(なくなったフォルダ)');
   if(c.type==='author')return '著者:'+c.v;
+  if(c.type==='kind')return '種類:'+c.v;
+  if(c.type==='recent')return 'ここ'+rdayName(c.v)+'に追加した本';
   return CTYPES[c.type]
 }
 // 自分のタブ(フォルダ以外)に出す本か
@@ -47,6 +52,8 @@ function ctabHit(c,b){
   if(c.type==='done')return !!b.done;
   if(c.type==='store')return b.store===c.v;
   if(c.type==='author')return !!c.v&&(b.author||'').toLowerCase().indexOf(String(c.v).toLowerCase())>-1;
+  if(c.type==='kind')return bookKind(b)===c.v;
+  if(c.type==='recent')return (+b.added||0)>=Date.now()-(+c.v||30)*864e5;
   return false
 }
 // フォルダのタブで開いているフォルダか(そのフォルダか、その中のフォルダを開いているとき)
@@ -187,7 +194,7 @@ function drawTabset(){
 function tsKind(){
   var k=$('#ts_kind').value,vs=$('#ts_vs'),vi=$('#ts_vi'),lb=$('#ts_vl'),vw=$('#ts_vw');
   vs.replaceChildren();
-  vw.hidden=k!=='store'&&k!=='folder'&&k!=='author';
+  vw.hidden=['store','folder','author','kind','recent'].indexOf(k)<0;
   $('#ts_add').textContent=k.indexOf('b:')===0?'タブを戻す':'タブを作る';
   vs.hidden=k==='author';vi.hidden=k!=='author';
   if(k==='store'){
@@ -199,6 +206,12 @@ function tsKind(){
     lb.textContent='フォルダ';lb.htmlFor='ts_vs'
   }else if(k==='author'){
     lb.textContent='著者(名前の一部でもよい)';lb.htmlFor='ts_vi'
+  }else if(k==='kind'){
+    KINDS.forEach(function(x){addOpt(vs,x,x)});
+    lb.textContent='種類(本の ✎ や「選択」→「まとめて編集」で付ける)';lb.htmlFor='ts_vs'
+  }else if(k==='recent'){
+    RDAYS.forEach(function(x){addOpt(vs,x[0],'ここ'+x[1])});vs.value='30';
+    lb.textContent='期間';lb.htmlFor='ts_vs'
   }
   $('#ts_err').textContent=''
 }
@@ -215,10 +228,10 @@ $('#ts_add').onclick=function(){
     toast('「'+tabName(t)+'」タブを戻しました。');
     return
   }
-  if(k==='store'||k==='folder'){v=$('#ts_vs').value;if(!v){err.textContent=k==='folder'?'フォルダがまだありません。先にフォルダを作ってください。':'サービスを選んでください。';return}}
+  if(k==='store'||k==='folder'||k==='kind'||k==='recent'){v=$('#ts_vs').value;if(!v){err.textContent=k==='folder'?'フォルダがまだありません。先にフォルダを作ってください。':'サービスを選んでください。';return}}
   if(k==='author'){v=$('#ts_vi').value.trim();if(!v){err.textContent='著者の名前を入れてください。';$('#ts_vi').focus();return}}
   var nm=$('#ts_name').value.trim().slice(0,30);
-  if(!nm)nm=k==='store'?NAMES[v]:k==='folder'?fdata[v].name:k==='author'?v:k==='unread'?'未読了':'読了済み';
+  if(!nm)nm=k==='store'?NAMES[v]:k==='folder'?fdata[v].name:k==='author'||k==='kind'?v:k==='recent'?'最近追加('+rdayName(v)+')':k==='unread'?'未読了':'読了済み';
   var c={id:uid(),name:nm.slice(0,30),type:k,v:v};
   tcfg.custom.push(c);tcSave();
   document.querySelector('.tabs').appendChild(mkCtab(c));

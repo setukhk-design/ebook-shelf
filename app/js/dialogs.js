@@ -125,6 +125,7 @@ $('#sEdit').onclick=function(){
   if(nB){
     var sl=$('#b_s');sl.replaceChildren();addOpt(sl,'','変更しない');
     storeOpts(sl);sl.value='';
+    var bk=$('#b_k');bk.replaceChildren();addOpt(bk,'~','変更しない');kindOpts(bk);bk.value='~';
     var bf=$('#b_f');bf.replaceChildren();addOpt(bf,'','変更しない');
     allFolders().forEach(function(p){addOpt(bf,p[0],fpath(p[0]))});bf.value='';
     var br=$('#b_rm');br.replaceChildren();addOpt(br,'','外さない');addOpt(br,'all','すべてのフォルダから外す');
@@ -151,8 +152,9 @@ $('#b_ok').onclick=function(){
     rm=$('#b_rm').value,
     sv=$('#b_s').value,
     au=$('#b_a').value.trim(),
+    kd=$('#b_k').value,
     fp=$('#b_fp').value;
-  var bookChg=nB&&(f||nf||rm||sv||au),folChg=nF&&fp!=='~';
+  var bookChg=nB&&(f||nf||rm||sv||au||kd!=='~'),folChg=nF&&fp!=='~';
   if(!bookChg&&!folChg){$('#b_err').textContent='変更する項目を入力してください。';return}
   if(bookChg){
     var nid=nf?folderIn(nf,curParent()):'';
@@ -162,6 +164,7 @@ $('#b_ok').onclick=function(){
       [f,nid].forEach(function(id){if(id&&b.fids.indexOf(id)<0)b.fids.push(id)});
       if(sv){b.store=sv;b.manual=true}
       if(au)b.author=au;
+      if(kd!=='~'){if(kd)b.kind=kd;else delete b.kind}
     });
   }
   if(folChg)selFIds().forEach(function(id){fdata[id].parent=fp});
@@ -198,6 +201,7 @@ function openEd(b){
   rf.textContent=inCur?'このフォルダから削除':(b.fids.length>1?'すべてのフォルダから削除':'フォルダから削除');
   $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱へ';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
+  var kl=$('#e_k');kl.replaceChildren();kindOpts(kl);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
   $('#e_i').value='';rmImg=false;$('#e_rm').hidden=!b.img;ed.showModal();
 }
 function collectFids(){
@@ -232,6 +236,8 @@ $('#e_ok').onclick=function(){
   else delete b.app;
   if($('#e_done').checked)b.done=true;
   else delete b.done;
+  if($('#e_k').value)b.kind=$('#e_k').value;
+  else delete b.kind;
   var sv=$('#e_s').value;
   if(sv!==origStore){b.store=sv;b.manual=true}else if(!b.manual)b.store=storeOf(b);
   function fin(){save();ed.close();render()}

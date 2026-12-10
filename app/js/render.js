@@ -419,7 +419,7 @@ function render(){
     if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
     var msg;
     if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
-    else if(ct)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。';
+    else if(ct)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。'+(ct.type==='kind'?'本の種類は、本の ✎ か「選択」→「まとめて編集」で付けられます。':'');
     else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
     else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';

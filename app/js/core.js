@@ -61,6 +61,12 @@ var NAMES={
   paper:'紙書籍',
   other:'その他'
 };
+// 本の種類(項目 kind)。決めていない本は、漫画のサービスなら「漫画」とみなす(bookKind)
+var KINDS=['漫画','小説','ライトノベル','雑誌','実用書','写真集','その他'],
+  KAUTO={linemanga:1,piccoma:1,mechacomic:1,kmanga:1,ameba:1,jumpplus:1,magapoke:1};
+function bookKind(b){return KINDS.indexOf(b.kind)>-1?b.kind:(KAUTO[b.store]?'漫画':'')}
+// 種類を選ぶ欄の選択肢(先頭は「自動」)
+function kindOpts(sl){addOpt(sl,'','自動(漫画のサービスの本は漫画)');KINDS.forEach(function(k){addOpt(sl,k,k)})}
 var HOSTS=[[/kobo\./i,'kobo'],[/books\.rakuten\.co\.jp\/(e-book\/kobo|rk)\//i,'kobo'],[/bookwalker\./i,'bookwalker'],[/ebookjapan\./i,'ebookjapan'],[/honto\./i,'honto'],[/cmoa\./i,'cmoa'],[/dmm\./i,'dmm'],
   [/^https?:\/\/([\w-]+\.)*booklive\.jp\//i,'booklive'],[/^https?:\/\/([\w-]+\.)*ebookstore\.sony\.jp\//i,'reader'],[/^https?:\/\/(play\.google\.com\/(store\/)?books|books\.google\.)/i,'gplay'],[/^https?:\/\/books\.apple\.com\//i,'apple'],
   [/^https?:\/\/manga\.line\.me\//i,'linemanga'],[/^https?:\/\/([\w-]+\.)*piccoma\.com\//i,'piccoma'],[/^https?:\/\/([\w-]+\.)*mechacomic\.jp\//i,'mechacomic'],[/^https?:\/\/comic\.k-manga\.jp\//i,'kmanga'],
@@ -432,6 +438,7 @@ function mergeReadDups(){
     if(b.fav)c.fav=true;
     if(b.done)c.done=true;
     if(b.grp)c.grp=true;
+    if(!c.kind&&b.kind)c.kind=b.kind;
     if(!c.img&&b.img)c.img=b.img;
     if(!c.author&&b.author)c.author=b.author;
     del[b.id]=1;

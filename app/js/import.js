@@ -295,6 +295,7 @@ $('#imp').onclick=function(){
       if(b.done===true)nb.done=true;
       if(b.fav===true)nb.fav=true;
       if(b.grp===true)nb.grp=true;
+      if(KINDS.indexOf(b.kind)>-1)nb.kind=b.kind;
       if(typeof b.ord==='number')nb.ord=b.ord;
       nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}
       return nb;
