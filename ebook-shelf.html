@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261210d">
-<script src="app/js/head.js?v=20261210d"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261210e">
+<script src="app/js/head.js?v=20261210e"></script>
 </head>
 <body>
 <main>
@@ -71,7 +71,12 @@
     <section class="mp" data-p="imp" hidden>
     <details id="bmSec" style="margin:0 0 12px">
       <summary>ブックマークで取り込む(全ページまとめて)</summary>
-      <p class="a">下のコードをブックマークのURL欄に保存し、Kindleの「コンテンツと端末の管理」・ブラウザ版Kindleのライブラリ・楽天Koboの「マイライブラリ」・DMMブックスの「本棚」・hontoの「My本棚」で押すと、全ページ分の本を著者・表紙付きで読み取り、電子本棚が開いて本棚に追加されます(本の商品ページで押すと、その1冊。電子本棚をファイルで開いているときは、読み取った内容がコピーされるので、下の枠に貼り付けます)。以前のコードを保存済みなら、新しいコードに置き換えてください。作り方は、上の「↻ ストアから本を取り込む」でも案内しています。</p>
+      <p class="a">下のコードをブックマークに保存し、各ストアの購入済み一覧で押すと、全ページ分の本を取り込めます。</p>
+      <!-- くわしい説明は閉じておく(UIガイドライン.md 1) -->
+      <details class="bk more">
+        <summary>くわしく</summary>
+        <p class="a">下のコードをブックマークのURL欄に保存し、Kindleの「コンテンツと端末の管理」・ブラウザ版Kindleのライブラリ・楽天Koboの「マイライブラリ」・DMMブックスの「本棚」・hontoの「My本棚」で押すと、全ページ分の本を著者・表紙付きで読み取り、電子本棚が開いて本棚に追加されます(本の商品ページで押すと、その1冊。電子本棚をファイルで開いているときは、読み取った内容がコピーされるので、下の枠に貼り付けます)。以前のコードを保存済みなら、新しいコードに置き換えてください。作り方は、上の「↻ ストアから本を取り込む」でも案内しています。</p>
+      </details>
       <textarea id="bm" readonly aria-label="ブックマーク用コード"></textarea>
       <button class="btn ghost" id="bmCopy" type="button" style="margin-top:8px">コードをコピー</button>
       <p class="a">一覧が複数ページある場合は、ページごとに繰り返してください(Kindle・ブラウザ版Kindle・楽天Kobo・DMMブックス・hontoの一覧は1回で全ページ分を取れます)。登録済みの本(同じサービスで同じタイトルの本も含む)は自動で除かれ、著者・表紙が空の本には補われます。</p>
@@ -335,16 +340,16 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261210d"></script>
-<script src="app/js/render.js?v=20261210d"></script>
-<script src="app/js/menus.js?v=20261210d"></script>
-<script src="app/js/dnd.js?v=20261210d"></script>
-<script src="app/js/dialogs.js?v=20261210d"></script>
-<script src="app/js/import.js?v=20261210d"></script>
-<script src="app/js/copy.js?v=20261210d"></script>
-<script src="app/js/sync.js?v=20261210d"></script>
-<script src="app/js/bookmarklet.js?v=20261210d"></script>
-<script src="app/js/extension.js?v=20261210d"></script>
-<script src="app/js/main.js?v=20261210d"></script>
+<script src="app/js/core.js?v=20261210e"></script>
+<script src="app/js/render.js?v=20261210e"></script>
+<script src="app/js/menus.js?v=20261210e"></script>
+<script src="app/js/dnd.js?v=20261210e"></script>
+<script src="app/js/dialogs.js?v=20261210e"></script>
+<script src="app/js/import.js?v=20261210e"></script>
+<script src="app/js/copy.js?v=20261210e"></script>
+<script src="app/js/sync.js?v=20261210e"></script>
+<script src="app/js/bookmarklet.js?v=20261210e"></script>
+<script src="app/js/extension.js?v=20261210e"></script>
+<script src="app/js/main.js?v=20261210e"></script>
 </body>
 </html>
