@@ -38,14 +38,14 @@ function openFd(id,parent,fav){
   allFolders().forEach(function(p){if(!ex[p[0]])addOpt(sl,p[0],fpath(p[0]))});
   sl.value=id?(fdata[id].parent||''):(parent||'');
   $('#f_i').value='';$('#f_err').textContent='';$('#f_rm').hidden=!(id&&fdata[id].img);
-  fdDelArm=false;$('#f_del').hidden=!id;$('#f_del').textContent='フォルダをゴミ箱に入れる';
+  fdDelArm=false;$('#f_del').hidden=!id;$('#f_del').textContent='フォルダをゴミ箱へ';
   fd.showModal();
 }
 // フォルダをゴミ箱に入れる:2回押しで実行。中のフォルダ・本ごとゴミ箱へ
 var fdDelArm=false,fdFav=false;
 $('#f_del').onclick=function(){
   if(!fdId||!fdata[fdId])return;
-  if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すと中の本ごとゴミ箱に入れる';return}
+  if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すと中の本ごとゴミ箱へ';return}
   var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
   if(folder===fdId||dd[folder])folder=p;
   fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。',u);
@@ -82,7 +82,7 @@ function selFIds(){return Object.keys(selF).filter(function(i){return fdata[i]})
 $('#sDel').onclick=function(){
   var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
   var lb=[n?n+'冊':'',fs.length?fs.length+'フォルダ(中の本ごと)':''].filter(Boolean).join('・');
-  if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+lb+'をゴミ箱に入れる';return}
+  if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+lb+'をゴミ箱へ';return}
   var u=snap(),nb0=books.length,nf0=Object.keys(fdata).length;
   // 消える本(選んだ本と、選んだフォルダの中の本)
   var gone={};Object.keys(sel).forEach(function(i){gone[i]=1});
@@ -199,7 +199,7 @@ function openEd(b){
   var cp=curParent(),inCur=!!cp&&inFolder(b,cp),rf=$('#e_rf');
   rf.hidden=!b.fids.length;rf.dataset.fid=inCur?cp:'';
   rf.textContent=inCur?'このフォルダから削除':(b.fids.length>1?'すべてのフォルダから削除':'フォルダから削除');
-  $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱に入れる';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
+  $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱へ';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
   $('#e_i').value='';rmImg=false;$('#e_rm').hidden=!b.img;ed.showModal();
 }
@@ -217,7 +217,7 @@ $('#e_rf').onclick=function(){
 };
 $('#e_rm').onclick=function(){rmImg=true;this.hidden=true};
 $('#e_del').onclick=function(){
-  if(!delArm){delArm=true;this.textContent='もう一度押すとゴミ箱に入れる';return}
+  if(!delArm){delArm=true;this.textContent='もう一度押すとゴミ箱へ';return}
   var u=snap(),dt=(books.filter(function(x){return x.id===editId})[0]||{}).title||'';
   trashBooks([editId]);save();ed.close();render();toast('「'+dt+'」をゴミ箱に入れました。',u);
 };

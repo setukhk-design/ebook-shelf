@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css">
-<script src="app/js/head.js"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261210b">
+<script src="app/js/head.js?v=20261210b"></script>
 </head>
 <body>
 <main>
@@ -160,7 +160,7 @@
           <li>表紙の左右の端(リスト表示では上下の端)にドロップすると、その位置に移動できます。</li>
           <li>フォルダの中では、ドラッグ中に画面の上に出る枠や「← 上へ」にドロップすると、フォルダの外に出せます。</li>
           <li>フォルダを開いているとき、枠の外をクリックすると、一つ上に戻ります。</li>
-          <li>ゴミ箱に入れる・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
+          <li>ゴミ箱へ入れる・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
           <li>⇅ の並べ替えの「未読了を上に」「読了済みを上に」で、読み終わっていない本・読み終わった本を先に並べられます(本の ✎ で「読了済み」にできます)。</li>
           <li>スマホ・タブレットでは、長押ししてからドラッグします。</li>
           <li>タブ(すべて・購入一覧など)も、ドラッグで好きな順番に並べ替えられます(スマホ・タブレットは長押ししてから)。</li>
@@ -176,7 +176,7 @@
     <button class="tab" id="tabLists" role="tab" type="button" aria-selected="false">購入一覧</button>
     <button class="tab" id="tabFav" role="tab" type="button" aria-selected="false">お気に入り</button>
     <button class="tab" id="tabUnf" role="tab" type="button" aria-selected="false">未分類</button>
-    <button class="tab" id="tabTrash" role="tab" type="button" aria-selected="false" hidden>ゴミ箱</button>
+    <button class="tab" id="tabTrash" role="tab" type="button" aria-selected="false">ゴミ箱</button>
   </div>
 
   <div class="bar" id="selbar" hidden>
@@ -184,7 +184,7 @@
     <button class="btn ghost" id="sAll" type="button">表示中をすべて選択</button>
     <button class="btn ghost" id="sNone" type="button">選択を解除</button>
     <span class="brk"></span>
-    <button class="btn ghost" id="sDel" type="button">ゴミ箱に入れる</button>
+    <button class="btn ghost" id="sDel" type="button">ゴミ箱へ</button>
     <span class="a" id="sn"></span>
   </div>
 
@@ -223,7 +223,7 @@
     <button class="btn ghost" id="e_x" type="button">キャンセル</button>
     <button class="btn ghost" id="e_rf" type="button" hidden>フォルダから削除</button>
     <button class="del" id="e_rm" type="button">画像を削除</button>
-    <button class="del" id="e_del" type="button">ゴミ箱に入れる</button>
+    <button class="del" id="e_del" type="button">ゴミ箱へ</button>
   </div>
 </dialog>
 <dialog id="fd" aria-label="フォルダの編集">
@@ -236,7 +236,7 @@
     <button class="btn" id="f_ok" type="button">保存</button>
     <button class="btn ghost" id="f_x" type="button">キャンセル</button>
     <button class="del" id="f_rm" type="button">画像を削除</button>
-    <button class="del" id="f_del" type="button">フォルダをゴミ箱に入れる</button>
+    <button class="del" id="f_del" type="button">フォルダをゴミ箱へ</button>
   </div>
 </dialog>
 
@@ -333,16 +333,16 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js"></script>
-<script src="app/js/render.js"></script>
-<script src="app/js/menus.js"></script>
-<script src="app/js/dnd.js"></script>
-<script src="app/js/dialogs.js"></script>
-<script src="app/js/import.js"></script>
-<script src="app/js/copy.js"></script>
-<script src="app/js/sync.js"></script>
-<script src="app/js/bookmarklet.js"></script>
-<script src="app/js/extension.js"></script>
-<script src="app/js/main.js"></script>
+<script src="app/js/core.js?v=20261210b"></script>
+<script src="app/js/render.js?v=20261210b"></script>
+<script src="app/js/menus.js?v=20261210b"></script>
+<script src="app/js/dnd.js?v=20261210b"></script>
+<script src="app/js/dialogs.js?v=20261210b"></script>
+<script src="app/js/import.js?v=20261210b"></script>
+<script src="app/js/copy.js?v=20261210b"></script>
+<script src="app/js/sync.js?v=20261210b"></script>
+<script src="app/js/bookmarklet.js?v=20261210b"></script>
+<script src="app/js/extension.js?v=20261210b"></script>
+<script src="app/js/main.js?v=20261210b"></script>
 </body>
 </html>

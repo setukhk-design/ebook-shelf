@@ -237,7 +237,8 @@ function renderTrash(g){
     render();
     toast(n+'件を完全に削除しました。',u)
   };
-  head.appendChild(emp);
+  // 空のときは「ゴミ箱を空にする」の代わりに、空だと出す
+  head.appendChild(trash.length?emp:el('p','a','ゴミ箱は空です。'));
   // 完全に削除した本の一覧。「読み込めるようにする」で外すと、次に読み込んだときに聞かずに追加する
   if(gone.list.length){
     var gd=el('details',''),gl=el('div','');
@@ -311,7 +312,6 @@ function renderTrash(g){
   });
 }
 function render(){
-  if(view==='trash'&&!trash.length&&!gone.list.length)view='all';
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
   // サービスの絞り込み:ボタン1つにまとめ、押すとメニューから選ぶ(本があるサービスだけ出す)
   var sm=$('#stMenu');sm.replaceChildren();
@@ -361,13 +361,12 @@ function render(){
   $('#tabAll').textContent='すべて '+(fkids('').length+books.filter(function(b){return !b.fids.length}).length);
   $('#tabUnf').textContent='未分類 '+books.filter(function(b){return !b.fids.length}).length;
   $('#tabFav').textContent='★ お気に入り '+(books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length);
-  // ゴミ箱に何かあるとき(か、完全に削除した本があるとき)だけ「ゴミ箱」タブを出す
-  $('#tabTrash').hidden=!trash.length&&!gone.list.length;
+  // 「ゴミ箱」タブはいつも出す(空のときも)
   $('#tabTrash').textContent='ゴミ箱 '+trash.length;
   $('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
-  $('#sDel').textContent='ゴミ箱に入れる';
+  $('#sDel').textContent='ゴミ箱へ';
   sdArm=false;
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';
