@@ -5,10 +5,8 @@
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
 var UPD=['kindle','kobo','dmm','honto'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
-// ログインしていないサービスを、聞かずに飛ばすか('1')。この端末だけの設定
-var USKIP='ebookshelf:updskip';
-function updNoAsk(){try{return localStorage.getItem(USKIP)==='1'}catch(e){return false}}
-function setNoAsk(on){try{if(on)localStorage.setItem(USKIP,'1');else localStorage.removeItem(USKIP)}catch(e){}}
+// 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
+try{localStorage.removeItem('ebookshelf:updskip')}catch(e){}
 // 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
 function updSel(){
   try{
@@ -58,11 +56,9 @@ function askLogin(k,again){
   row.appendChild(el('p','t3',(again?'⚠ まだ'+nm+'にログインできていないようです':'⚠ '+nm+'にログインしていません')));
   var bt=el('div','row'),go=el('button','btn',again?'もう一度ログインする':'ログインして読み込む'),sk=el('button','btn ghost','飛ばす');
   go.type=sk.type='button';
-  var lb=el('label','chk'),cb=document.createElement('input');cb.type='checkbox';
-  lb.appendChild(cb);lb.appendChild(document.createTextNode(' 次からは、ログインしていないサービスは聞かずに飛ばす'));
-  go.onclick=function(){if(cb.checked)setNoAsk(true);lgAns('login')};
-  sk.onclick=function(){if(cb.checked)setNoAsk(true);loginRow(null);updStatus(nm+'を飛ばしています…');lgAns('skip')};
-  bt.appendChild(go);bt.appendChild(sk);row.appendChild(bt);row.appendChild(lb);
+  go.onclick=function(){lgAns('login')};
+  sk.onclick=function(){loginRow(null);updStatus(nm+'を飛ばしています…');lgAns('skip')};
+  bt.appendChild(go);bt.appendChild(sk);row.appendChild(bt);
   loginRow(row);
   var m=$('#updmsg');m.style.color='var(--ko)';m.textContent=nm+'にログインしていません。ログインして読み込むか、飛ばすか選んでください。';
   go.focus({preventScroll:true});row.scrollIntoView({block:'nearest'})
@@ -98,7 +94,6 @@ function openUs(then){
     var n=books.filter(function(b){return b.store===k}).length;
     lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));box.appendChild(lb);
   });
-  $('#us_skip').checked=updNoAsk();
   $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
   $('#us').showModal();
 }
@@ -108,7 +103,6 @@ $('#us_ok').onclick=function(){
   var a=[].filter.call($('#us_l').querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value});
   if(!a.length){$('#us_err').textContent='サービスを1つ以上選んでください。';return}
   try{localStorage.setItem(UKEY,JSON.stringify(a))}catch(e){}
-  setNoAsk($('#us_skip').checked);
   $('#us').close();render();
   if(usThen)startUpd(a);
 };
@@ -132,7 +126,7 @@ function startUpd(st){
   $('#updStop').hidden=false;$('#updStop').disabled=false;
   updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,nSkip:[],done:{}};
   updStatus('読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)');
-  window.postMessage({src:'ebs-page',type:'update',stores:st,ask:!updNoAsk()},'*');
+  window.postMessage({src:'ebs-page',type:'update',stores:st,ask:true},'*');
   updWatchStart();
 }
 $('#updStop').onclick=function(){
@@ -152,8 +146,8 @@ function updRow(k,r){
     // 読み取りのくわしい様子(拡張機能 1.5.5 から。honto のシリーズの巻など)
     if(typeof r.note==='string'&&r.note){var nt=el('span','','('+r.note.slice(0,300)+')');nt.style.cssText='color:var(--mute);font-size:12px';row.appendChild(nt)}
   }
-  else if(r.err==='login'&&(r.skipped||updNoAsk())){
-    // ログインしていないので飛ばした(自分で選んだか、「聞かずに飛ばす」の設定)。エラーにはしない
+  else if(r.err==='login'&&r.skipped){
+    // ログインしていないので、自分で「飛ばす」を選んだ。エラーにはしない
     (a.nSkip=a.nSkip||[]).push(NAMES[k]);
     row.appendChild(el('span','','– '+NAMES[k]+':ログインしていないため飛ばしました'));
     row.style.color='var(--mute)';
