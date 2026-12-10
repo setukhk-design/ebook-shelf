@@ -285,25 +285,31 @@ function goneBox(){
   gd.ontoggle=function(){goneOpen=gd.open};
   gd.appendChild(el('summary','','完全に削除した本('+gone.list.length+'冊)'));
   gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。'));
-  // 選ぶ欄(本ごと・まとめて)。選んだらすぐ保存する
+  // 選ぶ欄(本ごと・まとめて)。「本の開き方」と同じく、1回押すだけで選べるボタンの形のラジオボタン。選んだらすぐ保存する
+  var GSHORT={ask:'見つかったら聞く',skip:'読み込まない',add:'本棚に戻す'},gi=0,grps=[];
   function pick(val,lab,on){
-    var s=document.createElement('select');s.setAttribute('aria-label',lab);
-    if(val==null){var o0=el('option','','選ぶ');o0.value='';s.appendChild(o0)}
-    Object.keys(GMODE).forEach(function(k){var o=el('option','',GMODE[k]);o.value=k;s.appendChild(o)});
-    s.value=val==null?'':val;
-    s.onchange=function(){if(s.value)on(s.value)};
-    return s
+    var g=el('div','mopt'),nm='gm_'+(gi++);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',lab);
+    Object.keys(GMODE).forEach(function(k){
+      var lb=el('label',''),r=document.createElement('input');
+      r.type='radio';r.name=nm;r.value=k;r.checked=val===k;
+      if(GSHORT[k]!==GMODE[k])lb.title=GMODE[k];
+      r.onchange=function(){if(r.checked)on(k)};
+      lb.appendChild(r);lb.appendChild(el('span','',GSHORT[k]));g.appendChild(lb)
+    });
+    return g
   }
-  // 選んだら保存するだけで、画面は作り直さない(選ぶ欄からフォーカスが外れないように)
-  var sels=[];
+  function check(g,v){[].forEach.call(g.querySelectorAll('input'),function(r){r.checked=r.value===v})}
+  // 「まとめて変更」は、すべての本が同じ扱いのときだけ、その扱いを選んだ形にする
+  function allMode(){var m=gone.list.length?gone.list[0].mode:null;return gone.list.every(function(x){return x.mode===m})?m:null}
+  // 選んだら保存するだけで、画面は作り直さない(選ぶ欄からフォーカスが外れないように)。「元に戻す」で戻せる
   function setMode(list,m,msg){
     var u=snap();list.forEach(function(x){x.mode=m});save();
-    sels.forEach(function(p){p[0].value=p[1].mode});
+    grps.forEach(function(p){check(p[0],p[1].mode)});check(as,allMode());
     toast(msg,u)
   }
   var all=el('div','gonerow goneall');
   all.appendChild(el('span','a','まとめて変更'));
-  var as=pick(null,'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。');as.value=''});
+  var as=pick(allMode(),'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。')});
   all.appendChild(as);
   gd.appendChild(all);
   var ul=el('ul','gonelist');
@@ -313,7 +319,7 @@ function goneBox(){
     if(NAMES[x.store])nmw.appendChild(el('small','',NAMES[x.store]));
     li.appendChild(nmw);
     var ps=pick(x.mode,x.title+' を読み込んだときの扱い',function(m){setMode([x],m,'「'+x.title+'」を「'+GMODE[m]+'」にしました。')});
-    sels.push([ps,x]);li.appendChild(ps);
+    grps.push([ps,x]);li.appendChild(ps);
     ul.appendChild(li)
   });
   gd.appendChild(ul);
