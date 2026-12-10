@@ -147,7 +147,7 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('click',function(e){
   if(!$('#view').classList.contains('fold')||document.querySelector('dialog[open]'))return;
   var t=e.target;if(!t||!t.closest)return;
-  if(t.closest('button,a,input,select,textarea,label,summary,[contenteditable],[role=menu],[tabindex],dialog,details,.book,.cw,.menu,#toast,.outzone,#gq,#tabset,.updlogin'))return;
+  if(t.closest('button,a,input,select,textarea,label,summary,[contenteditable],[role=menu],[tabindex],dialog,details,.book,.cw,.menu,#toast,.outzone,#tabset,.updlogin'))return;
   // メニューが開いていたときの「外を押して閉じる」は、戻らずに閉じるだけにする
   if(menuWasOpen)return;
   if(String(window.getSelection?window.getSelection():'').length)return;

@@ -222,7 +222,7 @@ input[type=search],input[type=text],textarea,select{
 .gonelist{list-style:none;margin:8px 0 0;padding:0}
 .gonerow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .goneall{border-top:0;justify-content:flex-start}
-.gonerow .mopt{flex-wrap:wrap;max-width:100%}
+.gonerow .mopt{max-width:100%}
 .gonenm{flex:1 1 220px;min-width:0;font-size:14px;overflow-wrap:anywhere}
 .gonenm small{display:block;color:var(--mute);font-size:12px}
 /* ログインしていないサービスを、ログインして読み込むか飛ばすか(読み込みの結果の下) */
@@ -234,13 +234,10 @@ input[type=search],input[type=text],textarea,select{
 /* チェックボックスとことば(ことばを押してもチェックできる) */
 .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13px;margin:8px 0 0;cursor:pointer}
 .chk input{width:auto;margin:0}
-/* 読み込んだ本に、完全に削除した本があったときの「本棚に戻すか」(読み込むボタンの下) */
+/* タブの設定の欄(#tabset)の枠と見出し */
 .gq{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--k);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 .gq h2{font-size:16px;margin:0 0 4px}
 .gq h2:focus{outline:none}
-.gql{list-style:none;padding:0;max-height:260px}
-.gql li:last-child .cr{border-bottom:0}
-.gql .cr{padding:10px;cursor:pointer}
 .gq .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .list .book.newf{display:block}
 .list .cover.newfw{aspect-ratio:auto;height:64px;flex-direction:row}
@@ -422,14 +419,15 @@ a.cover{text-decoration:none}
 html.popopen body *{pointer-events:none}
 html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #toast *,html.popopen dialog,html.popopen dialog *{pointer-events:auto}
 /* 本の開き方:サービス名と、2つから選ぶボタン(中身はラジオボタン。選んだほうを塗る)。
-   名前の幅は一番長い「少年ジャンプ＋」(7文字)に合わせ、ボタンの位置をそろえる */
+   名前の幅は一番長い「少年ジャンプ＋」(7文字)に合わせ、ボタンの位置をそろえる。412px 幅のスマホでも名前とボタンが1行に入る大きさにする */
 .mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.morow{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
-.mon{min-width:7em;font-size:14px;color:var(--ink)}
-.mopt{display:inline-flex;gap:4px;padding:4px;background:var(--bg);border-radius:10px}
+.morow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mon{min-width:7em;font-size:13px;color:var(--ink)}
+/* セグメントコントロール(本の開き方・完全に削除した本):ボタンの幅は、いちばん長いことばに合わせてそろえる */
+.mopt{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--bg);border-radius:10px}
 .mopt label{position:relative;display:block;cursor:pointer}
 .mopt input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.mopt span{display:flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.mopt span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:32px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;color:var(--mute)}
 .mopt input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mopt input:focus-visible+span{outline:2px solid var(--k);outline-offset:1px}
 /* 同期の欄:小見出し(コピーの「送る」「置き換える」)・入力欄の下の補足・「同期中」の印 */

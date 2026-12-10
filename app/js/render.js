@@ -202,7 +202,7 @@ var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'];
 // その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは UIガイドライン.md
 var goneOpen=false;
 // 完全に削除した本の扱い(gone の mode)。表示名
-var GMODE={ask:'見つかったら聞く',skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
+var GMODE={skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
 function renderTrash(g){
   // 空のときは、お気に入りタブなどと同じ枠で「空です」を出す(完全に削除した本の欄の下に)
   if(!trash.length){
@@ -287,7 +287,7 @@ function goneBox(){
   gd.appendChild(el('summary','','完全に削除した本('+gone.list.length+'冊)'));
   gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。フォルダに入っていた本は、フォルダごとにまとめて選べます。'));
   // 選ぶ欄(本ごと・まとめて)。「本の開き方」と同じく、1回押すだけで選べるボタンの形のラジオボタン。選んだらすぐ保存する
-  var GSHORT={ask:'見つかったら聞く',skip:'読み込まない',add:'本棚に戻す'},gi=0,grps=[];
+  var GSHORT={skip:'読み込まない',add:'本棚に戻す'},gi=0,grps=[];
   function pick(val,lab,on){
     var g=el('div','mopt'),nm='gm_'+(gi++);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',lab);
     Object.keys(GMODE).forEach(function(k){

@@ -122,7 +122,7 @@ try{
   if(!Array.isArray(trash))trash=[]
 }catch(e){trash=[]}
 // 完全に削除した本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みで見つかったときの扱いを決める。
-// mode:'ask'(見つかったら、本棚に戻すか聞く)・'skip'(読み込まない)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
+// mode:'skip'(読み込まない。完全に削除したときはこれ)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
 // list:[{asin,url,store,title,at,mode,grp}]。grp:入っていたフォルダの名前(一覧ではフォルダごとにまとめて扱う。goneGroups)。
 // 同期・コピー・バックアップでもそろえる。本棚にある本は一覧に残さない(「本を追加」で入れ直したときなど、本棚に戻ったら外す。pruneGone)
 var GKEY='ebookshelf:gone',
@@ -137,8 +137,8 @@ function normGone(g){
       store:typeof x.store==='string'?x.store:'',
       title:x.title.slice(0,200),
       at:+x.at||0,
-      // 前の版の ask:true は「聞く」、それ以外(チェックを入れたときだけ覚えていた本など)は「読み込まない」
-      mode:x.mode==='ask'||x.mode==='skip'||x.mode==='add'?x.mode:(x.ask===true?'ask':'skip')
+      // 「次の読み込みで本棚に戻す」のほかは「読み込まない」(前の版の「見つかったら聞く」(ask)も)
+      mode:x.mode==='add'?'add':'skip'
     };
     if(typeof x.grp==='string'&&x.grp)y.grp=x.grp.slice(0,100);
     o.list.push(y)
@@ -154,7 +154,7 @@ function forgetTrash(x){
     if(!b||typeof b.title!=='string')return;
     var u=b.url||'',st=b.store||'';
     if(goneOf(b.asin||'',u,st,b.title))return;
-    var y={asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'ask'},gn=grpOf(b,x);
+    var y={asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'skip'},gn=grpOf(b,x);
     if(gn)y.grp=gn.slice(0,100);
     gone.list.push(y)
   })

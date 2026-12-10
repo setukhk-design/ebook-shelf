@@ -216,7 +216,6 @@ function updFinish(cancelled,err){
   else if(a.nFail)t+=' 時間をおいて、もう一度お試しください。';
   m.style.color=(cancelled||a.nLogin||a.nFail)?'var(--ko)':'var(--mute)';m.textContent=t;
   box.hidden=!box.children.length;updAcc=null;
-  askGone();
 }
 // 前の版の拡張機能:全部の結果をまとめて返す
 function updDone(res,err){

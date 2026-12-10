@@ -98,10 +98,9 @@ function mergeArr(arr,auto){
       return;
     }
     if(!tt||inTrash(a,u,st,tt))return;
-    // 完全に削除した本:「読み込まない」は追加しない。「聞く」は読み込みのあとで本棚に戻すか聞く(askGone)。
+    // 完全に削除した本:「読み込まない」は追加しない。
     // 「次の読み込みで本棚に戻す」は、ふつうに追加して一覧から外す(候補のときは、取り込んだときに外す)
     var gx=goneOf(a,u,st,tt);
-    if(gx&&gx.mode==='ask'){if(!goneQ.some(function(q){return q.g===gx}))goneQ.push({g:gx,b:b});return}
     if(gx&&gx.mode!=='add')return;
     if(gx&&auto)ungone(a,u,st,tt);
     if(auto){
@@ -130,46 +129,11 @@ function mergeArr(arr,auto){
 }
 // 完全に削除した本の一覧から、同じ本を外す(本棚に戻したとき)
 function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk(y,a,u,st,tt)})}
-// 読み込みで見つかった、完全に削除した本(「見つかったら聞く」のもの)。[{g:goneの項目, b:読み込んだ本, on:チェック}]
-var goneQ=[],gqCur=[];
-// 見つかったら、読み込むボタンの下に「本棚に戻すか」を出す(モーダルにはしない)。
-// チェックした本は本棚に戻し、しなかった本は「読み込まない」にする。「あとで決める」なら何も変えない。
-// フォルダに入っていた本は、ゴミ箱タブの「完全に削除した本」と同じく、フォルダごとに1つのチェックにまとめる
-function askGone(){
-  if(!goneQ.length)return;
-  goneQ.forEach(function(x){if(!gqCur.some(function(y){return y.g===x.g}))gqCur.push(x)});goneQ=[];
-  var list=$('#gq_list'),ok=$('#gq_ok');list.replaceChildren();
-  function cnt(){var n=gqCur.filter(function(x){return x.on}).length;ok.textContent=n?'チェックした'+n+'冊を本棚に戻す':'どれも本棚に戻さない'}
-  goneGroups(gqCur,function(x){return x.g}).forEach(function(gr){
-    var li=document.createElement('li'),lb=el('label','cr'),cb=document.createElement('input'),gs=gr.list.map(function(x){return x.g}),sub=goneSub(gs);
-    cb.type='checkbox';cb.checked=gr.list.every(function(x){return x.on});
-    cb.onchange=function(){gr.list.forEach(function(x){x.on=cb.checked});cnt()};
-    lb.appendChild(cb);lb.appendChild(el('span','',gr.name||gs[0].title));if(sub)lb.appendChild(el('small','',sub));
-    li.appendChild(lb);list.appendChild(li)
-  });
-  $('#gq_t').textContent='完全に削除した本が'+gqCur.length+'冊ありました';
-  cnt();
-  var p=$('#gq'),wasHidden=p.hidden;p.hidden=false;
-  // 出たことが分かるように、見出しにフォーカスを移す(読み上げでも分かるように)
-  if(wasHidden){p.scrollIntoView({block:'nearest'});$('#gq_t').focus({preventScroll:true})}
-}
-function gqClose(){gqCur=[];$('#gq').hidden=true;$('#gq_list').replaceChildren()}
-$('#gq_ok').onclick=function(){
-  var u=snap(),q=gqCur,put=q.filter(function(x){return x.on});
-  gone.list=gone.list.filter(function(y){return !put.some(function(x){return x.g===y})});
-  q.forEach(function(x){if(!x.on)x.g.mode='skip'});
-  gqClose();
-  var r=put.length?mergeArr(put.map(function(x){return x.b}),true):{added:0};
-  save();render();
-  toast(put.length?r.added+'冊を本棚に戻しました。':q.length+'冊は本棚に戻さず、今後も読み込みません。',u)
-};
-// 「あとで決める」:何も変えず、次に読み込んだときにまた聞く
-$('#gq_x').onclick=gqClose;
 function showCand(arr){
   var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
   var m=$('#lstMsg');m.style.color='var(--mute)';
   m.textContent=cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':'');
-  drawCand();askGone();
+  drawCand();
 }
 function drawCand(){
   var box=$('#cands');box.replaceChildren();if(!cand.length)return;
