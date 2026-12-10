@@ -153,8 +153,8 @@ function bookCard(b){
     cv.onclick=tg;cv.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}};
     return wrapCv(card);
   }
-  card.appendChild(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}));
-  // 編集ボタンは表紙の右下
+  // お気に入りの ☆ は表紙の左下、編集ボタンは表紙の右下(表紙の下の行の両端)
+  meta.insertBefore(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}),meta.firstChild);
   var e=el('button','ed','✎');
   e.type='button';
   e.title='編集';
@@ -441,7 +441,7 @@ function render(){
     var msg;
     if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
     else if(ct&&!ctf)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。'+(ct.type==='kind'?'本の種類は、本の ✎ か「選択」→「まとめて編集」で付けられます。':'');
-    else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
+    else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左下の ☆ を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
     else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';
     else msg=Object.keys(fdata).length?'条件に合うフォルダがありません。':'まだフォルダがありません。左上の「＋ 空フォルダ」で作れます。';
@@ -483,7 +483,7 @@ function render(){
     // 左下:フォルダの中(直下)の本のうち、読了済みの冊数(読了済みの本があるときだけ)
     var inb=books.filter(function(b){return inFolder(b,id)}),dn=inb.filter(function(b){return b.done}).length;
     if(dn)meta.appendChild(el('span','a','✓ 読了 '+dn+'/'+inb.length));
-    if(!selMode)t.appendChild(favBtn(!!d.fav,'フォルダ「'+d.name+'」',function(){if(d.fav)delete d.fav;else d.fav=true}));
+    if(!selMode)meta.insertBefore(favBtn(!!d.fav,'フォルダ「'+d.name+'」',function(){if(d.fav)delete d.fav;else d.fav=true}),meta.firstChild);
     if(!selMode){
       var fe=el('button','ed','✎');
       fe.type='button';

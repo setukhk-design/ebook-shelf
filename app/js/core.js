@@ -277,11 +277,10 @@ function fitCover(cv,im){
     if(r>0)cv.style.setProperty('--ar',String(Math.min(1,Math.max(.5,r))))
   });
 }
-// 表紙と、その上に重ねる ☆ を1つの枠(.cw)にまとめる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
+// 表紙を1つの枠(.cw)に入れる。本棚では高さの違う表紙を上下のまん中に置き、下の ✎ の行は段の下にそろえるため
 function wrapCv(card){
   var cv=card.querySelector(':scope>.cover');if(!cv)return card;
   var w=el('div','cw');card.insertBefore(w,cv);w.appendChild(cv);
-  [].forEach.call(card.querySelectorAll(':scope>.fav'),function(x){w.appendChild(x)});
   return card;
 }
 function isApp(b){return MOBILE?mApp(b):!!(b.asin&&b.app)}
