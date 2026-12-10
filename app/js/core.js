@@ -123,7 +123,8 @@ try{
 }catch(e){trash=[]}
 // 完全に削除した本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みで見つかったときの扱いを決める。
 // mode:'ask'(見つかったら、本棚に戻すか聞く)・'skip'(読み込まない)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
-// list:[{asin,url,store,title,at,mode}]。同期・コピー・バックアップでもそろえる
+// list:[{asin,url,store,title,at,mode}]。同期・コピー・バックアップでもそろえる。
+// 本棚にある本は一覧に残さない(「本を追加」で入れ直したときなど、本棚に戻ったら外す。pruneGone)
 var GKEY='ebookshelf:gone',
   gone={list:[]};
 function normGone(g){
@@ -143,6 +144,7 @@ function normGone(g){
   return o
 }
 try{gone=normGone(JSON.parse(localStorage.getItem(GKEY)||'null'))}catch(e){gone=normGone(null)}
+pruneGone();
 // ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を覚える
 function forgetTrash(x){
   if(!x)return;
@@ -153,7 +155,23 @@ function forgetTrash(x){
     gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'ask'})
   })
 }
+// 本棚に戻った本(「本を追加」で入れ直した・ゴミ箱やバックアップから戻した・同期でそろえたなど)を、完全に削除した本の一覧から外す。
+// 開いたときと保存のたびに確かめる。同じ本かの見方は sameBk と同じ(本棚の本の ASIN・URL・ストアとタイトルを目印にして、一度に比べる)
+function pruneGone(){
+  if(!gone.list.length)return;
+  var k={};
+  books.forEach(function(b){
+    if(!b||typeof b.title!=='string')return;
+    if(b.asin){k['a:'+b.asin]=1;return}
+    if(b.url)k['u:'+b.url.split('#')[0]]=1;
+    if(b.store!=='other')k['t:'+(b.store||'')+'|'+b.title]=1
+  });
+  gone.list=gone.list.filter(function(y){
+    return !((y.asin&&k['a:'+y.asin])||(y.url&&k['u:'+y.url.split('#')[0]])||k['t:'+y.store+'|'+y.title])
+  })
+}
 function save(){
+  pruneGone();
   try{
     localStorage.setItem(KEY,JSON.stringify(books));
     localStorage.setItem(FKEY,JSON.stringify(fdata));
