@@ -87,8 +87,9 @@ var KINDS=['漫画','小説','ライトノベル','雑誌','実用書','写真�
     ['実用書',new RegExp(KPRW,'i')]
   ];
 function autoKind(b){
-  // ジャンプ＋の「定期購読者限定コンテンツ」はその他、雑誌の号(読む画面が /magazine/…)は雑誌
-  if(b.store==='jumpplus'&&b.ser==='定期購読者限定コンテンツ')return 'その他';
+  // 自動では、分からないものはどの種類にもしない(「その他」にもしない)。
+  // ジャンプ＋の「定期購読者限定コンテンツ」は中身が分からないので種類なし(漫画のサービスでも漫画にしない)。雑誌の号(読む画面が /magazine/…)は雑誌
+  if(b.store==='jumpplus'&&b.ser==='定期購読者限定コンテンツ')return '';
   if(b.store==='jumpplus'&&/^https:\/\/shonenjumpplus\.com\/magazine\//.test(b.url||''))return '雑誌';
   if(KAUTO[b.store])return '漫画';
   var t=String(b.title||'');
