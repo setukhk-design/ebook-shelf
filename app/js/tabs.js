@@ -8,7 +8,7 @@ var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
 var TBASE={tabAll:'すべて',tabUnf:'フォルダなし',tabFav:'★ お気に入り',tabTrash:'ゴミ箱'};
 // 自分のタブの中身
-var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ',author:'著者',kind:'種類',recent:'最近追加した本'};
+var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ(すべてのフォルダ)',author:'著者',kind:'種類',recent:'最近追加した本'};
 // 「最近追加した本」の日数
 var RDAYS=[[7,'7日'],[30,'30日'],[90,'90日'],[365,'1年']];
 function rdayName(v){var r=RDAYS.filter(function(x){return x[0]===+v})[0];return r?r[1]:v+'日'}
@@ -40,7 +40,7 @@ function tabName(tid){
 // 自分のタブの中身の説明(設定欄に出す)
 function ctabDesc(c){
   if(c.type==='store')return 'サービス:'+(NAMES[c.v]||c.v);
-  if(c.type==='folder')return 'フォルダ:'+(fdata[c.v]?fpath(c.v):'(なくなったフォルダ)');
+  if(c.type==='folder')return 'すべてのフォルダ';
   if(c.type==='author')return '著者:'+c.v;
   if(c.type==='kind')return '種類:'+c.v;
   if(c.type==='recent')return 'ここ'+rdayName(c.v)+'に追加した本';
@@ -62,17 +62,16 @@ function seriesFolders(){
   books.forEach(function(b){if(b.grp)b.fids.forEach(function(i){if(fdata[i])r[i]=1})});
   return r
 }
-// フォルダのタブで開いているフォルダか(そのフォルダか、その中のフォルダを開いているとき)
-function inCtabFolder(c){
-  if(view!=='all'||!folder||!fdata[c.v])return false;
-  for(var x=folder,n=0;x&&n<50;n++){if(x===c.v)return true;x=fdata[x]?fdata[x].parent:''}
-  return false
+// いま開いているのが「フォルダ」タブか(すべてのフォルダを並べ、フォルダを開くと「すべて」と同じく中を見られる)。
+// 前の版で作ったフォルダのタブ(1つのフォルダを選んでいた。v)も、このタブとして扱う
+function ctFolderView(){
+  var c=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
+  return !!c&&c.type==='folder'
 }
 // 自分のタブを押したとき
 function openCtab(c){
   sel={};selF={};selMode=false;
-  if(c.type==='folder'){view='all';folder=fdata[c.v]?c.v:''}
-  else{view='c:'+c.id;folder=''}
+  view='c:'+c.id;folder='';
   render()
 }
 function mkCtab(c){
@@ -88,26 +87,25 @@ tcfg.custom.forEach(function(c){document.querySelector('.tabs').appendChild(mkCt
 (function(){
   var s=tcfg.start;if(!s||s==='tabAll'||tcfg.hide.indexOf(s)>-1||tabGone(s))return;
   var c=ctab(s);
-  if(c){if(c.type==='folder'){if(fdata[c.v]){view='all';folder=c.v}}else view='c:'+c.id}
+  if(c)view='c:'+c.id;
   else if(s==='tabFav')view='fav';
   else if(s==='tabUnf')view='unfiled';
   else if(s==='tabTrash')view='trash';
 })();
 // タブの名前・数・選ばれているか・隠すかを直す(render から呼ぶ)
 function tabsUi(){
-  var fc=tcfg.custom.filter(function(c){return c.type==='folder'&&inCtabFolder(c)})[0];
   var cnt={
     tabAll:fkids('').length+books.filter(function(b){return !b.fids.length}).length,
     tabUnf:books.filter(function(b){return !b.fids.length}).length,
     tabFav:books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length,
     tabTrash:trash.length
   };
-  var on={tabAll:view==='all'&&!fc,tabUnf:view==='unfiled',tabFav:view==='fav',tabTrash:view==='trash'};
+  var on={tabAll:view==='all',tabUnf:view==='unfiled',tabFav:view==='fav',tabTrash:view==='trash'};
   tcfg.custom.forEach(function(c){
     var t='tc_'+c.id;
-    // フォルダのタブは「すべて」と同じく、開いたときに並ぶ数(中のフォルダ+本)
-    cnt[t]=c.type==='folder'?(fdata[c.v]?fkids(c.v).length+books.filter(function(b){return inFolder(b,c.v)}).length:0):books.filter(function(b){return ctabHit(c,b)}).length;
-    on[t]=c.type==='folder'?fc===c:view==='c:'+c.id;
+    // フォルダのタブは、開いたときに並ぶフォルダの数(いちばん上の階層)
+    cnt[t]=c.type==='folder'?fkids('').length:books.filter(function(b){return ctabHit(c,b)}).length;
+    on[t]=view==='c:'+c.id;
   });
   [].forEach.call(document.querySelectorAll('.tabs .tab'),function(b){
     b.textContent=tabName(b.id)+' '+(cnt[b.id]||0);
@@ -196,20 +194,17 @@ function drawTabset(){
   ks.value=kv;if(!ks.value)ks.value='unread';
   tsKind()
 }
-// 新しいタブ:中身に合わせて、選ぶ欄(サービス・フォルダ)か入力欄(著者)を出す
+// 新しいタブ:中身に合わせて、選ぶ欄(サービス・種類・期間)か入力欄(著者)を出す。フォルダのタブは、すべてのフォルダを出すので選ばない
 function tsKind(){
   var k=$('#ts_kind').value,vs=$('#ts_vs'),vi=$('#ts_vi'),lb=$('#ts_vl'),vw=$('#ts_vw');
   vs.replaceChildren();
-  vw.hidden=['store','folder','author','kind','recent'].indexOf(k)<0;
+  vw.hidden=['store','author','kind','recent'].indexOf(k)<0;
   $('#ts_add').textContent=k.indexOf('b:')===0?'タブを戻す':'タブを作る';
   vs.hidden=k==='author';vi.hidden=k!=='author';
   if(k==='store'){
     usedStores().forEach(function(s){addOpt(vs,s,NAMES[s]||s)});
     if(!vs.options.length)Object.keys(NAMES).forEach(function(s){addOpt(vs,s,NAMES[s])});
     lb.textContent='サービス';lb.htmlFor='ts_vs'
-  }else if(k==='folder'){
-    Object.keys(fdata).map(function(i){return [i,fpath(i)]}).sort(function(a,b){return a[1].localeCompare(b[1],'ja')}).forEach(function(p){addOpt(vs,p[0],p[1])});
-    lb.textContent='フォルダ';lb.htmlFor='ts_vs'
   }else if(k==='author'){
     lb.textContent='著者(名前の一部でもよい)';lb.htmlFor='ts_vi'
   }else if(k==='kind'){
@@ -234,10 +229,10 @@ $('#ts_add').onclick=function(){
     toast('「'+tabName(t)+'」タブを戻しました。');
     return
   }
-  if(k==='store'||k==='folder'||k==='kind'||k==='recent'){v=$('#ts_vs').value;if(!v){err.textContent=k==='folder'?'フォルダがまだありません。先にフォルダを作ってください。':'サービスを選んでください。';return}}
+  if(k==='store'||k==='kind'||k==='recent'){v=$('#ts_vs').value;if(!v){err.textContent='サービスを選んでください。';return}}
   if(k==='author'){v=$('#ts_vi').value.trim();if(!v){err.textContent='著者の名前を入れてください。';$('#ts_vi').focus();return}}
   var nm=$('#ts_name').value.trim().slice(0,30);
-  if(!nm)nm=k==='store'?NAMES[v]:k==='folder'?fdata[v].name:k==='author'||k==='kind'?v:k==='recent'?'最近追加('+rdayName(v)+')':k==='unread'?'未読了':'読了済み';
+  if(!nm)nm=k==='store'?NAMES[v]:k==='folder'?'フォルダ':k==='author'||k==='kind'?v:k==='recent'?'最近追加('+rdayName(v)+')':k==='unread'?'未読了':'読了済み';
   var c={id:uid(),name:nm.slice(0,30),type:k,v:v};
   tcfg.custom.push(c);tcSave();
   document.querySelector('.tabs').appendChild(mkCtab(c));

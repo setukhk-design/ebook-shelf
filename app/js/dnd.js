@@ -16,7 +16,7 @@ function disband(id){
   toast('フォルダ「'+nm+'」を解除しました。',u)
 }
 $('#dis').onclick=function(){disband(folder)};
-function curParent(){return (view==='all'&&folder)?folder:''}
+function curParent(){return ((view==='all'||ctFolderView())&&folder)?folder:''}
 function dndOk(){return !selMode}
 function clearDrop(){
   document.querySelectorAll('.dropt,.ins-a,.ins-b').forEach(function(x){x.classList.remove('dropt','ins-a','ins-b')})

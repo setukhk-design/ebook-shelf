@@ -339,15 +339,17 @@ function render(){
   // 自分のタブがなくなっていたら「すべて」に戻る
   var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
   if(view.indexOf('c:')===0&&!ct)view='all';
-  // 自分のタブでは、シリーズのフォルダを開いているときだけ「← 上へ」などを出す(上へ戻るとタブの一覧に戻る)
-  var lvl=view==='all'||(!!ct&&!!folder),inFold=lvl&&!!folder;
+  // 自分のタブでは、シリーズのフォルダを開いているときだけ「← 上へ」などを出す(上へ戻るとタブの一覧に戻る)。
+  // 「フォルダ」タブ(ctf)は、すべてのフォルダを並べ、フォルダを開くと「すべて」と同じく階層をたどれる
+  var ctf=!!ct&&ct.type==='folder';
+  var lvl=view==='all'||ctf||(!!ct&&!!folder),inFold=lvl&&!!folder;
   $('#crumb').hidden=!inFold;
   $('#back').hidden=!inFold;$('#fedit').hidden=!inFold;$('#dis').hidden=!inFold;
   $('#view').className=inFold?'fold':'';
   var bc=$('#bc');bc.replaceChildren();
   if(lvl){
     var path=[],cc=folder;
-    if(ct)path=[folder];
+    if(ct&&!ctf)path=[folder];
     else while(cc&&fdata[cc]&&path.length<12){path.unshift(cc);cc=fdata[cc].parent}
     var crumb=function(label,id,last){
       var x;
@@ -401,7 +403,7 @@ function render(){
     byName=function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')};
   var list=all;
   if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
-  else if(ct){
+  else if(ct&&!ctf){
     // 自分のタブ:条件に合う本。取り込みでシリーズのフォルダにまとめた本は、そのフォルダにまとめて出す(検索中は本を1冊ずつ出す)。
     // フォルダを開くと、その中の、条件に合う本だけを出す
     var cb=list.filter(function(b){return ctabHit(ct,b)});
@@ -431,14 +433,14 @@ function render(){
   }
   curTiles=tiles;curItems=items.map(function(b){return b.id});
   // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(フォルダなしタブは紙書籍だけ)
-  var showNew=(view==='all'||view==='fav'||view==='unfiled')&&!selMode,
-    newKinds=view==='unfiled'?['paper']:['folder','paper'];
+  var showNew=(view==='all'||ctf||view==='fav'||view==='unfiled')&&!selMode,
+    newKinds=view==='unfiled'?['paper']:ctf&&!folder?['folder']:['folder','paper'];
   if(!tiles.length&&!items.length){
     g.className='';
     if(showNew){g.className=layout;g.appendChild(newTile(newKinds))}
     var msg;
     if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
-    else if(ct)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。'+(ct.type==='kind'?'本の種類は、本の ✎ か「選択」→「まとめて編集」で付けられます。':'');
+    else if(ct&&!ctf)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。'+(ct.type==='kind'?'本の種類は、本の ✎ か「選択」→「まとめて編集」で付けられます。':'');
     else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左上の ☆ を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
     else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';
