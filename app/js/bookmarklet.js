@@ -279,6 +279,40 @@ function ebsBookmarklet(S){
       })['catch'](fail);
     };
     dm();
+  }else if(/(^|\.)piccoma\.com$/.test(H)&&P.indexOf('/web/bookshelf')===0){
+    // ピッコマの本棚(購入作品):作品のIDはページに埋め込まれていて(_init_.data.purchase)、題名・作者・表紙は /web/bookshelf/product にまとめて聞く。
+    // 話読み・巻読みが混ざるので、本のリンクは作品ページ(/web/product/作品ID)にする。聞けなかったときは、画面に出ている作品から読み取る
+    var pi=window._init_,
+      pu=function(id){return 'https://piccoma.com/web/product/'+id},
+      ph=function(g){g=typeof g==='string'?g:'';return im(g.indexOf('//')===0?'https:'+g:g)};
+    var pids=(pi&&pi.data&&pi.data.purchase||[]).map(function(x){return String(x&&x.id||'')}).filter(function(x){return /^\d+$/.test(x)}),
+      pck=(document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)||[])[1]||'',
+      pq=0;
+    var pdom=function(){
+      [].forEach.call(document.querySelectorAll('a.PCM-product[href*="/web/product/"]'),function(a){
+        var m=(a.getAttribute('href')||'').match(/\/web\/product\/(\d+)/),
+          sp=a.querySelector('.PCOM-prdList_title span'),
+          ie=a.querySelector('img');
+        if(m&&(sp||ie))add((sp&&sp.textContent)||(ie&&ie.alt),'',pu(m[1]),'',ph(ie&&ie.getAttribute('data-original')))
+      });
+      if(!o.length){dom();return}
+      out()
+    };
+    var pp2=function(){
+      if(pq>=pids.length){if(!o.length){pdom();return}out();return}
+      prog();
+      var fd=new FormData();
+      fd.append('products',pids.slice(pq,pq+50).join(','));
+      fetch('/web/bookshelf/product',{method:'POST',credentials:'same-origin',cache:'no-cache',headers:pck?{'X-CSRFToken':pck}:{},body:fd}).then(js).then(function(d){
+        var ps=d&&d.status===0&&d.data&&d.data.products;
+        if(!Array.isArray(ps))throw 0;
+        ps.forEach(function(b){if(b&&/^\d+$/.test(String(b.id||''))&&b.title)add(b.title,'',pu(b.id),String(b.author||'').replace(/\s+/g,' ').trim(),ph(b.img))});
+        pq+=50;
+        setTimeout(pp2,400)
+      })['catch'](function(){o=[];s={};pdom()})
+    };
+    if(pi&&pi.login===false){document.title=T;alert('ピッコマにログインしてから押してください。');return}
+    if(pids.length)pp2();else pdom();
   }else if(H==='shonenjumpplus.com'&&P.indexOf('/my/bookshelf')===0){
     // 少年ジャンプ＋:購入済み雑誌(雑誌ごとの棚 → 号。号は雑誌の名前のフォルダにまとめる)と、購入済みコミックス。ページの HTML から読み取る
     var jd=function(u){

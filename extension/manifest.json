@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
   "name": "電子本棚 更新",
-  "version": "1.8.0",
-  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋の購入済みの本をまとめて取り込みます。楽天Kobo・hontoの本を電子本棚からすぐ読めるようにします。",
+  "version": "1.9.0",
+  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマの購入済みの本をまとめて取り込みます。楽天Kobo・hontoの本を電子本棚からすぐ読めるようにします。",
   "permissions": ["scripting", "storage"],
   "host_permissions": [
     "https://www.amazon.co.jp/*",
     "https://books.rakuten.co.jp/*",
     "https://book.dmm.com/*",
     "https://honto.jp/*",
-    "https://shonenjumpplus.com/*"
+    "https://shonenjumpplus.com/*",
+    "https://piccoma.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [

@@ -10,14 +10,21 @@ const SITES = {
   honto: { url: 'https://honto.jp/my/shelf.html?icl=2', ok: (u) => u.startsWith('https://honto.jp/my/shelf') },
   // ジャンプ＋は、ログインしていなくても同じアドレスのままのことがあるので、本棚の枠(.mypage-main)があるかも確かめる(dom)
   jumpplus: { url: 'https://shonenjumpplus.com/my/bookshelf', ok: (u) => u.startsWith('https://shonenjumpplus.com/my/bookshelf'), dom: '.mypage-main' },
+  // ピッコマは、ページに埋め込まれた 'login': true でログインしているかを見る(html)
+  piccoma: { url: 'https://piccoma.com/web/bookshelf/purchase', ok: (u) => u.startsWith('https://piccoma.com/web/bookshelf/purchase'), html: "'login':\\s*true" },
 };
 
-// 購入済み一覧のページを開けている(ログインしている)か。アドレスで調べ、dom があれば、その枠がページにあるかも調べる
+// 購入済み一覧のページを開けている(ログインしている)か。アドレスで調べ、dom があればその枠がページにあるか、
+// html があればページの HTML にその文字(正規表現)があるかも調べる
 async function isOk(s, tabId, url) {
   if (!SITES[s].ok(url || '')) return false;
-  if (!SITES[s].dom) return true;
+  if (!SITES[s].dom && !SITES[s].html) return true;
   try {
-    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: (q) => !!document.querySelector(q), args: [SITES[s].dom] });
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: (q, h) => (!q || !!document.querySelector(q)) && (!h || new RegExp(h).test(document.documentElement.innerHTML)),
+      args: [SITES[s].dom || '', SITES[s].html || ''],
+    });
     return !!(r && r.result);
   } catch (e) { return false; }
 }
@@ -276,6 +283,47 @@ async function grab(s) {
           o.push({ title: st, asin: '', url: b.product_url || '', author: sa, img: si });
         }
       }
+    } else if (s === 'piccoma') {
+      // ピッコマ:購入作品。作品のIDはページに埋め込まれていて(_init_.data.purchase)、題名・作者・表紙は /web/bookshelf/product にまとめて聞く。
+      // 話読み・巻読みが混ざるので、本のリンクは作品ページ(/web/product/作品ID)にする
+      let ini = window._init_;
+      if (!ini || !ini.data) {
+        const t = await fetch('/web/bookshelf/purchase', { credentials: 'include' }).then((r) => r.text());
+        const lm = t.match(/'login':\s*(true|false)/), pm = t.match(/purchase:\s*(\[[^\]]*\])/);
+        ini = { login: !!lm && lm[1] === 'true', data: { purchase: pm ? JSON.parse(pm[1]) : [] } };
+      }
+      if (!ini.login) return { ok: false, err: 'login', items: o };
+      const ids = (ini.data.purchase || []).map((x) => String((x && x.id) || '')).filter((x) => /^\d+$/.test(x));
+      const pu = (id) => 'https://piccoma.com/web/product/' + id;
+      const ck = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+      let how = '';
+      try {
+        for (let i = 0; i < ids.length; i += 50) {
+          const fd = new FormData();
+          fd.append('products', ids.slice(i, i + 50).join(','));
+          const d = await fetch('/web/bookshelf/product', { method: 'POST', credentials: 'same-origin', cache: 'no-cache', headers: ck ? { 'X-CSRFToken': ck } : {}, body: fd }).then(js);
+          const ps = d && d.status === 0 && d.data && d.data.products;
+          if (!Array.isArray(ps)) throw new Error('format');
+          ps.forEach((b) => {
+            if (!b || !/^\d+$/.test(String(b.id || '')) || !b.title) return;
+            const g = typeof b.img === 'string' ? (b.img.indexOf('//') === 0 ? 'https:' + b.img : b.img) : '';
+            o.push({ title: tt(b.title), asin: '', url: pu(b.id), author: tt(b.author || ''), img: im(g) });
+          });
+          if (i + 50 < ids.length) await sleep(400);
+        }
+        how = '作品の情報から';
+      } catch (e) {
+        // 聞けなかったときは、ページに並んでいる作品(表示されている分)から読み取る
+        o.length = 0;
+        document.querySelectorAll('a.PCM-product[href*="/web/product/"]').forEach((a) => {
+          const m = (a.getAttribute('href') || '').match(/\/web\/product\/(\d+)/), sp = a.querySelector('.PCOM-prdList_title span'), ie = a.querySelector('img');
+          const g = ie ? (ie.getAttribute('data-original') || '') : '';
+          if (m && (sp || ie)) o.push({ title: tt((sp && sp.textContent) || (ie && ie.alt)), asin: '', url: pu(m[1]), author: '', img: im(g.indexOf('//') === 0 ? 'https:' + g : g) });
+        });
+        how = '画面に出ている作品から(' + String((e && e.message) || e).slice(0, 60) + ')';
+      }
+      const all = +((ini.purchase_cnt || {}).all) || ids.length;
+      return { ok: true, items: o, note: how + ' ' + o.length + '/' + all + '作品' + (all > ids.length ? '(ページに載っている' + ids.length + '作品まで)' : '') };
     } else if (s === 'jumpplus') {
       // 少年ジャンプ＋:購入済み雑誌(雑誌ごとの棚 → 号)と、購入済みコミックス。ページの HTML から読み取る
       const doc = async (u) => {
