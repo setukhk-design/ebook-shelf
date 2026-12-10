@@ -127,7 +127,18 @@ layUi();
 $('#back').onclick=function(){folder=(view.indexOf('c:')===0||!fdata[folder])?'':(fdata[folder].parent||'');render()};
 // 押した瞬間にメニュー(並べ替え・表示など)が開いていたか(閉じる処理より先に調べる)
 var menuWasOpen=false;
-document.addEventListener('click',function(){menuWasOpen=[].some.call(document.querySelectorAll('.menu'),function(m){return !m.hidden})},true);
+document.addEventListener('click',function(){menuWasOpen=[].some.call(document.querySelectorAll('.menu'),function(m){return !m.hidden})||!$('#tabset').hidden},true);
+// 「タブの設定」の欄は、ほかのメニューと同じく、欄の外を押すと閉じる(Esc でも閉じる)。
+// 中のボタンを押すと欄を描き直すので、押されたものが消える前(キャプチャ)に、欄の中かどうかを調べる
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if($('#tabset').hidden||!t||!t.closest||document.querySelector('dialog[open]'))return;
+  if(t.closest('#tabset,#tabCfg,#toast'))return;
+  tsOpen(false)
+},true);
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!$('#tabset').hidden&&!document.querySelector('dialog[open]')){tsOpen(false);$('#tabCfg').focus()}
+});
 // フォルダを開いているとき、ボタンや本・フォルダ以外のところ(余白)を押すと、「← 上へ」と同じく一つ上に戻る。
 // 本と本のすきま・フォルダの枠の中の余白・ボタンの並びのすきまも含む。
 // 押せるもの(ボタン・リンク・入力欄など)、本・フォルダのカード、開いている「同期・追加・取り込み」などの中は除く
