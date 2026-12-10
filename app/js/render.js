@@ -36,7 +36,7 @@ function firstGuide(){
   };
   w.appendChild(el('p','gt','まだ本がありません'));
   if(ext){
-    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマで買った本が、まとめて本棚に入ります。'));
+    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマ・LINE マンガで買った本が、まとめて本棚に入ります。'));
     var b=el('button','btn','↻ ストアから本を読み込む');
     b.type='button';
     b.onclick=function(e){e.stopPropagation();$('#upd').click()};
@@ -188,13 +188,13 @@ var LISTS={
   dmm:[['本棚','https://book.dmm.com/shelf/']],
   ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['トップページ','https://www.cmoa.jp/']],booklive:[['トップページ','https://booklive.jp/']],
   bookwalker:[['トップページ','https://bookwalker.jp/']],honto:[['My本棚','https://honto.jp/my/shelf.html?icl=2']],reader:[['トップページ','https://ebookstore.sony.jp/']],
-  gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['トップページ','https://manga.line.me/']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
+  gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['本棚','https://manga.line.me/member/bookshelf']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
   kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
 };
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma'];
+var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'];
 // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
 // ゴミ箱タブ:上に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)、
 // いちばん下に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)。UIの決まりは UIガイドライン.md

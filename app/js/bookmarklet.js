@@ -279,6 +279,30 @@ function ebsBookmarklet(S){
       })['catch'](fail);
     };
     dm();
+  }else if(H==='manga.line.me'&&P.indexOf('/member/bookshelf')===0){
+    // LINE マンガの本棚(単行本):/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
+    // 話読み・巻読みが混ざるので、本のリンクは本の詳細ページ(/book/detail?id=本のID)にする。読めなかったときは、画面に出ている本から読み取る
+    var lu=function(id){return 'https://manga.line.me/book/detail?id='+id},
+      lg=1;
+    var ldom=function(){
+      [].forEach.call(document.querySelectorAll('a[data-book_id]'),function(a){
+        var id=a.getAttribute('data-book_id')||'',ie=a.querySelector('img');
+        if(/^\w+$/.test(id))add(a.getAttribute('data-title')||a.getAttribute('title')||(ie&&ie.alt),'',lu(id),'',im(ie&&ie.getAttribute('src')))
+      });
+      if(!o.length){dom();return}
+      out()
+    };
+    var lp=function(){
+      prog();
+      fetch('/api/member/bookshelf?word=&sort_type=0&sort=0&page='+lg,{credentials:'include',cache:'no-cache'}).then(js).then(function(d){
+        var r=d&&d.result,it=r&&r.history;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(b){if(b&&/^\w+$/.test(String(b.id||''))&&(b.name||b.product_name)&&(b.type===undefined||+b.type===0))add(b.name||b.product_name,'',lu(b.id),au(b.author_name).replace(/\s+/g,' ').trim(),im(b.thumbnail))});
+        if(it.length&&r.pager&&r.pager.hasNext&&lg<300){lg++;setTimeout(lp,400)}else{if(!o.length){ldom();return}out()}
+      })['catch'](function(){o=[];s={};ldom()})
+    };
+    if(window.OPTION&&OPTION.isLoggedIn===false){document.title=T;alert('LINE マンガにログインしてから押してください。');return}
+    lp();
   }else if(/(^|\.)piccoma\.com$/.test(H)&&P.indexOf('/web/bookshelf')===0){
     // ピッコマの本棚(購入作品):作品のIDはページに埋め込まれていて(_init_.data.purchase)、題名・作者・表紙は /web/bookshelf/product にまとめて聞く。
     // 話読み・巻読みが混ざるので、本のリンクは作品ページ(/web/product/作品ID)にする。聞けなかったときは、画面に出ている作品から読み取る

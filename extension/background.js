@@ -12,6 +12,8 @@ const SITES = {
   jumpplus: { url: 'https://shonenjumpplus.com/my/bookshelf', ok: (u) => u.startsWith('https://shonenjumpplus.com/my/bookshelf'), dom: '.mypage-main' },
   // ピッコマは、ページに埋め込まれた 'login': true でログインしているかを見る(html)
   piccoma: { url: 'https://piccoma.com/web/bookshelf/purchase', ok: (u) => u.startsWith('https://piccoma.com/web/bookshelf/purchase'), html: "'login':\\s*true" },
+  // LINE マンガは、ページに埋め込まれた isLoggedIn: true でログインしているかを見る(html)
+  linemanga: { url: 'https://manga.line.me/member/bookshelf', ok: (u) => u.startsWith('https://manga.line.me/member/bookshelf'), html: 'isLoggedIn:\\s*true' },
 };
 
 // 購入済み一覧のページを開けている(ログインしている)か。アドレスで調べ、dom があればその枠がページにあるか、
@@ -283,6 +285,36 @@ async function grab(s) {
           o.push({ title: st, asin: '', url: b.product_url || '', author: sa, img: si });
         }
       }
+    } else if (s === 'linemanga') {
+      // LINE マンガ:本棚(単行本)。/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
+      // 話読み・巻読みが混ざるので、本のリンクは本の詳細ページ(/book/detail?id=本のID)にする
+      if (window.OPTION && window.OPTION.isLoggedIn === false) return { ok: false, err: 'login', items: o };
+      const lu = (id) => 'https://manga.line.me/book/detail?id=' + id;
+      let how = '';
+      try {
+        for (let pg = 1; pg <= 300; pg++) {
+          const d = await fetch('/api/member/bookshelf?word=&sort_type=0&sort=0&page=' + pg, { credentials: 'include', cache: 'no-cache' }).then(js);
+          const r = d && d.result, it = r && r.history;
+          if (!Array.isArray(it)) throw new Error('format');
+          it.forEach((b) => {
+            if (!b || !/^\w+$/.test(String(b.id || '')) || !(b.name || b.product_name)) return;
+            if (b.type !== undefined && +b.type !== 0) return;
+            o.push({ title: tt(b.name || b.product_name), asin: '', url: lu(b.id), author: tt(au(b.author_name)), img: im(b.thumbnail) });
+          });
+          if (!it.length || !(r.pager && r.pager.hasNext)) break;
+          await sleep(400);
+        }
+        how = '本棚の一覧から';
+      } catch (e) {
+        // 読めなかったときは、ページに並んでいる本(表示されている分)から読み取る
+        o.length = 0;
+        document.querySelectorAll('a[data-book_id]').forEach((a) => {
+          const id = a.getAttribute('data-book_id') || '', ie = a.querySelector('img');
+          if (/^\w+$/.test(id)) o.push({ title: tt(a.getAttribute('data-title') || a.getAttribute('title') || (ie && ie.alt)), asin: '', url: lu(id), author: '', img: im(ie ? ie.getAttribute('src') || '' : '') });
+        });
+        how = '画面に出ている本から(' + String((e && e.message) || e).slice(0, 60) + ')';
+      }
+      return { ok: true, items: o, note: how + ' ' + o.length + '冊' };
     } else if (s === 'piccoma') {
       // ピッコマ:購入作品。作品のIDはページに埋め込まれていて(_init_.data.purchase)、題名・作者・表紙は /web/bookshelf/product にまとめて聞く。
       // 話読み・巻読みが混ざるので、本のリンクは作品ページ(/web/product/作品ID)にする
