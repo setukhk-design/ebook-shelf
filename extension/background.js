@@ -287,9 +287,10 @@ async function grab(s) {
       }
     } else if (s === 'linemanga') {
       // LINE マンガ:本棚(単行本)。/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
-      // 本のリンクは、本棚で本を押したときと同じく読む画面(/book/viewer?id=本のID)。アプリでしか読めない本(is_viewer_support が 0)は本の詳細ページ(/book/detail?id=)
+      // 本のリンクは本の詳細ページ(/book/detail?id=本のID)に、すぐ読むための目印(#ebs-read=本のID)を付けたもの(linemanga.js が読む画面を開く)。
+      // アプリでしか読めない本(is_viewer_support が 0)は目印を付けない
       if (window.OPTION && window.OPTION.isLoggedIn === false) return { ok: false, err: 'login', items: o };
-      const lu = (id, ap) => 'https://manga.line.me/book/' + (ap ? 'detail' : 'viewer') + '?id=' + id;
+      const lu = (id, ap) => 'https://manga.line.me/book/detail?id=' + id + (ap ? '' : '#ebs-read=' + id);
       let how = '';
       try {
         for (let pg = 1; pg <= 300; pg++) {

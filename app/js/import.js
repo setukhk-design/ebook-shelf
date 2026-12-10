@@ -85,9 +85,9 @@ function mergeArr(arr,auto){
       if(im&&(!x.img||(/^https:\/\//.test(x.img)&&x.img!==im))){x.img=im;ch=true}
       // 以前の取り込みで入れたDMMの巻一覧リンクは、作品ページ(ブラウザで読むがある)に置き換える
       if(u&&/\/volumes\/\?tab=purchased$/.test(x.url||'')&&x.url!==u){x.url=u;ch=true}
-      // 以前の取り込みで入れた LINE マンガの本の詳細ページは、読む画面に置き換える
-      if(u&&/^https:\/\/manga\.line\.me\/book\/viewer\?id=/.test(u)&&x.url===u.replace('/book/viewer?','/book/detail?')){x.url=u;ch=true}
-      // 楽天Koboのライブラリ検索リンク・hontoの作品ページに、すぐ読むための商品ID(#ebs-read=)を付ける
+      // 以前の取り込みで入れた LINE マンガの読む画面のリンク(直接は開けない)は、目印付きの本の詳細ページに置き換える
+      if(u&&/^https:\/\/manga\.line\.me\/book\/detail\?id=\w+#ebs-read=/.test(u)&&x.url===u.split('#')[0].replace('/book/detail?','/book/viewer?')){x.url=u;ch=true}
+      // 楽天Koboのライブラリ検索リンク・hontoや LINE マンガの作品ページに、すぐ読むための商品ID(#ebs-read=)を付ける
       if(u&&/#ebs-read=/.test(u)&&x.url!==u&&(/^https:\/\/books\.rakuten\.co\.jp\/e-book\/kobo\/library\//.test(x.url||'')||x.url===u.split('#')[0])){x.url=u;ch=true}
       // 以前はシリーズ名だけで取り込んでいたDMMの本(最新巻)は、巻数の付いたタイトルにする
       if(sn&&x.title===sn&&tt&&tt!==sn){x.title=tt.slice(0,200);ch=true}

@@ -281,9 +281,10 @@ function ebsBookmarklet(S){
     dm();
   }else if(H==='manga.line.me'&&P.indexOf('/member/bookshelf')===0){
     // LINE マンガの本棚(単行本):/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
-    // 本のリンクは、本棚で本を押したときと同じく読む画面(/book/viewer?id=本のID)。アプリでしか読めない本(is_viewer_support が 0)は本の詳細ページ(/book/detail?id=)。
+    // 本のリンクは本の詳細ページ(/book/detail?id=本のID)に、すぐ読むための目印(#ebs-read=本のID)を付けたもの(拡張機能が、本棚で表紙を押したときと同じく読む画面を開く)。
+    // アプリでしか読めない本(is_viewer_support が 0)は目印を付けない。
     // 読めなかったときは、画面に出ている本から読み取る(画面で本のIDが付いているのは、ブラウザで読める本だけ)
-    var lu=function(id,ap){return 'https://manga.line.me/book/'+(ap?'detail':'viewer')+'?id='+id},
+    var lu=function(id,ap){return 'https://manga.line.me/book/detail?id='+id+(ap?'':'#ebs-read='+id)},
       lg=1;
     var ldom=function(){
       [].forEach.call(document.querySelectorAll('a[data-book_id]'),function(a){

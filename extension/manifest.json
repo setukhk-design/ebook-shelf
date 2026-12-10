@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "電子本棚 更新",
-  "version": "1.10.0",
-  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマ・LINE マンガの購入済みの本をまとめて取り込みます。楽天Kobo・hontoの本を電子本棚からすぐ読めるようにします。",
+  "version": "1.10.1",
+  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマ・LINE マンガの購入済みの本をまとめて取り込みます。楽天Kobo・honto・LINE マンガの本を電子本棚からすぐ読めるようにします。",
   "permissions": ["scripting", "storage"],
   "host_permissions": [
     "https://www.amazon.co.jp/*",
@@ -17,6 +17,7 @@
   "content_scripts": [
     { "matches": ["file:///*", "https://setukhk-design.github.io/ebook-shelf/*"], "js": ["content.js"], "run_at": "document_idle" },
     { "matches": ["https://books.rakuten.co.jp/e-book/kobo/library/*"], "js": ["kobo.js"], "run_at": "document_start" },
-    { "matches": ["https://honto.jp/ebook/pd_*"], "js": ["honto.js"], "run_at": "document_start" }
+    { "matches": ["https://honto.jp/ebook/pd_*"], "js": ["honto.js"], "run_at": "document_start" },
+    { "matches": ["https://manga.line.me/book/detail*"], "js": ["linemanga.js"], "run_at": "document_start" }
   ]
 }
