@@ -18,10 +18,13 @@
       window.postMessage({ src: 'ebs-ext', type: 'done', cancelled: false, error: String(x && x.message || x) }, '*');
       return;
     }
+    var my = port;
     port.onMessage.addListener(function (m) {
       if (!m || !m.type) return;
       if (m.type === 'done') finished = true;
       window.postMessage({ src: 'ebs-ext', type: m.type, store: m.store, i: m.i, n: m.n, result: m.result, cancelled: m.cancelled, again: !!m.again }, '*');
+      // 終わったら接続を閉じる(閉じないと、次の「読み込む」を受け付けず、ずっと読み込み中になる。1.7.1 で修正)
+      if (m.type === 'done') { try { my.disconnect(); } catch (x) { /* もう切れている */ } if (port === my) port = null; }
     });
     port.onDisconnect.addListener(function () {
       // 終わりの知らせがないまま切れたら、途中で終わったことにする
@@ -29,7 +32,7 @@
         var err = chrome.runtime.lastError ? String(chrome.runtime.lastError.message || 'error') : '';
         window.postMessage({ src: 'ebs-ext', type: 'done', cancelled: true, error: err }, '*');
       }
-      port = null;
+      if (port === my) port = null;
     });
     port.postMessage({ type: 'start', stores: stores, ask: e.data.ask === true });
   });

@@ -16,8 +16,19 @@ function updSel(){
     return Array.isArray(a)?a.filter(function(k){return UPD.indexOf(k)>-1}):null
   }catch(e){return null}
 }
+// 読み込みを始めても拡張機能から返事がないとき(前の読み込みの接続が残っている古い版など)、ずっと読み込み中にしない
+var updWatch=0;
+function updWatchStart(){
+  clearTimeout(updWatch);
+  updWatch=setTimeout(function(){
+    if(!updBusy||(updAcc&&Object.keys(updAcc.done).length))return;
+    updFinish(false,'拡張機能から返事がありません');
+  },30000)
+}
 window.addEventListener('message',function(e){
   if(e.source!==window||!e.data||e.data.src!=='ebs-ext')return;
+  // 拡張機能から何か届いたら、見張りは止める
+  if(e.data.type!=='ready')clearTimeout(updWatch);
   if(e.data.type==='ready'){
     var was=$('#updbar').hidden;
     $('#updbar').hidden=false;
@@ -122,6 +133,7 @@ function startUpd(st){
   updAcc={total:0,fill:0,grp:0,nLogin:0,nFail:0,nSkip:[],done:{}};
   updStatus('読み込み中…('+st.map(function(k){return NAMES[k]}).join('・')+'の購入済み一覧を確認しています。数十秒かかることがあります)');
   window.postMessage({src:'ebs-page',type:'update',stores:st,ask:!updNoAsk()},'*');
+  updWatchStart();
 }
 $('#updStop').onclick=function(){
   if(!updBusy)return;
