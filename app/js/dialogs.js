@@ -38,14 +38,13 @@ function openFd(id,parent,fav){
   allFolders().forEach(function(p){if(!ex[p[0]])addOpt(sl,p[0],fpath(p[0]))});
   sl.value=id?(fdata[id].parent||''):(parent||'');
   $('#f_i').value='';$('#f_err').textContent='';$('#f_rm').hidden=!(id&&fdata[id].img);
-  fdDelArm=false;$('#f_del').hidden=!id;$('#f_del').textContent='フォルダをゴミ箱へ';
+  $('#f_del').hidden=!id;$('#f_del').textContent='フォルダをゴミ箱へ';
   fd.showModal();
 }
-// フォルダをゴミ箱に入れる:2回押しで実行。中のフォルダ・本ごとゴミ箱へ
-var fdDelArm=false,fdFav=false;
+// フォルダをゴミ箱に入れる:1回押すと、中のフォルダ・本ごとゴミ箱へ(お知らせの「元に戻す」で戻せる)
+var fdFav=false;
 $('#f_del').onclick=function(){
   if(!fdId||!fdata[fdId])return;
-  if(!fdDelArm){fdDelArm=true;this.textContent='もう一度押すと中の本ごとゴミ箱へ';return}
   var u=snap(),nm=fdata[fdId].name,dd=descendants(fdId),p=trashFolder(fdId),tx=trash[trash.length-1];
   if(folder===fdId||dd[folder])folder=p;
   fd.close();save();render();toast('フォルダ「'+nm+'」を中の本'+tx.bks.length+'冊と一緒にゴミ箱に移しました。',u);
@@ -81,8 +80,6 @@ function selFIds(){return Object.keys(selF).filter(function(i){return fdata[i]})
 // 選んだ本・フォルダをゴミ箱へ(フォルダは中のフォルダ・本ごと)
 $('#sDel').onclick=function(){
   var n=selIds().length,fs=selFIds();if(!n&&!fs.length)return;
-  var lb=[n?n+'冊':'',fs.length?fs.length+'フォルダ(中の本ごと)':''].filter(Boolean).join('・');
-  if(!sdArm){sdArm=true;this.textContent='もう一度押すと'+lb+'をゴミ箱へ';return}
   var u=snap(),nb0=books.length,nf0=Object.keys(fdata).length;
   // 消える本(選んだ本と、選んだフォルダの中の本)
   var gone={};Object.keys(sel).forEach(function(i){gone[i]=1});
@@ -177,7 +174,7 @@ $('#e_l').oninput=function(){
 };
 var ed=$('#ed');
 function openEd(b){
-  editId=b.id;delArm=false;
+  editId=b.id;
   $('#e_t').value=b.title;$('#e_a').value=b.author||'';$('#e_l').value=b.asin||b.url||'';
   $('#e_app').checked=!!b.app;
   $('#e_appw').hidden=MOBILE||!b.asin;
@@ -217,7 +214,6 @@ $('#e_rf').onclick=function(){
 };
 $('#e_rm').onclick=function(){rmImg=true;this.hidden=true};
 $('#e_del').onclick=function(){
-  if(!delArm){delArm=true;this.textContent='もう一度押すとゴミ箱へ';return}
   var u=snap(),dt=(books.filter(function(x){return x.id===editId})[0]||{}).title||'';
   trashBooks([editId]);save();ed.close();render();toast('「'+dt+'」をゴミ箱に入れました。',u);
 };

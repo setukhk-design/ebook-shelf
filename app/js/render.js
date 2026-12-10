@@ -397,7 +397,6 @@ function render(){
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
   $('#sDel').textContent='ゴミ箱へ';
-  sdArm=false;
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';
   var al=$('#al');
