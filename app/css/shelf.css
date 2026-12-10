@@ -13,9 +13,8 @@
   --line:#cdd8d6;
   --acc:#14343b;
   --accink:#f6f9f8;
-  /* 強調(選択した本・ドラッグ先・押している「選択」ボタン・キーボード操作中の枠)。背景の緑がかった灰色になじむ緑青。
-     背景・上に乗せる文字(--accink)との差は 4.5:1 以上 */
-  --k:#2f6f5e;
+  /* 強調(選択した本・ドラッグ先・押している「選択」ボタン・キーボード操作中の枠)。本棚の基本色と同じにして、どの色の表紙の上でも見えるようにする */
+  --k:#14343b;
   --ko:#b3202a;
   color-scheme:light;
   box-sizing:border-box;
@@ -35,7 +34,7 @@
     --line:#274146;
     --acc:#e4efed;
     --accink:#0f1b1e;
-    --k:#6cc0a6;
+    --k:#e4efed;
     --ko:#ef6b73;
     color-scheme:dark
   }
@@ -52,7 +51,7 @@
   --line:#274146;
   --acc:#e4efed;
   --accink:#0f1b1e;
-  --k:#6cc0a6;
+  --k:#e4efed;
   --ko:#ef6b73;
   color-scheme:dark
 }
@@ -616,7 +615,10 @@ dialog input,dialog select{margin-bottom:10px}
   justify-content:center
 }
 .meta .ed:hover{background:var(--line);color:var(--ink)}
-#outzone.dropt,#crumb .dropt{outline:3px dashed var(--k);outline-offset:2px}
+/* フォルダの外に出す枠:画面の上と下の真ん中に、広めの帯で出す(指やマウスで狙いやすく) */
+.outzone{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:999;width:min(640px,calc(100vw - 24px));min-height:88px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 20px;border:2px dashed var(--ctl);border-radius:14px;background:var(--panel);color:var(--ink);font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.outzone.bot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.outzone.dropt,#crumb .dropt{outline:3px dashed var(--k);outline-offset:2px}
 #bc{flex:1 1 auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .fold{
   --mute:var(--foldmute);

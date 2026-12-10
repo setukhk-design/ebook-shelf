@@ -21,7 +21,9 @@ function dndOk(){return !selMode}
 function clearDrop(){
   document.querySelectorAll('.dropt,.ins-a,.ins-b').forEach(function(x){x.classList.remove('dropt','ins-a','ins-b')})
 }
-function endDrag(){drag=null;$('#outzone').hidden=true;clearDrop()}
+// 外に出す枠(画面の上と下)
+function outZones(on){document.querySelectorAll('.outzone').forEach(function(z){z.hidden=!on})}
+function endDrag(){drag=null;outZones(false);clearDrop()}
 // フォルダの中から外(fid のフォルダ、'' なら一番上)へ出す
 function outTo(it,fid){
   var cp=curParent();if(!cp)return;
@@ -46,11 +48,12 @@ function outTarget(elm,getFid){
 }
 function upFid(){return fdata[folder]?(fdata[folder].parent||''):''}
 outTarget($('#outzone'),upFid);
+outTarget($('#outzone2'),upFid);
 outTarget($('#back'),upFid);
 function startDrag(card,item){
   drag=item;card.classList.add('dragging');
-  // フォルダの中にいるときは「外に出す」枠を出す(ドラッグ開始と同時に画面を変えると止まることがあるので少し遅らせる)
-  if(curParent())setTimeout(function(){if(drag)$('#outzone').hidden=false},0);
+  // フォルダの中にいるときは「外に出す」枠を画面の上と下に出す(ドラッグ開始と同時に画面を変えると止まることがあるので少し遅らせる)
+  if(curParent())setTimeout(function(){if(drag)outZones(true)},0);
 }
 function mkDnd(card,item){
   if(!dndOk())return;

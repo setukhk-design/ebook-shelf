@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261211j">
-<script src="app/js/head.js?v=20261211j"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261211k">
+<script src="app/js/head.js?v=20261211k"></script>
 </head>
 <body>
 <main>
@@ -257,7 +257,9 @@
   </div>
 
   <div class="bar" id="dupbar" hidden style="border:1px solid var(--ko);border-radius:10px;padding:8px 12px;margin-bottom:12px"><span id="dupmsg" style="color:var(--ko);font-size:14px"></span><button class="btn ghost" id="dupbtn" type="button" style="margin-left:auto;padding:5px 12px;font-size:13px"></button></div>
-  <div id="outzone" hidden style="position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:999;padding:16px 28px;border:2px dashed var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)">ここにドロップすると、フォルダの外に出します</div>
+  <!-- フォルダの中でドラッグしているときだけ、画面の上と下の真ん中に「外に出す」枠を出す(app/js/dnd.js) -->
+  <div id="outzone" class="outzone" hidden>ここにドロップすると、フォルダの外に出します</div>
+  <div id="outzone2" class="outzone bot" hidden>ここにドロップすると、フォルダの外に出します</div>
   <div id="grid" class="grid"></div>
   </div>
 
@@ -385,17 +387,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261211j"></script>
-<script src="app/js/render.js?v=20261211j"></script>
-<script src="app/js/tabs.js?v=20261211j"></script>
-<script src="app/js/menus.js?v=20261211j"></script>
-<script src="app/js/dnd.js?v=20261211j"></script>
-<script src="app/js/dialogs.js?v=20261211j"></script>
-<script src="app/js/import.js?v=20261211j"></script>
-<script src="app/js/copy.js?v=20261211j"></script>
-<script src="app/js/sync.js?v=20261211j"></script>
-<script src="app/js/bookmarklet.js?v=20261211j"></script>
-<script src="app/js/extension.js?v=20261211j"></script>
-<script src="app/js/main.js?v=20261211j"></script>
+<script src="app/js/core.js?v=20261211k"></script>
+<script src="app/js/render.js?v=20261211k"></script>
+<script src="app/js/tabs.js?v=20261211k"></script>
+<script src="app/js/menus.js?v=20261211k"></script>
+<script src="app/js/dnd.js?v=20261211k"></script>
+<script src="app/js/dialogs.js?v=20261211k"></script>
+<script src="app/js/import.js?v=20261211k"></script>
+<script src="app/js/copy.js?v=20261211k"></script>
+<script src="app/js/sync.js?v=20261211k"></script>
+<script src="app/js/bookmarklet.js?v=20261211k"></script>
+<script src="app/js/extension.js?v=20261211k"></script>
+<script src="app/js/main.js?v=20261211k"></script>
 </body>
 </html>
