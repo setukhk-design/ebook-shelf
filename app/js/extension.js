@@ -31,6 +31,7 @@ window.addEventListener('message',function(e){
     var was=$('#updbar').hidden;
     $('#updbar').hidden=false;
     $('#bmbar').hidden=true;
+    $('#extnag').hidden=true;
     placeLs();
     if(was&&!books.length)render()
   }
@@ -223,3 +224,38 @@ function updDone(res,err){
   if(!err)(updReq.length?updReq:Object.keys(res)).forEach(function(k){updRow(k,res[k])});
   updFinish(false,err);
 }
+
+// パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(スマホ・タブレットや、ほかのブラウザでは使えないので出さない)。
+// 「表示しない」を押したら、この端末では出さない(ebookshelf:extnag)
+(function(){
+  var KEY='ebookshelf:extnag',ua=navigator.userAgent,edge=/Edg\//.test(ua),
+    chromium=/(Chrome|Chromium|Edg)\//.test(ua)&&!/OPR\/|Firefox\//.test(ua);
+  if(MOBILE||!chromium)return;
+  try{if(localStorage.getItem(KEY)==='off')return}catch(e){}
+  // ブックマークのボタンを出すかの判定(bookmarklet.js、0.7秒後)のあとで、拡張機能から返事がなければ出す
+  setTimeout(function(){if($('#updbar').hidden)$('#extnag').hidden=false},900);
+  $('#extnag_x').onclick=function(){
+    $('#extnag').hidden=true;
+    try{localStorage.setItem(KEY,'off')}catch(e){}
+    toast('拡張機能のお知らせを出さないようにしました。入れ方は README の「拡張機能」に書いてあります。')
+  };
+  $('#extnag_go').onclick=function(){
+    var ol=$('#extd_steps'),file=location.protocol==='file:',mg=edge?'edge://extensions':'chrome://extensions';
+    ol.replaceChildren();
+    var li=function(){var x=el('li','');[].forEach.call(arguments,function(a){x.appendChild(typeof a==='string'?document.createTextNode(a):a)});ol.appendChild(x);return x};
+    if(file)li('この本棚のファイル(ebook-shelf.html)と同じフォルダにある「extension」フォルダを使います。');
+    else{
+      var a=el('a','','ここから ZIP をダウンロード');a.href='https://github.com/setukhk-design/ebook-shelf/archive/refs/heads/main.zip';a.rel='noopener';
+      li(a,'し、右クリックの「すべて展開」で展開します。中の「extension」フォルダを、消さない場所(ドキュメントなど)に置きます(拡張機能はこのフォルダから読み込まれるので、あとで消さないでください)。');
+    }
+    var cp=el('button','btn ghost','コピー');cp.type='button';cp.style.cssText='padding:2px 10px;font-size:12px;margin-left:6px';
+    cp.onclick=function(){try{navigator.clipboard.writeText(mg);cp.textContent='コピーしました'}catch(e){}};
+    li('新しいタブのアドレス欄に ',el('b','',mg),' と入れて開きます(このページからは直接開けません)。',cp);
+    li(edge?'左のメニューの「開発者モード」をオンにします。':'右上の「デベロッパー モード」をオンにします。');
+    li(edge?'「展開して読み込み」':'「パッケージ化されていない拡張機能を読み込む」','を押して、「extension」フォルダを選びます。');
+    if(file)li('「電子本棚 更新」の「詳細」を開き、「ファイルの URL へのアクセスを許可する」をオンにします。');
+    li('この本棚を再読み込みすると、「↻ ストアから本を読み込む」ボタンが出ます。');
+    $('#extd').showModal()
+  };
+  $('#extd_x').onclick=function(){$('#extd').close()};
+})();

@@ -540,6 +540,10 @@ dialog .row .btn{padding:6px 12px;font-size:13px}
 dialog input,dialog select{margin-bottom:10px}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
 .bar select{width:auto}
+/* 拡張機能をすすめるお知らせ(取り込むボタンの下) */
+.extnag{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:-8px}
+.extnag .a{flex:1 1 320px;margin:0}
+.extnag .btn{padding:6px 12px;font-size:13px}
 .cr input{margin:0}
 .dragging{opacity:.4}
 .dropt .cover{outline:3px dashed var(--k);outline-offset:3px}

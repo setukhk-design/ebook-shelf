@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261211l">
-<script src="app/js/head.js?v=20261211l"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261211m">
+<script src="app/js/head.js?v=20261211m"></script>
 </head>
 <body>
 <main>
@@ -27,6 +27,12 @@
   <div class="bar" id="bmbar" hidden>
     <button class="btn" id="bmOpen" type="button">↻ ストアから本を取り込む</button>
     <span class="a">ブックマークを使って、購入済みの本をまとめて取り込めます</span>
+  </div>
+  <!-- パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(app/js/extension.js。「表示しない」で出さなくなる) -->
+  <div class="bar extnag" id="extnag" hidden>
+    <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など7つのサービスの本をまとめて読み込めます(ブックマークより手軽です)。</span>
+    <button class="btn" id="extnag_go" type="button">入れ方を見る</button>
+    <button class="btn ghost" id="extnag_x" type="button">表示しない</button>
   </div>
   <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに app/js/menus.js が移す。どちらも出ないときは下の lsbar) -->
   <div class="bar" id="lsbar" hidden></div>
@@ -337,6 +343,13 @@
   <p class="a" style="margin:10px 0 0">全ページ分を読み取ると電子本棚が開き、まだない本が追加されます(ストアにログインしている必要があります)。</p>
   <div class="row"><button class="btn ghost" id="bmd_x" type="button">閉じる</button></div>
 </dialog>
+<!-- 拡張機能の入れ方(app/js/extension.js が、ブラウザと本棚の開き方に合わせて手順を書く) -->
+<dialog id="extd" aria-label="拡張機能の入れ方">
+  <p class="t" style="margin:0 0 6px">拡張機能「電子本棚 更新」の入れ方</p>
+  <p class="a" style="margin:0 0 4px">最初に一度だけ。パソコンの Chrome・Edge で使えます。</p>
+  <ol id="extd_steps" class="a" style="margin:0 0 8px;padding-left:20px;line-height:1.7"></ol>
+  <div class="row"><button class="btn ghost" id="extd_x" type="button">閉じる</button></div>
+</dialog>
 <!-- 同期で本がたくさん消えそうなとき、そろえる前に確かめる(いたずら・まちがいで本棚を消されないように) -->
 <dialog id="sg" aria-label="同期の確認">
   <p class="t" style="margin:0 0 8px">本棚の本がたくさん消えます</p>
@@ -387,17 +400,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261211l"></script>
-<script src="app/js/render.js?v=20261211l"></script>
-<script src="app/js/tabs.js?v=20261211l"></script>
-<script src="app/js/menus.js?v=20261211l"></script>
-<script src="app/js/dnd.js?v=20261211l"></script>
-<script src="app/js/dialogs.js?v=20261211l"></script>
-<script src="app/js/import.js?v=20261211l"></script>
-<script src="app/js/copy.js?v=20261211l"></script>
-<script src="app/js/sync.js?v=20261211l"></script>
-<script src="app/js/bookmarklet.js?v=20261211l"></script>
-<script src="app/js/extension.js?v=20261211l"></script>
-<script src="app/js/main.js?v=20261211l"></script>
+<script src="app/js/core.js?v=20261211m"></script>
+<script src="app/js/render.js?v=20261211m"></script>
+<script src="app/js/tabs.js?v=20261211m"></script>
+<script src="app/js/menus.js?v=20261211m"></script>
+<script src="app/js/dnd.js?v=20261211m"></script>
+<script src="app/js/dialogs.js?v=20261211m"></script>
+<script src="app/js/import.js?v=20261211m"></script>
+<script src="app/js/copy.js?v=20261211m"></script>
+<script src="app/js/sync.js?v=20261211m"></script>
+<script src="app/js/bookmarklet.js?v=20261211m"></script>
+<script src="app/js/extension.js?v=20261211m"></script>
+<script src="app/js/main.js?v=20261211m"></script>
 </body>
 </html>
