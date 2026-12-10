@@ -423,6 +423,7 @@ function hashImport(){
     var arr=JSON.parse(t);if(!Array.isArray(arr))throw 0;
     var u=snap(),r=mergeArr(arr,true);
     toast((r.added?r.added+'冊を本棚に追加しました。':'新しい本はありませんでした。')+(r.fill?'(登録済みの'+r.fill+'冊の著者・表紙などを更新)':'')+(r.grouped?'(シリーズの'+r.grouped+'冊をフォルダにまとめました)':''),(r.added||r.fill||r.grouped)?u:undefined);
+    askGone();
   }).catch(function(){toast('取り込めませんでした。もう一度、ストアのページでブックマークを押してください。')});
 }
 hashImport();window.addEventListener('hashchange',hashImport);

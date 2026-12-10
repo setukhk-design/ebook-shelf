@@ -89,6 +89,9 @@ function mergeArr(arr,auto){
       return;
     }
     if(!tt||inTrash(a,u,st,tt))return;
+    // 完全に削除した本は追加しない。まだ聞いていない本は、読み込みのあとで本棚にまた置くか聞く(askGone)
+    var gx=goneOf(a,u,st,tt);
+    if(gx){if(gx.ask&&!goneQ.some(function(q){return q.g===gx}))goneQ.push({g:gx,b:b});return}
     if(auto){
       var nb={
         id:uid(),
@@ -112,11 +115,39 @@ function mergeArr(arr,auto){
   if(fill||added||gr.moved){save();render()}
   return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg};
 }
+// 読み込みで見つかった、完全に削除した本(まだ聞いていないもの)。[{g:goneの項目, b:読み込んだ本}]
+var goneQ=[];
+// 完全に削除した本が見つかったら、本棚にまた置くか聞く。チェックした本は置き、しなかった本は今後は聞かずに読み込まない
+function askGone(){
+  if(!goneQ.length||$('#gq').open)return;
+  var q=goneQ;goneQ=[];
+  var list=$('#gq_list'),ok=$('#gq_ok');list.replaceChildren();
+  function cnt(){var n=q.filter(function(x){return x.on}).length;ok.textContent=n?'チェックした'+n+'冊を本棚に置く':'本棚に置かない'}
+  q.forEach(function(x){
+    var lb=el('label','cr'),cb=document.createElement('input');cb.type='checkbox';x.on=false;
+    cb.onchange=function(){x.on=cb.checked;cnt()};
+    lb.appendChild(cb);lb.appendChild(el('span','',x.g.title));lb.appendChild(el('small','',NAMES[x.g.store]||''));
+    list.appendChild(lb)
+  });
+  $('#gq_msg').textContent='ゴミ箱で完全に削除した本が'+q.length+'冊、ストアの購入済みの本にありました。本棚にまた置く本にチェックを入れてください。チェックしなかった本は、今後は聞かずに読み込みません(ゴミ箱タブの「完全に削除した本」から、また読み込めるようにできます)。';
+  cnt();
+  ok.onclick=function(){
+    var u=snap(),put=q.filter(function(x){return x.on});
+    gone.list=gone.list.filter(function(y){return !put.some(function(x){return x.g===y})});
+    q.forEach(function(x){if(!x.on)x.g.ask=false});
+    var r=put.length?mergeArr(put.map(function(x){return x.b}),true):{added:0};
+    $('#gq').close();save();render();
+    toast(put.length?r.added+'冊を本棚にまた置きました。':q.length+'冊は本棚に置きません。今後も読み込みません。',u)
+  };
+  // 「あとで決める」:何も変えず、次に読み込んだときにまた聞く
+  $('#gq_x').onclick=function(){$('#gq').close()};
+  $('#gq').showModal()
+}
 function showCand(arr){
   var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
   var m=$('#lstMsg');m.style.color='var(--mute)';
   m.textContent=cand.length+'件の新しい候補が見つかりました。'+(cand.length?'取り込む本にチェックを入れてください。':'')+(fill?'（登録済みの'+fill+'冊の、著者・表紙・リンクを更新しました）':'');
-  drawCand();
+  drawCand();askGone();
 }
 function drawCand(){
   var box=$('#cands');box.replaceChildren();if(!cand.length)return;
@@ -333,9 +364,9 @@ $('#imp').onclick=function(){
         tn++;
       }
     });
-    // 読み込まない本も、まだないものを足す(チェックの設定はこの本棚のまま)
+    // 完全に削除した本も、まだないものを足す
     if(raw&&!Array.isArray(raw)&&raw.gone)normGone(raw.gone).list.forEach(function(x){
-      if(!inGone(x.asin,x.url,x.store,x.title))gone.list.push(x)
+      if(!goneOf(x.asin,x.url,x.store,x.title))gone.list.push(x)
     });
     // 読み込んだ本も、巻数の付いたシリーズはフォルダにまとめる
     var gr=groupSeries({});

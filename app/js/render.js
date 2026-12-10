@@ -225,15 +225,7 @@ var goneOpen=false;
 function renderTrash(g){
   g.className=layout;
   var head=el('div','trhead');head.style.gridColumn='1/-1';
-  head.appendChild(el('p','a','削除した本とフォルダです。「元に戻す」で本棚に戻せます。ゴミ箱にある本は、「ストアから本を読み込む」や取り込みでも追加されません。'));
-  // 完全に削除した本も、今後読み込まないか(ほかの端末とも同期・コピーでそろう)
-  var kl=el('label','a'),kc=document.createElement('input');
-  kc.type='checkbox';
-  kc.checked=gone.on;
-  kc.onchange=function(){gone.on=kc.checked;save()};
-  kl.appendChild(kc);
-  kl.appendChild(document.createTextNode(' 完全に削除した本は、今後も「ストアから本を読み込む」や取り込みで追加しない'));
-  kl.style.cssText='flex:1 1 100%;cursor:pointer';
+  head.appendChild(el('p','a','ゴミ箱に入れた本とフォルダです。時間がたっても消えません。「元に戻す」で本棚に戻せます。ゴミ箱にある本は、「ストアから本を読み込む」や取り込みでも追加されません。「完全に削除」した本は、次に読み込んで見つかったときに、本棚にまた置くか聞きます。'));
   var emp=el('button','btn ghost','ゴミ箱を空にする'),earm=false;emp.type='button';
   emp.onclick=function(){
     if(!earm){earm=true;emp.textContent='もう一度押すとゴミ箱を空にします';return}
@@ -243,18 +235,17 @@ function renderTrash(g){
     trash=[];
     save();
     render();
-    toast(n+'件を完全に削除しました。'+(gone.on?'今後は読み込みません。':''),u)
+    toast(n+'件を完全に削除しました。',u)
   };
   head.appendChild(emp);
-  head.appendChild(kl);
-  // 読み込まない本の一覧。「読み込めるようにする」で外す
+  // 完全に削除した本の一覧。「読み込めるようにする」で外すと、次に読み込んだときに聞かずに追加する
   if(gone.list.length){
     var gd=el('details',''),gl=el('div','');
     gd.open=goneOpen;
     gd.ontoggle=function(){goneOpen=gd.open};
     gd.style.cssText='flex:1 1 100%;margin:4px 0 0';
-    gd.appendChild(el('summary','','読み込まない本 '+gone.list.length+'冊'));
-    gd.appendChild(el('p','a','完全に削除したため、読み込んでも追加しない本です。「読み込めるようにする」を押すと、次に読み込んだときに、また本棚に追加されます。'));
+    gd.appendChild(el('summary','','完全に削除した本 '+gone.list.length+'冊'));
+    gd.appendChild(el('p','a','「次に見つかったら聞く」の本は、次に読み込んだときに、本棚にまた置くか聞きます。「読み込まない」の本は、聞かずに読み込みません。「読み込めるようにする」を押すと、次に読み込んだときに、聞かずに本棚に追加されます。'));
     var ga=el('button','btn ghost','すべて読み込めるようにする');
     ga.type='button';
     ga.onclick=function(){var u=snap(),n=gone.list.length;gone.list=[];save();render();toast(n+'冊を、また読み込めるようにしました。',u)};
@@ -263,7 +254,7 @@ function renderTrash(g){
       var row=el('div','');
       row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px';
       row.appendChild(el('span','',x.title));
-      var sv=el('span','',NAMES[x.store]||'');sv.style.color='var(--mute)';row.appendChild(sv);
+      var sv=el('span','',(NAMES[x.store]?NAMES[x.store]+'・':'')+(x.ask?'次に見つかったら聞く':'読み込まない'));sv.style.color='var(--mute)';row.appendChild(sv);
       var rb=el('button','btn ghost','読み込めるようにする');
       rb.type='button';
       rb.style.cssText='padding:4px 12px;font-size:13px';
@@ -313,7 +304,7 @@ function renderTrash(g){
       trash=trash.filter(function(y){return y!==x});
       save();
       render();
-      toast('「'+nm+'」を完全に削除しました。'+(gone.on?'今後は読み込みません。':''),u)
+      toast('「'+nm+'」を完全に削除しました。',u)
     };
     meta.appendChild(rb);meta.appendChild(db);card.appendChild(meta);
     g.appendChild(wrapCv(card));
@@ -370,13 +361,13 @@ function render(){
   $('#tabAll').textContent='すべて '+(fkids('').length+books.filter(function(b){return !b.fids.length}).length);
   $('#tabUnf').textContent='未分類 '+books.filter(function(b){return !b.fids.length}).length;
   $('#tabFav').textContent='★ お気に入り '+(books.filter(function(b){return b.fav}).length+Object.keys(fdata).filter(function(i){return fdata[i].fav}).length);
-  // ゴミ箱に何かあるとき(か、読み込まない本があるとき)だけ「ゴミ箱」タブを出す
+  // ゴミ箱に何かあるとき(か、完全に削除した本があるとき)だけ「ゴミ箱」タブを出す
   $('#tabTrash').hidden=!trash.length&&!gone.list.length;
   $('#tabTrash').textContent='ゴミ箱 '+trash.length;
   $('#tabTrash').setAttribute('aria-selected',String(view==='trash'));
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
-  $('#sDel').textContent='削除';
+  $('#sDel').textContent='ゴミ箱に入れる';
   sdArm=false;
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';

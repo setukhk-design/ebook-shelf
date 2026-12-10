@@ -160,7 +160,7 @@
           <li>表紙の左右の端(リスト表示では上下の端)にドロップすると、その位置に移動できます。</li>
           <li>フォルダの中では、ドラッグ中に画面の上に出る枠や「← 上へ」にドロップすると、フォルダの外に出せます。</li>
           <li>フォルダを開いているとき、枠の外をクリックすると、一つ上に戻ります。</li>
-          <li>削除・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
+          <li>ゴミ箱に入れる・フォルダの解除・移動のあとに下に出るお知らせの「元に戻す」で、直前の状態に戻せます(10秒間)。</li>
           <li>⇅ の並べ替えの「未読了を上に」「読了済みを上に」で、読み終わっていない本・読み終わった本を先に並べられます(本の ✎ で「読了済み」にできます)。</li>
           <li>スマホ・タブレットでは、長押ししてからドラッグします。</li>
           <li>タブ(すべて・購入一覧など)も、ドラッグで好きな順番に並べ替えられます(スマホ・タブレットは長押ししてから)。</li>
@@ -184,7 +184,7 @@
     <button class="btn ghost" id="sAll" type="button">表示中をすべて選択</button>
     <button class="btn ghost" id="sNone" type="button">選択を解除</button>
     <span class="brk"></span>
-    <button class="btn ghost" id="sDel" type="button">削除</button>
+    <button class="btn ghost" id="sDel" type="button">ゴミ箱に入れる</button>
     <span class="a" id="sn"></span>
   </div>
 
@@ -223,7 +223,7 @@
     <button class="btn ghost" id="e_x" type="button">キャンセル</button>
     <button class="btn ghost" id="e_rf" type="button" hidden>フォルダから削除</button>
     <button class="del" id="e_rm" type="button">画像を削除</button>
-    <button class="del" id="e_del" type="button">削除</button>
+    <button class="del" id="e_del" type="button">ゴミ箱に入れる</button>
   </div>
 </dialog>
 <dialog id="fd" aria-label="フォルダの編集">
@@ -236,7 +236,7 @@
     <button class="btn" id="f_ok" type="button">保存</button>
     <button class="btn ghost" id="f_x" type="button">キャンセル</button>
     <button class="del" id="f_rm" type="button">画像を削除</button>
-    <button class="del" id="f_del" type="button">フォルダを削除</button>
+    <button class="del" id="f_del" type="button">フォルダをゴミ箱に入れる</button>
   </div>
 </dialog>
 
@@ -281,6 +281,16 @@
   <div class="row">
     <button class="btn" id="sg_keep" type="button">この端末の本棚を残す</button>
     <button class="btn ghost" id="sg_ok" type="button">ほかの端末にそろえる</button>
+  </div>
+</dialog>
+<!-- 読み込んだ本に、ゴミ箱で完全に削除した本があったとき、本棚にまた置くか聞く -->
+<dialog id="gq" aria-label="完全に削除した本">
+  <p class="t" style="margin:0 0 8px">完全に削除した本がありました</p>
+  <p class="a" id="gq_msg"></p>
+  <div class="cl" id="gq_list"></div>
+  <div class="row">
+    <button class="btn" id="gq_ok" type="button">本棚に置かない</button>
+    <button class="btn ghost" id="gq_x" type="button">あとで決める</button>
   </div>
 </dialog>
 <!-- コピー用のコード・同期の合言葉を、画面の真ん中に大きく出す -->

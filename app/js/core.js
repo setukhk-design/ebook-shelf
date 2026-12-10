@@ -81,12 +81,13 @@ try{
   trash=JSON.parse(localStorage.getItem(TKEY)||'[]');
   if(!Array.isArray(trash))trash=[]
 }catch(e){trash=[]}
-// 読み込まない本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みでも追加しない。
-// on:完全に削除した本を覚えるか(ゴミ箱タブのチェック)。list:[{asin,url,store,title,at}]。同期・コピー・バックアップでもそろえる
+// 完全に削除した本:ゴミ箱から完全に削除した本を覚えておく。次に「ストアから本を読み込む」や取り込みで見つかったら、
+// 本棚にまた置くか聞く(ask:true)。置かないと決めた本(ask:false)は、そのあと聞かずに読み込まない。
+// list:[{asin,url,store,title,at,ask}]。同期・コピー・バックアップでもそろえる
 var GKEY='ebookshelf:gone',
-  gone={on:false,list:[]};
+  gone={list:[]};
 function normGone(g){
-  var o={on:!!(g&&g.on===true),list:[]};
+  var o={list:[]};
   if(g&&Array.isArray(g.list))g.list.forEach(function(x){
     if(!x||typeof x.title!=='string')return;
     o.list.push({
@@ -94,20 +95,22 @@ function normGone(g){
       url:/^https?:\/\//i.test(x.url||'')?x.url:'',
       store:typeof x.store==='string'?x.store:'',
       title:x.title.slice(0,200),
-      at:+x.at||0
+      at:+x.at||0,
+      // 前の版(チェックを入れたときだけ覚えていた)の本は、読み込まないと決めた本として扱う
+      ask:x.ask===true
     })
   });
   return o
 }
 try{gone=normGone(JSON.parse(localStorage.getItem(GKEY)||'null'))}catch(e){gone=normGone(null)}
-// ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を、読み込まない本として覚える(チェックがオンのときだけ)
+// ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を覚える
 function forgetTrash(x){
-  if(!gone.on||!x)return;
+  if(!x)return;
   (x.t==='b'?[x.b]:(Array.isArray(x.bks)?x.bks:[])).forEach(function(b){
     if(!b||typeof b.title!=='string')return;
     var u=b.url||'',st=b.store||'';
-    if(inGone(b.asin||'',u,st,b.title))return;
-    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now()})
+    if(goneOf(b.asin||'',u,st,b.title))return;
+    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),ask:true})
   })
 }
 function save(){
@@ -354,11 +357,12 @@ function restoreTrash(x){
 function sameBk(y,a,u,st,tt){
   return (a&&y.asin===a)||(!a&&u&&!!y.url&&y.url.split('#')[0]===u.split('#')[0])||(!a&&st!=='other'&&y.store===st&&y.title===tt)
 }
-// ゴミ箱にある本か、読み込まない本(完全に削除した本)か。どちらも「ストアから本を読み込む」や取り込みでは追加しない
-function inGone(a,u,st,tt){return gone.list.some(function(y){return sameBk(y,a,u,st,tt)})}
+// 完全に削除した本のうち、同じ本(なければ null)
+function goneOf(a,u,st,tt){return gone.list.filter(function(y){return sameBk(y,a,u,st,tt)})[0]||null}
+// ゴミ箱にある本か。「ストアから本を読み込む」や取り込みでは追加しない
 function inTrash(a,u,st,tt){
   var hit=function(y){return sameBk(y,a,u,st,tt)};
-  return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)})||inGone(a,u,st,tt);
+  return trash.some(function(x){return x.t==='b'?hit(x.b):(x.bks||[]).some(hit)});
 }
 // ゴミ箱の中の本をすべて(フォルダと一緒に入れた本も)
 function trashBks(){

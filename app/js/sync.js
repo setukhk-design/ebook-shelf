@@ -102,7 +102,7 @@ function saApply(d){
   var before=saData(),u=snap();
   saApplying=true;
   books=d.books;fdata=(d.folders&&typeof d.folders==='object')?d.folders:{};trash=Array.isArray(d.trash)?d.trash:[];
-  // 読み込まない本は、前の版の端末から届いたデータ(gone がない)なら、この端末のものを残す
+  // 完全に削除した本の一覧は、前の版の端末から届いたデータ(gone がない)なら、この端末のものを残す
   if(d.gone)gone=normGone(d.gone);
   mergeReadDups();
   dropEmptyDupFolders();
