@@ -336,13 +336,19 @@ function render(){
   var cur=sts.filter(function(p){return p[0]===store})[0];
   $('#stBtn').textContent=cur[1]+' '+cur[2]+' ▾';$('#stBtn').setAttribute('aria-pressed',String(store!=='all'));
   if(folder&&!fdata[folder])folder='';
-  var lvl=view==='all',inFold=lvl&&!!folder;
+  // 自分のタブがなくなっていたら「すべて」に戻る
+  var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
+  if(view.indexOf('c:')===0&&!ct)view='all';
+  // 自分のタブでは、シリーズのフォルダを開いているときだけ「← 上へ」などを出す(上へ戻るとタブの一覧に戻る)
+  var lvl=view==='all'||(!!ct&&!!folder),inFold=lvl&&!!folder;
   $('#crumb').hidden=!inFold;
   $('#back').hidden=!inFold;$('#fedit').hidden=!inFold;$('#dis').hidden=!inFold;
   $('#view').className=inFold?'fold':'';
   var bc=$('#bc');bc.replaceChildren();
   if(lvl){
-    var path=[],cc=folder;while(cc&&fdata[cc]&&path.length<12){path.unshift(cc);cc=fdata[cc].parent}
+    var path=[],cc=folder;
+    if(ct)path=[folder];
+    else while(cc&&fdata[cc]&&path.length<12){path.unshift(cc);cc=fdata[cc].parent}
     var crumb=function(label,id,last){
       var x;
       if(last)x=el('b','',label);
@@ -354,16 +360,13 @@ function render(){
       }
       return x
     };
-    bc.appendChild(crumb('すべて','',!inFold));
+    bc.appendChild(crumb(ct?tabName('tc_'+ct.id):'すべて','',!inFold));
     path.forEach(function(id,i){
       bc.appendChild(document.createTextNode(' › '));
       bc.appendChild(crumb(fdata[id].name,id,i===path.length-1))
     });
   }
   $('#selBtn').hidden=false;
-  // 自分のタブがなくなっていたら「すべて」に戻る
-  var ct=view.indexOf('c:')===0?ctab('tc_'+view.slice(2)):null;
-  if(view.indexOf('c:')===0&&!ct)view='all';
   // タブの名前・数・選ばれているか・隠すか(tabs.js)。「ゴミ箱」タブは、隠していなければ空のときも出す
   tabsUi();
   $('#selbar').hidden=!selMode;$('#selBtn').setAttribute('aria-pressed',String(selMode));
@@ -393,12 +396,28 @@ function render(){
     Object.keys(DUPS).sort().forEach(function(k){DUPS[k].forEach(function(b){g.appendChild(bookCard(b))})});
     return;
   }
-  var all=sorted(books.filter(visible)),tiles=[],items=[];
+  var all=sorted(books.filter(visible)),tiles=[],items=[],ctCnt=null;
   var hit=function(i){return !q||fdata[i].name.toLowerCase().indexOf(q)>-1},
     byName=function(a,b){return fdata[a].name.localeCompare(fdata[b].name,'ja')};
   var list=all;
   if(view==='unfiled')items=list.filter(function(b){return !b.fids.length});
-  else if(ct)items=list.filter(function(b){return ctabHit(ct,b)});
+  else if(ct){
+    // 自分のタブ:条件に合う本。取り込みでシリーズのフォルダにまとめた本は、そのフォルダにまとめて出す(検索中は本を1冊ずつ出す)。
+    // フォルダを開くと、その中の、条件に合う本だけを出す
+    var cb=list.filter(function(b){return ctabHit(ct,b)});
+    if(folder)items=cb.filter(function(b){return inFolder(b,folder)});
+    else if(q)items=cb;
+    else{
+      var sf=seriesFolders();ctCnt={};
+      cb.forEach(function(b){
+        var f=b.fids.filter(function(i){return sf[i]})[0];
+        if(!f){items.push(b);return}
+        if(!(f in ctCnt)){ctCnt[f]=0;tiles.push(f)}
+        ctCnt[f]++
+      });
+      tiles.sort(byName)
+    }
+  }
   else if(view==='fav'){
     // お気に入り:お気に入りにしたフォルダと本
     tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&hit(i)}).sort(byName);
@@ -444,8 +463,9 @@ function render(){
       fi.src=d.img;
       bt.appendChild(fi)
     }else bt.appendChild(el('span','',d.name));
-    var sub=fkids(id).length;
-    bt.appendChild(el('div','tag',bcount(id)+'冊'+(sub?'・'+sub+'フォルダ':'')));
+    // 自分のタブでは、中の本のうちタブの条件に合う冊数を出す
+    var sub=ctCnt?0:fkids(id).length,bn=ctCnt?ctCnt[id]:bcount(id);
+    bt.appendChild(el('div','tag',bn+'冊'+(sub?'・'+sub+'フォルダ':'')));
     bt.onclick=function(){
       if(selMode){if(selF[id])delete selF[id];else selF[id]=1;render()}else{if(view==='fav')view='all';folder=id;render()}
     };
@@ -454,7 +474,7 @@ function render(){
     var ov=el('div','ov');ov.appendChild(el('b','',d.name));if(pp)ov.appendChild(el('small','',pp));bt.appendChild(ov);
     t.appendChild(bt);
     var info=el('div','info');info.appendChild(el('p','t',d.name));if(pp)info.appendChild(el('p','a',pp));
-    info.appendChild(el('p','a sv','フォルダ・'+bcount(id)+'冊'+(sub?'・'+sub+'フォルダ':'')));
+    info.appendChild(el('p','a sv','フォルダ・'+bn+'冊'+(sub?'・'+sub+'フォルダ':'')));
     info.onclick=function(e){if(layout==='list'){e.stopPropagation();bt.click()}};
     t.appendChild(info);
     var meta=el('div','meta');t.appendChild(meta);

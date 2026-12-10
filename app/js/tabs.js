@@ -56,6 +56,12 @@ function ctabHit(c,b){
   if(c.type==='recent')return (+b.added||0)>=Date.now()-(+c.v||30)*864e5;
   return false
 }
+// 取り込みでシリーズごとにまとめたフォルダ(中の本に、まとめた印 grp がある)。{フォルダのID:1}
+function seriesFolders(){
+  var r={};
+  books.forEach(function(b){if(b.grp)b.fids.forEach(function(i){if(fdata[i])r[i]=1})});
+  return r
+}
 // フォルダのタブで開いているフォルダか(そのフォルダか、その中のフォルダを開いているとき)
 function inCtabFolder(c){
   if(view!=='all'||!folder||!fdata[c.v])return false;
