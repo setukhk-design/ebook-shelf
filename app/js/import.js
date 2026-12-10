@@ -133,16 +133,18 @@ function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk
 // 読み込みで見つかった、完全に削除した本(「見つかったら聞く」のもの)。[{g:goneの項目, b:読み込んだ本, on:チェック}]
 var goneQ=[],gqCur=[];
 // 見つかったら、読み込むボタンの下に「本棚に戻すか」を出す(モーダルにはしない)。
-// チェックした本は本棚に戻し、しなかった本は「読み込まない」にする。「あとで決める」なら何も変えない
+// チェックした本は本棚に戻し、しなかった本は「読み込まない」にする。「あとで決める」なら何も変えない。
+// フォルダに入っていた本は、ゴミ箱タブの「完全に削除した本」と同じく、フォルダごとに1つのチェックにまとめる
 function askGone(){
   if(!goneQ.length)return;
   goneQ.forEach(function(x){if(!gqCur.some(function(y){return y.g===x.g}))gqCur.push(x)});goneQ=[];
   var list=$('#gq_list'),ok=$('#gq_ok');list.replaceChildren();
   function cnt(){var n=gqCur.filter(function(x){return x.on}).length;ok.textContent=n?'チェックした'+n+'冊を本棚に戻す':'どれも本棚に戻さない'}
-  gqCur.forEach(function(x){
-    var li=document.createElement('li'),lb=el('label','cr'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!x.on;
-    cb.onchange=function(){x.on=cb.checked;cnt()};
-    lb.appendChild(cb);lb.appendChild(el('span','',x.g.title));if(NAMES[x.g.store])lb.appendChild(el('small','',NAMES[x.g.store]));
+  goneGroups(gqCur,function(x){return x.g}).forEach(function(gr){
+    var li=document.createElement('li'),lb=el('label','cr'),cb=document.createElement('input'),gs=gr.list.map(function(x){return x.g}),sub=goneSub(gs);
+    cb.type='checkbox';cb.checked=gr.list.every(function(x){return x.on});
+    cb.onchange=function(){gr.list.forEach(function(x){x.on=cb.checked});cnt()};
+    lb.appendChild(cb);lb.appendChild(el('span','',gr.name||gs[0].title));if(sub)lb.appendChild(el('small','',sub));
     li.appendChild(lb);list.appendChild(li)
   });
   $('#gq_t').textContent='完全に削除した本が'+gqCur.length+'冊ありました';

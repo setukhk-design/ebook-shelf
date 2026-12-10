@@ -277,14 +277,15 @@ function renderTrash(g){
     g.appendChild(wrapCv(card));
   });
 }
-// 「完全に削除した本」:閉じた見出しにしておき、開くと本ごとに「読み込んだときの扱い」を選べる
+// 「完全に削除した本」:閉じた見出しにしておき、開くと本ごとに「読み込んだときの扱い」を選べる。
+// フォルダに入っていた本(覚えていない本は、タイトルが同じシリーズの本)は、フォルダごとに1行にまとめて選ぶ(goneGroups)
 function goneBox(){
   var gd=el('details','gonebox');
   gd.style.gridColumn='1/-1';
   gd.open=goneOpen;
   gd.ontoggle=function(){goneOpen=gd.open};
   gd.appendChild(el('summary','','完全に削除した本('+gone.list.length+'冊)'));
-  gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。'));
+  gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。フォルダに入っていた本は、フォルダごとにまとめて選べます。'));
   // 選ぶ欄(本ごと・まとめて)。「本の開き方」と同じく、1回押すだけで選べるボタンの形のラジオボタン。選んだらすぐ保存する
   var GSHORT={ask:'見つかったら聞く',skip:'読み込まない',add:'本棚に戻す'},gi=0,grps=[];
   function pick(val,lab,on){
@@ -299,27 +300,30 @@ function goneBox(){
     return g
   }
   function check(g,v){[].forEach.call(g.querySelectorAll('input'),function(r){r.checked=r.value===v})}
-  // 「まとめて変更」は、すべての本が同じ扱いのときだけ、その扱いを選んだ形にする
-  function allMode(){var m=gone.list.length?gone.list[0].mode:null;return gone.list.every(function(x){return x.mode===m})?m:null}
+  // 本がすべて同じ扱いならその扱い(違うものがあれば null。「まとめて変更」やフォルダの行は、そのときどれも選んでいない形にする)
+  function modeOf(l){var m=l.length?l[0].mode:null;return l.every(function(x){return x.mode===m})?m:null}
   // 選んだら保存するだけで、画面は作り直さない(選ぶ欄からフォーカスが外れないように)。「元に戻す」で戻せる
   function setMode(list,m,msg){
     var u=snap();list.forEach(function(x){x.mode=m});save();
-    grps.forEach(function(p){check(p[0],p[1].mode)});check(as,allMode());
+    grps.forEach(function(p){check(p[0],modeOf(p[1]))});check(as,modeOf(gone.list));
     toast(msg,u)
   }
   var all=el('div','gonerow goneall');
   all.appendChild(el('span','a','まとめて変更'));
-  var as=pick(allMode(),'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。')});
+  var as=pick(modeOf(gone.list),'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。')});
   all.appendChild(as);
   gd.appendChild(all);
-  var ul=el('ul','gonelist');
-  gone.list.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
-    var li=el('li','gonerow'),nmw=el('span','gonenm');
-    nmw.appendChild(el('span','',x.title));
-    if(NAMES[x.store])nmw.appendChild(el('small','',NAMES[x.store]));
+  // 1行ずつ(フォルダの行は、中の本で一番新しく削除した日時で並べる)
+  var ul=el('ul','gonelist'),last=function(g){return Math.max.apply(null,g.list.map(function(x){return x.at||0}))};
+  goneGroups(gone.list,function(x){return x}).sort(function(a,b){return last(b)-last(a)}).forEach(function(gr){
+    var li=el('li','gonerow'),nmw=el('span','gonenm'),n=gr.list.length,nm=gr.name||gr.list[0].title,sub=goneSub(gr.list);
+    nmw.appendChild(el('span','',nm));
+    if(sub)nmw.appendChild(el('small','',sub));
     li.appendChild(nmw);
-    var ps=pick(x.mode,x.title+' を読み込んだときの扱い',function(m){setMode([x],m,'「'+x.title+'」を「'+GMODE[m]+'」にしました。')});
-    grps.push([ps,x]);li.appendChild(ps);
+    var ps=pick(modeOf(gr.list),nm+(gr.name?'('+n+'冊)':'')+' を読み込んだときの扱い',function(m){
+      setMode(gr.list,m,'「'+nm+'」'+(gr.name?'の'+n+'冊':'')+'を「'+GMODE[m]+'」にしました。')
+    });
+    grps.push([ps,gr.list]);li.appendChild(ps);
     ul.appendChild(li)
   });
   gd.appendChild(ul);

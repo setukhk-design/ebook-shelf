@@ -123,15 +123,15 @@ try{
 }catch(e){trash=[]}
 // 完全に削除した本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みで見つかったときの扱いを決める。
 // mode:'ask'(見つかったら、本棚に戻すか聞く)・'skip'(読み込まない)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
-// list:[{asin,url,store,title,at,mode}]。同期・コピー・バックアップでもそろえる。
-// 本棚にある本は一覧に残さない(「本を追加」で入れ直したときなど、本棚に戻ったら外す。pruneGone)
+// list:[{asin,url,store,title,at,mode,grp}]。grp:入っていたフォルダの名前(一覧ではフォルダごとにまとめて扱う。goneGroups)。
+// 同期・コピー・バックアップでもそろえる。本棚にある本は一覧に残さない(「本を追加」で入れ直したときなど、本棚に戻ったら外す。pruneGone)
 var GKEY='ebookshelf:gone',
   gone={list:[]};
 function normGone(g){
   var o={list:[]};
   if(g&&Array.isArray(g.list))g.list.forEach(function(x){
     if(!x||typeof x.title!=='string')return;
-    o.list.push({
+    var y={
       asin:/^[A-Z0-9]{10}$/.test(x.asin||'')?x.asin:'',
       url:/^https?:\/\//i.test(x.url||'')?x.url:'',
       store:typeof x.store==='string'?x.store:'',
@@ -139,21 +139,40 @@ function normGone(g){
       at:+x.at||0,
       // 前の版の ask:true は「聞く」、それ以外(チェックを入れたときだけ覚えていた本など)は「読み込まない」
       mode:x.mode==='ask'||x.mode==='skip'||x.mode==='add'?x.mode:(x.ask===true?'ask':'skip')
-    })
+    };
+    if(typeof x.grp==='string'&&x.grp)y.grp=x.grp.slice(0,100);
+    o.list.push(y)
   });
   return o
 }
 try{gone=normGone(JSON.parse(localStorage.getItem(GKEY)||'null'))}catch(e){gone=normGone(null)}
 pruneGone();
-// ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を覚える
+// ゴミ箱から完全に削除するもの(本、またはフォルダと一緒に入れた本)を覚える。フォルダに入っていた本は、そのフォルダの名前も覚える
 function forgetTrash(x){
   if(!x)return;
   (x.t==='b'?[x.b]:(Array.isArray(x.bks)?x.bks:[])).forEach(function(b){
     if(!b||typeof b.title!=='string')return;
     var u=b.url||'',st=b.store||'';
     if(goneOf(b.asin||'',u,st,b.title))return;
-    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'ask'})
+    var y={asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'ask'},gn=grpOf(b,x);
+    if(gn)y.grp=gn.slice(0,100);
+    gone.list.push(y)
   })
+}
+// 完全に削除する本が入っていたフォルダの名前(なければ '')。フォルダと一緒にゴミ箱に入れた本は、そのフォルダ(中のフォルダに入っていればそちら)。
+// ほかは、本棚かゴミ箱にあるフォルダ(1冊ずつゴミ箱に入れたあと、フォルダもゴミ箱に入れたときなど)
+function grpOf(b,x){
+  var fs=Array.isArray(b.fids)?b.fids:[],nm=function(f){return f&&typeof f.name==='string'?f.name:''},i,t;
+  if(x.t==='f'){
+    for(i=0;i<fs.length;i++)if(x.subs&&x.subs[fs[i]])return nm(x.subs[fs[i]]);
+    if(fs.indexOf(x.id)>-1)return nm(x.f);
+  }
+  for(i=0;i<fs.length;i++){
+    if(fdata[fs[i]])return nm(fdata[fs[i]]);
+    t=trash.filter(function(y){return y.t==='f'&&(y.id===fs[i]||(y.subs&&y.subs[fs[i]]))})[0];
+    if(t)return nm(t.id===fs[i]?t.f:t.subs[fs[i]]);
+  }
+  return ''
 }
 // 本棚に戻った本(「本を追加」で入れ直した・ゴミ箱やバックアップから戻した・同期でそろえたなど)を、完全に削除した本の一覧から外す。
 // 開いたときと保存のたびに確かめる。同じ本かの見方は sameBk と同じ(本棚の本の ASIN・URL・ストアとタイトルを目印にして、一度に比べる)
@@ -241,8 +260,11 @@ function dmmRead(id){
 // スマホ(iPhone・iPad・Android)かどうか
 var MOBILE=document.documentElement.classList.contains('touch'),ANDROID=/Android/i.test(navigator.userAgent);
 // スマホで使う各ストアのアプリ。ios:App Store のページ、iosUrl:アプリを起動するリンク(わかっているものだけ)、pkg:Android のパッケージ名、scheme:Android で起動に使うリンクの種類(host:その後ろに付ける部分。なければ home)、
+// def:決めていないときの開き方(なければ 'app')。
 // (Android で kindle:// と kobo://、iPad で kindle:// と kobo:// と dmmbooks:// は起動できることを確認済み。
-//  Android の DMMブックスは起動できるリンクが見つからないので Google Play のページを開く)
+//  Android の DMMブックスは起動できるリンクが見つからないので Google Play のページを開く。
+//  honto・少年ジャンプ＋・ピッコマ・LINEマンガも起動できるリンクが公開されていないので、App Store・Google Play のページを開く。
+//  この4つは、決めていなければ前と同じ「ブラウザで読む」にする(ブラウザなら本のページがすぐ開くため))
 var APPS={
   kindle:{
     name:'Kindle',
@@ -264,12 +286,37 @@ var APPS={
     ios:'https://apps.apple.com/jp/app/id481155379',
     iosUrl:'dmmbooks://',
     pkg:'com.dmm.app.dmmbooks_google_play'
+  },
+  honto:{
+    name:'honto',
+    ios:'https://apps.apple.com/jp/app/id378685597',
+    pkg:'jp.co.dnp.eps.ebook_app.android',
+    def:'web'
+  },
+  jumpplus:{
+    name:'少年ジャンプ＋',
+    ios:'https://apps.apple.com/jp/app/id875750302',
+    pkg:'com.access_company.android.sh_jumpplus',
+    def:'web'
+  },
+  piccoma:{
+    name:'ピッコマ',
+    ios:'https://apps.apple.com/jp/app/id1091496983',
+    pkg:'jp.kakao.piccoma',
+    def:'web'
+  },
+  linemanga:{
+    name:'LINEマンガ',
+    ios:'https://apps.apple.com/jp/app/id597088068',
+    pkg:'jp.naver.linemanga.android',
+    def:'web'
   }
 };
-// スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければアプリを起動
+// スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければ、そのサービスの def(なければアプリを起動)
 var MKEY='ebookshelf:mopen';
 function mOpen(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return {}}}
-function mApp(b){return !!(APPS[b.store]&&(b.asin||b.url)&&mOpen()[b.store]!=='web')}
+function mMode(st){var a=APPS[st],v=mOpen()[st];return !a?'web':v==='app'||v==='web'?v:(a.def||'app')}
+function mApp(b){return !!(APPS[b.store]&&(b.asin||b.url)&&mMode(b.store)==='app')}
 // アプリを起動するリンク。href:押したときに開くリンク、store:ストアのページ、direct:アプリを直接起動するか。
 // 直接起動できるものは、どの端末でも「アプリを起動し、お知らせにストアのボタンを出す」(Android は入っていなければ自動で Google Play にも移る)。
 // 直接起動できないもの(Android の DMMブックス)は、ストアのページを開き、そこの「開く」で起動してもらう
@@ -416,6 +463,27 @@ function sameBk(y,a,u,st,tt){
 }
 // 完全に削除した本のうち、同じ本(なければ null)
 function goneOf(a,u,st,tt){return gone.list.filter(function(y){return sameBk(y,a,u,st,tt)})[0]||null}
+// 完全に削除した本をまとめる名前:入っていたフォルダの名前。覚えていない本(前の版で削除した本など)は、
+// 取り込んだときにフォルダにまとめるのと同じく、タイトルから巻数を除いたシリーズ名(volOf)
+function goneGrp(y){var v=y.grp?null:volOf(y.title);return y.grp||(v?v.base:'')}
+// 完全に削除した本の一覧を、まとめる名前ごとに分ける(get:項目から gone の本を取り出す)。2冊以上ある名前だけまとめ、ほかは1冊ずつ。
+// 戻り値 [{name:まとめた名前(1冊ずつのときは ''), list:[項目]}](はじめに出てきた順)
+function goneGroups(arr,get){
+  var m={},o=[];
+  arr.forEach(function(x){
+    var n=goneGrp(get(x)),k=n?'k:'+serKey(n):'';
+    if(!k){o.push({name:'',list:[x]});return}
+    if(!m[k]){m[k]={name:n,list:[]};o.push(m[k])}
+    m[k].list.push(x)
+  });
+  o.forEach(function(g){if(g.list.length<2)g.name=''});
+  return o
+}
+// 完全に削除した本の行に小さく出す文字:まとめた行は「N冊」とサービス名(すべて同じときだけ)、1冊の行はサービス名
+function goneSub(l){
+  var st=l[0].store,s=NAMES[st]&&l.every(function(y){return y.store===st})?NAMES[st]:'';
+  return l.length>1?l.length+'冊'+(s?'・'+s:''):s
+}
 // ゴミ箱にある本か。「ストアから本を読み込む」や取り込みでは追加しない
 function inTrash(a,u,st,tt){
   var hit=function(y){return sameBk(y,a,u,st,tt)};

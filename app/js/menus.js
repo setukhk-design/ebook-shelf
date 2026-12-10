@@ -50,7 +50,7 @@ if(MOBILE){
     }
     [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
       var lb=el('label',''),r=document.createElement('input');
-      r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=(mOpen()[k]==='web'?'web':'app')===o[0];
+      r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=mMode(k)===o[0];
       r.onchange=function(){
         var old=this.value==='web'?'app':'web';setMo(this.value);
         toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。',function(){setMo(old)})
