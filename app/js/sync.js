@@ -48,7 +48,7 @@ function saKey(c){
   return saKeyC[c];
 }
 function saMsg(t,bad){var m=$('#saMsg');m.style.color=bad?'var(--ko)':'var(--mute)';m.textContent=t}
-function saUi(){var c=saConf();$('#saOff').hidden=!!c;$('#saOn').hidden=!c}
+function saUi(){var c=saConf();$('#saOff').hidden=!!c;$('#saOn').hidden=!c;$('#saBadge').hidden=!c}
 function saShow(){
   var c=saConf();
   if(c)showCode('同期の合言葉',c.code,'ほかの端末で、この合言葉を入れて「同期する」を押すと、本棚がいつも同じになります。人には教えないでください。')

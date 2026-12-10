@@ -15,10 +15,11 @@ function newTile(kinds){
   t.appendChild(w);
   return t;
 }
-// 「同期」タブを開いて、入力欄にカーソルを置く(id:入力欄)
+// 「同期」タブを開いて、入力欄にカーソルを置く(id:入力欄。閉じた欄(1回だけコピーする)の中なら開く)
 function openBak(id){
   var m=$('#manage');
   m.open=true;
+  var d=$(id).closest('details');if(d)d.open=true;
   document.querySelector('.seg [data-p=bak]').click();
   m.scrollIntoView({behavior:'smooth',block:'start'});
   setTimeout(function(){$(id).focus()},300)

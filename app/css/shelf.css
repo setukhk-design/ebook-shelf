@@ -418,7 +418,10 @@ a.cover{text-decoration:none}
 }
 .sync .t2{margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)}
 #sa .t2{margin-top:2px}
-#cp{margin-top:6px;padding-top:4px;border-top:1px solid var(--line)}
+/* 同期の欄:小見出し(コピーの「送る」「置き換える」)・入力欄の下の補足・「同期中」の印 */
+.sync .t3{margin:10px 0 4px;font-weight:700;font-size:13px;color:var(--ink)}
+.sync .hint{margin:6px 0 0}
+.badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;vertical-align:1px;background:var(--k);color:var(--accink)}
 .sync .code{
   display:block;
   margin-top:10px;
