@@ -124,11 +124,18 @@ document.addEventListener('keydown',function(e){
 });
 layUi();
 $('#back').onclick=function(){folder=fdata[folder]?(fdata[folder].parent||''):'';render()};
-// フォルダを開いているとき、フォルダの枠の外(何もないところ)をクリックすると「← 上へ」と同じく一つ上に戻る
+// 押した瞬間にメニュー(並べ替え・表示など)が開いていたか(閉じる処理より先に調べる)
+var menuWasOpen=false;
+document.addEventListener('click',function(){menuWasOpen=[].some.call(document.querySelectorAll('.menu'),function(m){return !m.hidden})},true);
+// フォルダを開いているとき、ボタンや本・フォルダ以外のところ(余白)を押すと、「← 上へ」と同じく一つ上に戻る。
+// 本と本のすきま・フォルダの枠の中の余白・ボタンの並びのすきまも含む。
+// 押せるもの(ボタン・リンク・入力欄など)、本・フォルダのカード、開いている「同期・追加・取り込み」などの中は除く
 document.addEventListener('click',function(e){
   if(!$('#view').classList.contains('fold')||document.querySelector('dialog[open]'))return;
   var t=e.target;if(!t||!t.closest)return;
-  if(t.closest('#view,dialog,details,.tabs,.bar,button,a,input,select,textarea,label,#toast,#outzone'))return;
+  if(t.closest('button,a,input,select,textarea,label,summary,[contenteditable],[role=menu],[tabindex],dialog,details,.book,.cw,.menu,#toast,#outzone,#gq,.updlogin'))return;
+  // メニューが開いていたときの「外を押して閉じる」は、戻らずに閉じるだけにする
+  if(menuWasOpen)return;
   if(String(window.getSelection?window.getSelection():'').length)return;
   $('#back').click();
 });
