@@ -621,9 +621,6 @@ dialog input,dialog select{margin-bottom:10px}
   justify-content:center
 }
 .meta .ed:hover{background:var(--line);color:var(--ink)}
-/* ゴミ箱ボタン:編集ボタンのすぐ左(この2つを右端に寄せる) */
-.meta .tr{margin-left:auto}
-.meta .tr+.ed{margin-left:0}
 /* フォルダの外に出す枠:画面の上と下の真ん中に、広めの帯で出す(指やマウスで狙いやすく) */
 .outzone{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:999;width:min(640px,calc(100vw - 24px));min-height:88px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 20px;border:2px dashed var(--ctl);border-radius:14px;background:var(--panel);color:var(--ink);font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .outzone.bot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
@@ -751,11 +748,10 @@ dialog input,dialog select{margin-bottom:10px}
     text-overflow:ellipsis;
     white-space:nowrap
   }
-  /* 表紙の下の行に ☆・ゴミ箱・✎ を1行で並べる(折り返すと表紙の高さがずれるので、ボタンを詰め、読了は「✓」だけにする) */
+  /* 表紙の下の行に ☆・✎ を1行で並べる(折り返すと表紙の高さがずれるので、ボタンを詰め、読了は「✓」だけにする) */
   .grid .meta{min-height:20px;margin:0;gap:0 1px;font-size:10px;flex-wrap:nowrap}
   .grid .meta .ed{font-size:13px;padding:0 1px;min-width:22px;min-height:28px}
   .grid .meta .ed:last-child{margin-right:-3px}
-  .grid .meta .tr svg{width:14px;height:14px}
   .grid .meta .rdt{display:none}
   .grid .meta .a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .grid .meta button{flex-shrink:0}
