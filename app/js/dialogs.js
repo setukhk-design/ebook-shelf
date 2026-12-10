@@ -198,7 +198,7 @@ function openEd(b){
   $('#e_nf').value='';
   var cp=curParent(),inCur=!!cp&&inFolder(b,cp),rf=$('#e_rf');
   rf.hidden=!b.fids.length;rf.dataset.fid=inCur?cp:'';
-  rf.textContent=inCur?'このフォルダから削除':(b.fids.length>1?'すべてのフォルダから削除':'フォルダから削除');
+  rf.textContent=inCur?'このフォルダから外へ':(b.fids.length>1?'すべてのフォルダから外へ':'フォルダから外へ');
   $('#e_err').textContent='';$('#e_del').textContent='ゴミ箱へ';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
   var kl=$('#e_k');kl.replaceChildren();kindOpts(kl,b);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
