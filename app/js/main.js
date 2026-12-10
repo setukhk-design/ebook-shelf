@@ -38,6 +38,19 @@ document.querySelectorAll('dialog').forEach(function(d){
     var o=opened().filter(function(x){return !x[0].contains(t)&&!(x[2]&&x[2].contains(t))});
     if(o.length)shut=o
   },true);
+  // 開いている間は、開いたもの(と開くボタン)以外を押せない・反応しない状態にする(表紙にカーソルを重ねてもタイトルを出さない)。
+  // 外を押すと、押した先は画面の地(body)になり、上の処理で閉じる。開いたものには popact、画面には popopen を付ける
+  var pend=false;
+  function mark(){
+    pend=false;
+    var o=opened();
+    [].forEach.call(document.querySelectorAll('.popact'),function(x){x.classList.remove('popact')});
+    o.forEach(function(x){x[0].classList.add('popact');if(x[2])x[2].classList.add('popact')});
+    document.documentElement.classList.toggle('popopen',o.length>0)
+  }
+  new MutationObserver(function(){if(!pend){pend=true;Promise.resolve().then(mark)}})
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
+  document.addEventListener('toggle',function(){if(!pend){pend=true;Promise.resolve().then(mark)}},true);
   // 閉じるときに押した指で、本のドラッグ(長押し)を始めない
   window.addEventListener('touchstart',function(e){if(shut)e.stopPropagation()},true);
   window.addEventListener('dragstart',function(e){if(shut){e.preventDefault();e.stopPropagation()}},true);

@@ -418,6 +418,9 @@ a.cover{text-decoration:none}
 }
 .sync .t2{margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)}
 #sa .t2{margin-top:2px}
+/* メニューや ▶ の欄を開いている間は、それ以外を押せない・反応しないようにする(外を押すと閉じるだけ。main.js) */
+html.popopen body *{pointer-events:none}
+html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #toast *,html.popopen dialog,html.popopen dialog *{pointer-events:auto}
 /* 本の開き方:サービス名と、2つから選ぶボタン(中身はラジオボタン。選んだほうを塗る) */
 .mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .morow{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
