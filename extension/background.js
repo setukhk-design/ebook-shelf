@@ -24,17 +24,22 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
 // ページの「止める」(cancel)、ページを閉じる、読み込み用の小さいウィンドウを閉じる、のどれでも途中で止める
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'ebs-update') return;
-  const ctl = { cancelled: false, win: null };
+  // ask:ログインしていないとき、ページに聞くか(1.7.0 から)。answer:ページの答えを受け取る関数(聞いているあいだだけ)
+  const ctl = { cancelled: false, win: null, ask: false, answer: null };
   const send = (m) => { try { port.postMessage(m); } catch (e) { /* ページが閉じた */ } };
   const stop = () => {
     ctl.cancelled = true;
+    if (ctl.answer) ctl.answer('skip');
     if (ctl.win) { const id = ctl.win.id; ctl.win = null; chrome.windows.remove(id).catch(() => {}); }
   };
   port.onDisconnect.addListener(stop);
   port.onMessage.addListener(async (m) => {
     if (!m) return;
     if (m.type === 'cancel') { stop(); return; }
+    // ログインしていないときの答え(login:ログインして読み込む / done:ログインできた / skip:飛ばす)
+    if (m.type === 'login') { if (ctl.answer) ctl.answer(m.act); return; }
     if (m.type !== 'start') return;
+    ctl.ask = m.ask === true;
     const stores = (Array.isArray(m.stores) ? m.stores : []).filter((s) => SITES[s]);
     try { await updateAll(stores, ctl, send); } catch (e) { /* 結果は送り済み */ }
     send({ type: 'done', cancelled: ctl.cancelled });
@@ -81,8 +86,10 @@ async function updateAll(stores, ctl, send) {
           await chrome.tabs.update(tabId, { url: SITES[s].url });
         }
         const tab = await waitLoad(tabId);
-        // ログイン画面などに移動していたら、ログインが必要
-        if (!SITES[s].ok(tab.url || '')) res[s] = { ok: false, err: 'login', items: [] };
+        // ログイン画面などに移動していたら、ログインが必要。ページが聞いてほしいときは、ログインするか飛ばすか聞く
+        let ok = SITES[s].ok(tab.url || '');
+        if (!ok && ctl.ask && !ctl.cancelled) ok = await askLogin(s, tabId, ctl, send);
+        if (!ok) res[s] = { ok: false, err: 'login', skipped: ctl.ask, items: [] };
         else {
           await sleep(1000); // ページ側の準備を少し待つ
           // 1つのサービスの読み取りは、長くても5分まで
@@ -101,6 +108,58 @@ async function updateAll(stores, ctl, send) {
     if (ctl.win) { const id = ctl.win.id; ctl.win = null; try { await chrome.windows.remove(id); } catch (e) { /* すでに閉じている */ } }
   }
   return res;
+}
+
+// ログインしていないとき:ページに「ログインして読み込む / 飛ばす」を聞く。
+// ログインするなら、読み込み用のウィンドウを前に出してログインを待ち、終わったら小さく戻して true を返す
+async function askLogin(s, tabId, ctl, send) {
+  const ok = await askLogin1(s, tabId, ctl, send);
+  // 飛ばす・止めるときも、前に出したウィンドウは小さく戻す(次のサービスを裏で読み込むため)
+  if (!ok && ctl.shown && ctl.win) await chrome.windows.update(ctl.win.id, { state: 'minimized' }).catch(() => {});
+  ctl.shown = false;
+  return ok;
+}
+async function askLogin1(s, tabId, ctl, send) {
+  const ask = () => new Promise((ok) => { ctl.answer = ok; });
+  let again = false;
+  while (!ctl.cancelled) {
+    send({ type: 'needlogin', store: s, again });
+    const act = await ask();
+    ctl.answer = null;
+    if (ctl.cancelled || act !== 'login') return false;
+    if (ctl.win) await chrome.windows.update(ctl.win.id, { state: 'normal', focused: true }).catch(() => {});
+    ctl.shown = true;
+    send({ type: 'loginwait', store: s });
+    // ログインが終わって一覧のページに戻るか、ページの「ログインできた」「飛ばす」を待つ(長くても15分)
+    let ans = null;
+    ctl.answer = (a) => { ans = a; };
+    let r = 'skip';
+    const t0 = Date.now();
+    try {
+      while (!ctl.cancelled && Date.now() - t0 < 900000) {
+        const t = await chrome.tabs.get(tabId).catch(() => null);
+        if (!t) break;
+        if (t.status === 'complete' && SITES[s].ok(t.url || '')) { r = 'ok'; break; }
+        if (ans === 'skip') break;
+        if (ans === 'done') {
+          // 「ログインできた」:一覧のページを開き直して確かめる
+          ans = null;
+          await chrome.tabs.update(tabId, { url: SITES[s].url });
+          const t2 = await waitLoad(tabId);
+          r = SITES[s].ok(t2.url || '') ? 'ok' : 'again';
+          break;
+        }
+        await sleep(1000);
+      }
+    } finally { ctl.answer = null; }
+    if (r === 'ok') {
+      if (ctl.win) await chrome.windows.update(ctl.win.id, { state: 'minimized' }).catch(() => {});
+      return true;
+    }
+    if (r !== 'again') return false;
+    again = true; // まだログインできていない。もう一度聞く
+  }
+  return false;
 }
 
 // 各サービスのページの中で実行する関数(取り込み用ボタンと同じ処理)。

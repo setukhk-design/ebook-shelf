@@ -212,6 +212,15 @@ input[type=search],input[type=text],textarea,select{
 .gonerow select{width:auto;max-width:100%;min-height:36px;padding:6px 8px}
 .gonenm{flex:1 1 220px;min-width:0;font-size:14px;overflow-wrap:anywhere}
 .gonenm small{display:block;color:var(--mute);font-size:12px}
+/* ログインしていないサービスを、ログインして読み込むか飛ばすか(読み込みの結果の下) */
+.updlogin{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ko);border-radius:10px;padding:10px 14px}
+.updlogin .t3{margin:0;font-weight:700;font-size:14px}
+.updlogin .a{margin:4px 0 0}
+.updlogin .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.updlogin .row .btn{padding:6px 14px;font-size:13px}
+/* チェックボックスとことば(ことばを押してもチェックできる) */
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13px;margin:8px 0 0;cursor:pointer}
+.chk input{width:auto;margin:0}
 /* 読み込んだ本に、完全に削除した本があったときの「本棚に戻すか」(読み込むボタンの下) */
 .gq{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--k);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 .gq h2{font-size:16px;margin:0 0 4px}

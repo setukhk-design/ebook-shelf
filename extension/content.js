@@ -9,6 +9,8 @@
   window.addEventListener('message', function (e) {
     if (e.source !== window || !e.data || e.data.src !== 'ebs-page') return;
     if (e.data.type === 'cancel') { if (port) port.postMessage({ type: 'cancel' }); return; }
+    // ログインしていないサービスを、ログインして読み込むか飛ばすか(1.7.0 から)
+    if (e.data.type === 'login') { if (port) port.postMessage({ type: 'login', act: String(e.data.act || '') }); return; }
     if (e.data.type !== 'update' || port) return;
     var stores = Array.isArray(e.data.stores) ? e.data.stores : [];
     finished = false;
@@ -19,7 +21,7 @@
     port.onMessage.addListener(function (m) {
       if (!m || !m.type) return;
       if (m.type === 'done') finished = true;
-      window.postMessage({ src: 'ebs-ext', type: m.type, store: m.store, i: m.i, n: m.n, result: m.result, cancelled: m.cancelled }, '*');
+      window.postMessage({ src: 'ebs-ext', type: m.type, store: m.store, i: m.i, n: m.n, result: m.result, cancelled: m.cancelled, again: !!m.again }, '*');
     });
     port.onDisconnect.addListener(function () {
       // 終わりの知らせがないまま切れたら、途中で終わったことにする
@@ -29,7 +31,7 @@
       }
       port = null;
     });
-    port.postMessage({ type: 'start', stores: stores });
+    port.postMessage({ type: 'start', stores: stores, ask: e.data.ask === true });
   });
 
   // 楽天Koboの本を開いたとき、どの本かを覚えておく。
