@@ -281,8 +281,9 @@ function ebsBookmarklet(S){
     dm();
   }else if(H==='manga.line.me'&&P.indexOf('/member/bookshelf')===0){
     // LINE マンガの本棚(単行本):/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
-    // 話読み・巻読みが混ざるので、本のリンクは本の詳細ページ(/book/detail?id=本のID)にする。読めなかったときは、画面に出ている本から読み取る
-    var lu=function(id){return 'https://manga.line.me/book/detail?id='+id},
+    // 本のリンクは、本棚で本を押したときと同じく読む画面(/book/viewer?id=本のID)。アプリでしか読めない本(is_viewer_support が 0)は本の詳細ページ(/book/detail?id=)。
+    // 読めなかったときは、画面に出ている本から読み取る(画面で本のIDが付いているのは、ブラウザで読める本だけ)
+    var lu=function(id,ap){return 'https://manga.line.me/book/'+(ap?'detail':'viewer')+'?id='+id},
       lg=1;
     var ldom=function(){
       [].forEach.call(document.querySelectorAll('a[data-book_id]'),function(a){
@@ -297,7 +298,7 @@ function ebsBookmarklet(S){
       fetch('/api/member/bookshelf?word=&sort_type=0&sort=0&page='+lg,{credentials:'include',cache:'no-cache'}).then(js).then(function(d){
         var r=d&&d.result,it=r&&r.history;
         if(!Array.isArray(it))throw 0;
-        it.forEach(function(b){if(b&&/^\w+$/.test(String(b.id||''))&&(b.name||b.product_name)&&(b.type===undefined||+b.type===0))add(b.name||b.product_name,'',lu(b.id),au(b.author_name).replace(/\s+/g,' ').trim(),im(b.thumbnail))});
+        it.forEach(function(b){if(b&&/^\w+$/.test(String(b.id||''))&&(b.name||b.product_name)&&(b.type===undefined||+b.type===0))add(b.name||b.product_name,'',lu(b.id,+b.is_viewer_support===0),au(b.author_name).replace(/\s+/g,' ').trim(),im(b.thumbnail))});
         if(it.length&&r.pager&&r.pager.hasNext&&lg<300){lg++;setTimeout(lp,400)}else{if(!o.length){ldom();return}out()}
       })['catch'](function(){o=[];s={};ldom()})
     };

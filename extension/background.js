@@ -287,9 +287,9 @@ async function grab(s) {
       }
     } else if (s === 'linemanga') {
       // LINE マンガ:本棚(単行本)。/api/member/bookshelf からページごとに読む(result.history・result.pager.hasNext)。
-      // 話読み・巻読みが混ざるので、本のリンクは本の詳細ページ(/book/detail?id=本のID)にする
+      // 本のリンクは、本棚で本を押したときと同じく読む画面(/book/viewer?id=本のID)。アプリでしか読めない本(is_viewer_support が 0)は本の詳細ページ(/book/detail?id=)
       if (window.OPTION && window.OPTION.isLoggedIn === false) return { ok: false, err: 'login', items: o };
-      const lu = (id) => 'https://manga.line.me/book/detail?id=' + id;
+      const lu = (id, ap) => 'https://manga.line.me/book/' + (ap ? 'detail' : 'viewer') + '?id=' + id;
       let how = '';
       try {
         for (let pg = 1; pg <= 300; pg++) {
@@ -299,7 +299,7 @@ async function grab(s) {
           it.forEach((b) => {
             if (!b || !/^\w+$/.test(String(b.id || '')) || !(b.name || b.product_name)) return;
             if (b.type !== undefined && +b.type !== 0) return;
-            o.push({ title: tt(b.name || b.product_name), asin: '', url: lu(b.id), author: tt(au(b.author_name)), img: im(b.thumbnail) });
+            o.push({ title: tt(b.name || b.product_name), asin: '', url: lu(b.id, +b.is_viewer_support === 0), author: tt(au(b.author_name)), img: im(b.thumbnail) });
           });
           if (!it.length || !(r.pager && r.pager.hasNext)) break;
           await sleep(400);
