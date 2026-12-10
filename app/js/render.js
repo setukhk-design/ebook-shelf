@@ -196,8 +196,8 @@ var LISTS={
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
 var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'];
 // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
-// ゴミ箱タブ:上に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)、
-// いちばん下に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)。UIの決まりは UIガイドライン.md
+// ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
+// その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは UIガイドライン.md
 var goneOpen=false;
 // 完全に削除した本の扱い(gone の mode)。表示名
 var GMODE={ask:'見つかったら聞く',skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
@@ -212,6 +212,7 @@ function renderTrash(g){
     return
   }
   g.className=layout;
+  if(gone.list.length)g.appendChild(goneBox());
   var head=el('div','trhead');head.style.gridColumn='1/-1';
   head.appendChild(el('p','a','ゴミ箱の本とフォルダは、自動では消えません。'));
   {
@@ -273,7 +274,6 @@ function renderTrash(g){
     meta.appendChild(rb);meta.appendChild(db);card.appendChild(meta);
     g.appendChild(wrapCv(card));
   });
-  if(gone.list.length)g.appendChild(goneBox());
 }
 // 「完全に削除した本」:閉じた見出しにしておき、開くと本ごとに「読み込んだときの扱い」を選べる
 function goneBox(){

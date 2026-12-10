@@ -211,9 +211,9 @@ input[type=search],input[type=text],textarea,select{
 /* ゴミ箱の本の「元に戻す」「完全に削除」:同じ形のボタンを横に並べる(幅が足りなければ縦に) */
 .meta.trmeta{gap:6px;margin-top:6px}
 .trmeta .unh{flex:1 1 auto;line-height:1.3}
-/* 完全に削除した本(ゴミ箱タブのいちばん下) */
+/* 完全に削除した本(ゴミ箱タブのいちばん上。下の「ゴミ箱を空にする」との間は、並びのすき間だけ) */
 .gonebox{margin:6px 0 0}
-.grid>.gonebox,.list>.gonebox{margin-top:20px}
+.grid>.gonebox,.list>.gonebox{margin:0}
 .gonebox>.a{margin:6px 0 0}
 .gonelist{list-style:none;margin:8px 0 0;padding:0}
 .gonerow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
