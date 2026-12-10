@@ -6,7 +6,7 @@
 // 自分のタブのボタンのIDは 'tc_'+id。表示中の view は 'c:'+id(フォルダのタブだけは「すべて」の中でそのフォルダを開く)
 var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
-var TBASE={tabAll:'すべて',tabFav:'★ お気に入り',tabUnf:'未分類',tabTrash:'ゴミ箱'};
+var TBASE={tabAll:'すべて',tabFav:'★ お気に入り',tabUnf:'フォルダなし',tabTrash:'ゴミ箱'};
 // 自分のタブの中身
 var CTYPES={unread:'未読了の本',done:'読了済みの本',store:'サービス',folder:'フォルダ',author:'著者',kind:'種類',recent:'最近追加した本'};
 // 「最近追加した本」の日数

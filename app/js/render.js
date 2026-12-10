@@ -430,7 +430,7 @@ function render(){
     if(view==='all')items=q?list:list.filter(function(b){return !b.fids.length});
   }
   curTiles=tiles;curItems=items.map(function(b){return b.id});
-  // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(未分類タブは紙書籍だけ)
+  // 左上に「＋ 空フォルダ」「＋ 紙書籍」の枠を出す(フォルダなしタブは紙書籍だけ)
   var showNew=(view==='all'||view==='fav'||view==='unfiled')&&!selMode,
     newKinds=view==='unfiled'?['paper']:['folder','paper'];
   if(!tiles.length&&!items.length){
