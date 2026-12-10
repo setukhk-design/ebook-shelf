@@ -203,8 +203,8 @@ input[type=search],input[type=text],textarea,select{
   font-size:13px
 }
 .unh:hover{background:var(--line)}
-/* 取り消せない操作(完全に削除など)は赤字。色だけに頼らず、ことばでも分かるようにする */
-.unh.danger,.btn.ghost.danger{color:var(--ko)}
+/* 取り消せない操作(完全に削除など)は赤字・赤い枠。色だけに頼らず、ことばでも分かるようにする */
+.unh.danger,.btn.ghost.danger{color:var(--ko);border-color:var(--ko)}
 .trhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .trhead .a{margin:0;flex:1 1 280px}
 .meta .del{font-size:12px}
