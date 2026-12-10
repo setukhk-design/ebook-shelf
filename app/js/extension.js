@@ -4,7 +4,7 @@
 // 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
-var UPD=['kindle','kobo','dmm','honto'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+var UPD=['kindle','kobo','dmm','honto','jumpplus'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
 // 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
 try{localStorage.removeItem('ebookshelf:updskip')}catch(e){}
 // 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
@@ -199,6 +199,13 @@ function updFinish(cancelled,err){
   if(cancelled)rest.forEach(function(k){
     var row=el('div','',' – '+NAMES[k]+':止めたため読み込んでいません');
     row.style.cssText='font-size:14px;color:var(--mute)';
+    box.appendChild(row)
+  });
+  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0 から)
+  else rest.forEach(function(k){
+    a.nFail++;
+    var row=el('div','','⚠ '+NAMES[k]+':入っている拡張機能が古いため読み込めませんでした。chrome://extensions で「電子本棚 更新」の ↻ を押してから、このページを再読み込みしてください');
+    row.style.cssText='font-size:14px;color:var(--ko)';
     box.appendChild(row)
   });
   var t=(cancelled?'途中で止めました。':'')+(a.total?a.total+'冊を追加しました。':(cancelled?'':'新しい本はありませんでした。'))+(a.fill?'(登録済みの'+a.fill+'冊の著者・表紙などを更新)':'')+(a.grp?'(シリーズの'+a.grp+'冊をフォルダにまとめました)':'');

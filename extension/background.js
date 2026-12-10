@@ -8,7 +8,19 @@ const SITES = {
   kobo: { url: 'https://books.rakuten.co.jp/e-book/kobo/library/#ebs-update', ok: (u) => u.startsWith('https://books.rakuten.co.jp/e-book/kobo/library') },
   dmm: { url: 'https://book.dmm.com/shelf/', ok: (u) => u.startsWith('https://book.dmm.com/shelf') },
   honto: { url: 'https://honto.jp/my/shelf.html?icl=2', ok: (u) => u.startsWith('https://honto.jp/my/shelf') },
+  // ジャンプ＋は、ログインしていなくても同じアドレスのままのことがあるので、本棚の枠(.mypage-main)があるかも確かめる(dom)
+  jumpplus: { url: 'https://shonenjumpplus.com/my/bookshelf', ok: (u) => u.startsWith('https://shonenjumpplus.com/my/bookshelf'), dom: '.mypage-main' },
 };
+
+// 購入済み一覧のページを開けている(ログインしている)か。アドレスで調べ、dom があれば、その枠がページにあるかも調べる
+async function isOk(s, tabId, url) {
+  if (!SITES[s].ok(url || '')) return false;
+  if (!SITES[s].dom) return true;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: (q) => !!document.querySelector(q), args: [SITES[s].dom] });
+    return !!(r && r.result);
+  } catch (e) { return false; }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -87,7 +99,7 @@ async function updateAll(stores, ctl, send) {
         }
         const tab = await waitLoad(tabId);
         // ログイン画面などに移動していたら、ログインが必要。ページが聞いてほしいときは、ログインするか飛ばすか聞く
-        let ok = SITES[s].ok(tab.url || '');
+        let ok = await isOk(s, tabId, tab.url);
         if (!ok && ctl.ask && !ctl.cancelled) ok = await askLogin(s, tabId, ctl, send);
         if (!ok) res[s] = { ok: false, err: 'login', skipped: ctl.ask, items: [] };
         else {
@@ -139,14 +151,14 @@ async function askLogin1(s, tabId, ctl, send) {
       while (!ctl.cancelled && Date.now() - t0 < 900000) {
         const t = await chrome.tabs.get(tabId).catch(() => null);
         if (!t) break;
-        if (t.status === 'complete' && SITES[s].ok(t.url || '')) { r = 'ok'; break; }
+        if (t.status === 'complete' && await isOk(s, tabId, t.url)) { r = 'ok'; break; }
         if (ans === 'skip') break;
         if (ans === 'done') {
           // 「ログインできた」:一覧のページを開き直して確かめる
           ans = null;
           await chrome.tabs.update(tabId, { url: SITES[s].url });
           const t2 = await waitLoad(tabId);
-          r = SITES[s].ok(t2.url || '') ? 'ok' : 'again';
+          r = (await isOk(s, tabId, t2.url)) ? 'ok' : 'again';
           break;
         }
         await sleep(1000);
@@ -264,6 +276,60 @@ async function grab(s) {
           o.push({ title: st, asin: '', url: b.product_url || '', author: sa, img: si });
         }
       }
+    } else if (s === 'jumpplus') {
+      // 少年ジャンプ＋:購入済み雑誌(雑誌ごとの棚 → 号)と、購入済みコミックス。ページの HTML から読み取る
+      const doc = async (u) => {
+        const r = await fetch(u, { credentials: 'include' });
+        if (!r.ok) throw new Error(u.split('?')[0] + ' が ' + r.status + ' を返しました');
+        return new DOMParser().parseFromString(await r.text(), 'text/html');
+      };
+      const abs = (h) => { try { return new URL(h, location.origin).href; } catch (e) { return ''; } };
+      const pic = (e) => (e ? im(e.getAttribute('data-src') || '') || im(e.getAttribute('src') || '') : '');
+      const notes = [];
+      const top = await doc('/my/bookshelf');
+      if (!top.querySelector('.mypage-main')) return { ok: false, err: 'login', items: o };
+      // 雑誌ごとの棚(週刊少年ジャンプなど)。号は、雑誌の名前のフォルダにまとめる(series・simg)
+      const labels = [...top.querySelectorAll('.mypage-main a[href*="/my/bookshelf/magazine/"]')];
+      for (const a of labels) {
+        const ln = tt((a.querySelector('.magazine-title') || a).textContent), li = pic(a.querySelector('img'));
+        let n = 0;
+        try {
+          const d = await doc(abs(a.getAttribute('href')));
+          d.querySelectorAll('.mypage-main li a[href]').forEach((x) => {
+            const u = abs(x.getAttribute('href'));
+            if (!/^https:\/\/shonenjumpplus\.com\/magazine\/\d+/.test(u)) return;
+            const t = tt((x.querySelector('.magazine-title') || x).textContent);
+            if (!t) return;
+            o.push({ title: t, asin: '', url: u, author: '', img: pic(x.querySelector('img')), series: ln, simg: li });
+            n++;
+          });
+        } catch (e) { notes.push(ln + ':' + ((e && e.message) || e)); }
+        notes.push(ln + ' ' + n + '冊');
+        await sleep(400);
+      }
+      // 購入済みコミックス(巻)。購入がなく実際のページで確かめられていないので、本棚の中の「表紙画像の入ったリンク」を広く拾う
+      // (マイページ /my/… へのリンクは除く)。題名は title の付いた枠か画像の alt。次のページがあればたどる
+      let vu = '/my/bookshelf/volume', vn = 0;
+      for (let pg = 0; vu && pg < 50; pg++) {
+        const d = await doc(vu);
+        const seen = {};
+        d.querySelectorAll('.mypage-main a[href]').forEach((x) => {
+          const u = abs(x.getAttribute('href'));
+          if (!/^https:\/\/shonenjumpplus\.com\/(?!my\/)/.test(u) || seen[u]) return;
+          const te = x.querySelector('[class*="title"]'), ie = x.querySelector('img'), ae = x.querySelector('[class*="author"]');
+          if (!ie) return;
+          const t = tt((te && te.textContent) || (ie && ie.alt) || x.textContent);
+          if (!t) return;
+          seen[u] = 1;
+          o.push({ title: t, asin: '', url: u, author: ae ? tt(ae.textContent) : '', img: pic(ie) });
+          vn++;
+        });
+        const nx = d.querySelector('.mypage-main a[rel="next"], .mypage-main a[class*="next"]');
+        vu = nx ? abs(nx.getAttribute('href')) : '';
+        if (vu) await sleep(400);
+      }
+      notes.push('コミックス ' + vn + '冊');
+      return { ok: true, items: o, note: notes.join('・') };
     } else if (s === 'honto') {
       // My本棚(電子):ページの HTML から読み取る。本棚にはシリーズごとに表紙が1つだけ出るので、
       // シリーズの本棚(series.html)から巻を1冊ずつ取り出す

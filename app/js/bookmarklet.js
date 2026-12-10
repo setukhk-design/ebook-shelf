@@ -279,6 +279,60 @@ function ebsBookmarklet(S){
       })['catch'](fail);
     };
     dm();
+  }else if(H==='shonenjumpplus.com'&&P.indexOf('/my/bookshelf')===0){
+    // 少年ジャンプ＋:購入済み雑誌(雑誌ごとの棚 → 号。号は雑誌の名前のフォルダにまとめる)と、購入済みコミックス。ページの HTML から読み取る
+    var jd=function(u){
+      return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+    };
+    var ja=function(h){try{return new URL(h,L.origin).href}catch(e){return ''}};
+    var jp=function(e){return e?im(e.getAttribute('data-src')||'')||im(e.getAttribute('src')||''):''};
+    var jl=[],
+      vu='/my/bookshelf/volume',
+      vp=0;
+    // コミックス:購入がなく実際のページで確かめられていないので、本棚の中の「表紙画像の入ったリンク」を広く拾う(マイページへのリンクは除く)
+    var jv=function(){
+      if(!vu||vp>=50){
+        if(!o.length){document.title=T;alert('ジャンプ＋の購入済みの雑誌・コミックスが見つかりませんでした。');return}
+        out();
+        return
+      }
+      prog();
+      jd(vu).then(function(d){
+        [].forEach.call(d.querySelectorAll('.mypage-main a[href]'),function(x){
+          var u=ja(x.getAttribute('href')),
+            te=x.querySelector('[class*="title"]'),
+            ie=x.querySelector('img'),
+            ae=x.querySelector('[class*="author"]');
+          if(!/^https:\/\/shonenjumpplus\.com\/(?!my\/)/.test(u)||!ie)return;
+          add((te&&te.textContent)||ie.alt||x.textContent,'',u,ae?ae.textContent.replace(/\s+/g,' ').trim():'',jp(ie))
+        });
+        var nx=d.querySelector('.mypage-main a[rel="next"], .mypage-main a[class*="next"]');
+        vu=nx?ja(nx.getAttribute('href')):'';
+        vp++;
+        setTimeout(jv,vu?400:0)
+      })['catch'](function(){vu='';jv()})
+    };
+    var jm=function(i){
+      if(i>=jl.length){jv();return}
+      var a=jl[i],
+        lt=a.querySelector('.magazine-title'),
+        ln=(lt||a).textContent.replace(/\s+/g,' ').trim(),
+        li=jp(a.querySelector('img'));
+      prog();
+      jd(ja(a.getAttribute('href'))).then(function(d){
+        [].forEach.call(d.querySelectorAll('.mypage-main li a[href]'),function(x){
+          var u=ja(x.getAttribute('href'));
+          if(!/^https:\/\/shonenjumpplus\.com\/magazine\/\d+/.test(u))return;
+          add((x.querySelector('.magazine-title')||x).textContent,'',u,'',jp(x.querySelector('img')),{series:ln,simg:li})
+        });
+        setTimeout(function(){jm(i+1)},400)
+      })['catch'](function(){setTimeout(function(){jm(i+1)},400)})
+    };
+    jd('/my/bookshelf').then(function(d){
+      if(!d.querySelector('.mypage-main'))throw 0;
+      jl=[].slice.call(d.querySelectorAll('.mypage-main a[href*="/my/bookshelf/magazine/"]'));
+      jm(0)
+    })['catch'](fail);
   }else if(/(^|\.)honto\.jp$/.test(H)&&P.indexOf('/my/shelf')===0){
     // honto の My本棚:ページの HTML から読み取る。本棚にはシリーズごとに表紙が1つだけ出るので、シリーズの本棚から巻を1冊ずつ取り出す
     var sh=[],

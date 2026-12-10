@@ -33,11 +33,12 @@ function volOf(t){
 function serKey(t){return (t||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'')}
 // 同じシリーズの本が2冊以上あれば、シリーズ名のフォルダ(なければ作る)にまとめる。
 // 入れるのは、どのフォルダにも入っていない本だけ(一度まとめた本 grp は、自分でフォルダから出したら戻さない)。
-// フォルダの表紙は、購入一覧のシリーズの表紙(simg)か、一番大きい巻の表紙。自分で選んだ画像は変えない
-function groupSeries(simg){
-  var g={},moved=0;simg=simg||{};
+// フォルダの表紙は、購入一覧のシリーズの表紙(simg)か、一番大きい巻の表紙。自分で選んだ画像は変えない。
+// smap:{本のID:シリーズ名}。タイトルに巻数がない本(ジャンプ＋の雑誌の号など)は、読み取ったときのシリーズ名(雑誌名)でまとめる
+function groupSeries(simg,smap){
+  var g={},moved=0;simg=simg||{};smap=smap||{};
   books.forEach(function(b){
-    var v=volOf(b.title);if(!v)return;
+    var v=volOf(b.title)||(smap[b.id]?{base:smap[b.id],n:0}:null);if(!v)return;
     var k=serKey(v.base);(g[k]=g[k]||{name:v.base,list:[]}).list.push({b:b,n:v.n});
   });
   Object.keys(g).forEach(function(k){
@@ -56,7 +57,7 @@ function groupSeries(simg){
 // 取り込んだ本の一覧を本棚と照らし合わせる。登録済みの本は著者・表紙などを補い、
 // 新しい本は auto のときは自動で追加、そうでなければ候補として返す
 function mergeArr(arr,auto){
-  var seen={},fill=0,added=0,cs=[],base=Date.now(),simg={};
+  var seen={},fill=0,added=0,cs=[],base=Date.now(),simg={},smap={};
   arr.forEach(function(b){
     if(!b||typeof b.title!=='string')return;
     // シリーズの表紙(DMMの本棚でシリーズに表示される表紙)。フォルダの表紙に使う
@@ -107,6 +108,7 @@ function mergeArr(arr,auto){
         added:base-added
       };
       nb.store=storeOf(nb);
+      if(sn)smap[nb.id]=sn;
       books.push(nb);
       added++;
       return
@@ -114,7 +116,7 @@ function mergeArr(arr,auto){
     cs.push({title:tt.slice(0,200),asin:a,url:u,author:au,img:im,on:!!a||/\/ebook\//.test(u)||!!im});
   });
   // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる
-  var gr=auto?groupSeries(simg):{moved:0};
+  var gr=auto?groupSeries(simg,smap):{moved:0};
   if(fill||added||gr.moved){save();render()}
   return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg};
 }

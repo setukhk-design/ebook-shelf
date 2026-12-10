@@ -36,7 +36,7 @@ function firstGuide(){
   };
   w.appendChild(el('p','gt','まだ本がありません'));
   if(ext){
-    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックス・hontoで買った本が、まとめて本棚に入ります。'));
+    w.appendChild(el('p','','まずは「ストアから本を読み込む」を押してください。Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋で買った本が、まとめて本棚に入ります。'));
     var b=el('button','btn','↻ ストアから本を読み込む');
     b.type='button';
     b.onclick=function(e){e.stopPropagation();$('#upd').click()};
@@ -191,10 +191,10 @@ var LISTS={
   gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['トップページ','https://manga.line.me/']],piccoma:[['トップページ','https://piccoma.com/web/']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
-  kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['トップページ','https://shonenjumpplus.com/']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
+  kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
 };
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm','honto'];
+var BM_FULL=['kindle','kobo','dmm','honto','jumpplus'];
 // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
 // ゴミ箱タブ:上に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)、
 // いちばん下に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)。UIの決まりは UIガイドライン.md
