@@ -418,6 +418,16 @@ a.cover{text-decoration:none}
 }
 .sync .t2{margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)}
 #sa .t2{margin-top:2px}
+/* 本の開き方:サービス名と、2つから選ぶボタン(中身はラジオボタン。選んだほうを塗る) */
+.mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.morow{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.mon{min-width:6.5em;font-size:14px;color:var(--ink)}
+.mopt{display:inline-flex;gap:4px;padding:4px;background:var(--bg);border-radius:10px}
+.mopt label{position:relative;display:block;cursor:pointer}
+.mopt input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.mopt span{display:flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.mopt input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mopt input:focus-visible+span{outline:2px solid var(--k);outline-offset:1px}
 /* 同期の欄:小見出し(コピーの「送る」「置き換える」)・入力欄の下の補足・「同期中」の印 */
 .sync .t3{margin:10px 0 4px;font-weight:700;font-size:13px;color:var(--ink)}
 .sync .hint{margin:6px 0 0}

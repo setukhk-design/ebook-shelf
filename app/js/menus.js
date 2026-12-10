@@ -37,25 +37,27 @@ if(MOBILE){
   var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
   $('#manSum').textContent='＋ 本の開き方・同期・追加・取り込み';
   var ml=$('#mobl');
+  // サービスごとに「アプリを起動」「ブラウザで読む」の2つから選ぶ(1回押すだけで選べるボタンの形のラジオボタン)。
+  // 選ぶとすぐ保存し、お知らせの「元に戻す」で戻せる
   Object.keys(APPS).forEach(function(k){
-    var row=el('label','');row.style.cssText='display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px';
-    var nm=el('span','',NAMES[k]);nm.style.minWidth='7em';row.appendChild(nm);
-    var sl=document.createElement('select');sl.style.width='auto';sl.dataset.k=k;
-    [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
-      var op=document.createElement('option');
-      op.value=o[0];
-      op.textContent=o[1];
-      sl.appendChild(op)
-    });
-    sl.value=mOpen()[k]==='web'?'web':'app';
-    sl.onchange=function(){
-      var m=mOpen();
-      m[k]=this.value;
+    var row=el('div','morow'),nm=el('span','mon',NAMES[k]);nm.id='mo_'+k;row.appendChild(nm);
+    var g=el('div','mopt');g.setAttribute('role','radiogroup');g.setAttribute('aria-labelledby','mo_'+k);
+    function setMo(v){
+      var m=mOpen();m[k]=v;
       try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}
-      render();
-      toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。')
-    };
-    row.appendChild(sl);ml.appendChild(row);
+      [].forEach.call(g.querySelectorAll('input'),function(x){x.checked=x.value===v});
+      render()
+    }
+    [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
+      var lb=el('label',''),r=document.createElement('input');
+      r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=(mOpen()[k]==='web'?'web':'app')===o[0];
+      r.onchange=function(){
+        var old=this.value==='web'?'app':'web';setMo(this.value);
+        toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。',function(){setMo(old)})
+      };
+      lb.appendChild(r);lb.appendChild(el('span','',o[1]));g.appendChild(lb)
+    });
+    row.appendChild(g);ml.appendChild(row);
   });
 }
 // サービスの絞り込みメニュー

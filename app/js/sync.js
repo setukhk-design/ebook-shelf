@@ -236,12 +236,11 @@ function saDelOld(keep){
   },function(){return 'fail'});
 }
 $('#saShow').onclick=saShow;
-var saStopArm=false;
+// 同期をやめる:1回押すだけでやめる(この端末の本棚はそのまま残る)
 $('#saStop').onclick=function(){
-  if(!saStopArm){saStopArm=true;this.textContent='もう一度押すと、すべての端末で同期をやめます';return}
   // サーバーの本棚を消すと、同じ合言葉で同期していたほかの端末も、次の同期で終わる
   var c=saConf();if(c)try{localStorage.setItem(SOLD,c.code)}catch(e){}
-  saStopArm=false;this.textContent='同期をやめる';saSet(null);saHold=null;clearTimeout(saT);saUi();
+  saSet(null);saHold=null;clearTimeout(saT);saUi();
   saMsg('同期をやめています…');
   // 同期の途中なら、終わってから消す(途中の預け入れで、消した本棚がまたできないように。10秒まで待つ)
   var waited=0;
