@@ -81,9 +81,9 @@ try{
   trash=JSON.parse(localStorage.getItem(TKEY)||'[]');
   if(!Array.isArray(trash))trash=[]
 }catch(e){trash=[]}
-// 完全に削除した本:ゴミ箱から完全に削除した本を覚えておく。次に「ストアから本を読み込む」や取り込みで見つかったら、
-// 本棚にまた置くか聞く(ask:true)。置かないと決めた本(ask:false)は、そのあと聞かずに読み込まない。
-// list:[{asin,url,store,title,at,ask}]。同期・コピー・バックアップでもそろえる
+// 完全に削除した本:ゴミ箱から完全に削除した本を覚えておき、「ストアから本を読み込む」や取り込みで見つかったときの扱いを決める。
+// mode:'ask'(見つかったら、本棚に戻すか聞く)・'skip'(読み込まない)・'add'(次の読み込みで本棚に戻し、一覧から外す)。
+// list:[{asin,url,store,title,at,mode}]。同期・コピー・バックアップでもそろえる
 var GKEY='ebookshelf:gone',
   gone={list:[]};
 function normGone(g){
@@ -96,8 +96,8 @@ function normGone(g){
       store:typeof x.store==='string'?x.store:'',
       title:x.title.slice(0,200),
       at:+x.at||0,
-      // 前の版(チェックを入れたときだけ覚えていた)の本は、読み込まないと決めた本として扱う
-      ask:x.ask===true
+      // 前の版の ask:true は「聞く」、それ以外(チェックを入れたときだけ覚えていた本など)は「読み込まない」
+      mode:x.mode==='ask'||x.mode==='skip'||x.mode==='add'?x.mode:(x.ask===true?'ask':'skip')
     })
   });
   return o
@@ -110,7 +110,7 @@ function forgetTrash(x){
     if(!b||typeof b.title!=='string')return;
     var u=b.url||'',st=b.store||'';
     if(goneOf(b.asin||'',u,st,b.title))return;
-    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),ask:true})
+    gone.list.push({asin:b.asin||'',url:u,store:st,title:b.title,at:Date.now(),mode:'ask'})
   })
 }
 function save(){

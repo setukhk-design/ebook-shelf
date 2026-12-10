@@ -89,9 +89,12 @@ function mergeArr(arr,auto){
       return;
     }
     if(!tt||inTrash(a,u,st,tt))return;
-    // 完全に削除した本は追加しない。まだ聞いていない本は、読み込みのあとで本棚にまた置くか聞く(askGone)
+    // 完全に削除した本:「読み込まない」は追加しない。「聞く」は読み込みのあとで本棚に戻すか聞く(askGone)。
+    // 「次の読み込みで本棚に戻す」は、ふつうに追加して一覧から外す(候補のときは、取り込んだときに外す)
     var gx=goneOf(a,u,st,tt);
-    if(gx){if(gx.ask&&!goneQ.some(function(q){return q.g===gx}))goneQ.push({g:gx,b:b});return}
+    if(gx&&gx.mode==='ask'){if(!goneQ.some(function(q){return q.g===gx}))goneQ.push({g:gx,b:b});return}
+    if(gx&&gx.mode!=='add')return;
+    if(gx&&auto)ungone(a,u,st,tt);
     if(auto){
       var nb={
         id:uid(),
@@ -115,34 +118,41 @@ function mergeArr(arr,auto){
   if(fill||added||gr.moved){save();render()}
   return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg};
 }
-// 読み込みで見つかった、完全に削除した本(まだ聞いていないもの)。[{g:goneの項目, b:読み込んだ本}]
-var goneQ=[];
-// 完全に削除した本が見つかったら、本棚にまた置くか聞く。チェックした本は置き、しなかった本は今後は聞かずに読み込まない
+// 完全に削除した本の一覧から、同じ本を外す(本棚に戻したとき)
+function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk(y,a,u,st,tt)})}
+// 読み込みで見つかった、完全に削除した本(「見つかったら聞く」のもの)。[{g:goneの項目, b:読み込んだ本, on:チェック}]
+var goneQ=[],gqCur=[];
+// 見つかったら、読み込むボタンの下に「本棚に戻すか」を出す(モーダルにはしない)。
+// チェックした本は本棚に戻し、しなかった本は「読み込まない」にする。「あとで決める」なら何も変えない
 function askGone(){
-  if(!goneQ.length||$('#gq').open)return;
-  var q=goneQ;goneQ=[];
+  if(!goneQ.length)return;
+  goneQ.forEach(function(x){if(!gqCur.some(function(y){return y.g===x.g}))gqCur.push(x)});goneQ=[];
   var list=$('#gq_list'),ok=$('#gq_ok');list.replaceChildren();
-  function cnt(){var n=q.filter(function(x){return x.on}).length;ok.textContent=n?'チェックした'+n+'冊を本棚に置く':'本棚に置かない'}
-  q.forEach(function(x){
-    var lb=el('label','cr'),cb=document.createElement('input');cb.type='checkbox';x.on=false;
+  function cnt(){var n=gqCur.filter(function(x){return x.on}).length;ok.textContent=n?'チェックした'+n+'冊を本棚に戻す':'どれも本棚に戻さない'}
+  gqCur.forEach(function(x){
+    var li=document.createElement('li'),lb=el('label','cr'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!x.on;
     cb.onchange=function(){x.on=cb.checked;cnt()};
-    lb.appendChild(cb);lb.appendChild(el('span','',x.g.title));lb.appendChild(el('small','',NAMES[x.g.store]||''));
-    list.appendChild(lb)
+    lb.appendChild(cb);lb.appendChild(el('span','',x.g.title));if(NAMES[x.g.store])lb.appendChild(el('small','',NAMES[x.g.store]));
+    li.appendChild(lb);list.appendChild(li)
   });
-  $('#gq_msg').textContent='ゴミ箱で完全に削除した本が'+q.length+'冊、ストアの購入済みの本にありました。本棚にまた置く本にチェックを入れてください。チェックしなかった本は、今後は聞かずに読み込みません(ゴミ箱タブの「完全に削除した本」から、また読み込めるようにできます)。';
+  $('#gq_t').textContent='完全に削除した本が'+gqCur.length+'冊ありました';
   cnt();
-  ok.onclick=function(){
-    var u=snap(),put=q.filter(function(x){return x.on});
-    gone.list=gone.list.filter(function(y){return !put.some(function(x){return x.g===y})});
-    q.forEach(function(x){if(!x.on)x.g.ask=false});
-    var r=put.length?mergeArr(put.map(function(x){return x.b}),true):{added:0};
-    $('#gq').close();save();render();
-    toast(put.length?r.added+'冊を本棚にまた置きました。':q.length+'冊は本棚に置きません。今後も読み込みません。',u)
-  };
-  // 「あとで決める」:何も変えず、次に読み込んだときにまた聞く
-  $('#gq_x').onclick=function(){$('#gq').close()};
-  $('#gq').showModal()
+  var p=$('#gq'),wasHidden=p.hidden;p.hidden=false;
+  // 出たことが分かるように、見出しにフォーカスを移す(読み上げでも分かるように)
+  if(wasHidden){p.scrollIntoView({block:'nearest'});$('#gq_t').focus({preventScroll:true})}
 }
+function gqClose(){gqCur=[];$('#gq').hidden=true;$('#gq_list').replaceChildren()}
+$('#gq_ok').onclick=function(){
+  var u=snap(),q=gqCur,put=q.filter(function(x){return x.on});
+  gone.list=gone.list.filter(function(y){return !put.some(function(x){return x.g===y})});
+  q.forEach(function(x){if(!x.on)x.g.mode='skip'});
+  gqClose();
+  var r=put.length?mergeArr(put.map(function(x){return x.b}),true):{added:0};
+  save();render();
+  toast(put.length?r.added+'冊を本棚に戻しました。':q.length+'冊は本棚に戻さず、今後も読み込みません。',u)
+};
+// 「あとで決める」:何も変えず、次に読み込んだときにまた聞く
+$('#gq_x').onclick=gqClose;
 function showCand(arr){
   var r=mergeArr(arr,false),fill=r.fill;cand=r.cand;candImg=r.simg;
   var m=$('#lstMsg');m.style.color='var(--mute)';
@@ -178,6 +188,7 @@ function drawCand(){
     var n=0,base=Date.now();
     cand.forEach(function(c){
       if(!c.on||exists(c.asin,c.url))return;
+      ungone(c.asin,c.url,storeOf({asin:c.asin,url:c.url}),c.title);
       var b={
         id:uid(),
         title:c.title,

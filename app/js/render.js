@@ -220,51 +220,28 @@ function renderLists(g,ls){
     box.appendChild(row);g.appendChild(box);
   });
 }
-// ゴミ箱タブ:新しく捨てた順に並べ、「元に戻す」「完全に削除」を付ける
+// ゴミ箱タブ:上に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)、
+// いちばん下に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)。UIの決まりは UIガイドライン.md
 var goneOpen=false;
+// 完全に削除した本の扱い(gone の mode)。表示名
+var GMODE={ask:'見つかったら聞く',skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
 function renderTrash(g){
   g.className=layout;
   var head=el('div','trhead');head.style.gridColumn='1/-1';
-  head.appendChild(el('p','a','ゴミ箱に入れた本とフォルダです。時間がたっても消えません。「元に戻す」で本棚に戻せます。ゴミ箱にある本は、「ストアから本を読み込む」や取り込みでも追加されません。「完全に削除」した本は、次に読み込んで見つかったときに、本棚にまた置くか聞きます。'));
-  var emp=el('button','btn ghost','ゴミ箱を空にする'),earm=false;emp.type='button';
-  emp.onclick=function(){
-    if(!earm){earm=true;emp.textContent='もう一度押すとゴミ箱を空にします';return}
-    var u=snap(),
-      n=trash.length;
-    trash.forEach(forgetTrash);
-    trash=[];
-    save();
-    render();
-    toast(n+'件を完全に削除しました。',u)
-  };
-  // 空のときは「ゴミ箱を空にする」の代わりに、空だと出す
-  head.appendChild(trash.length?emp:el('p','a','ゴミ箱は空です。'));
-  // 完全に削除した本の一覧。「読み込めるようにする」で外すと、次に読み込んだときに聞かずに追加する
-  if(gone.list.length){
-    var gd=el('details',''),gl=el('div','');
-    gd.open=goneOpen;
-    gd.ontoggle=function(){goneOpen=gd.open};
-    gd.style.cssText='flex:1 1 100%;margin:4px 0 0';
-    gd.appendChild(el('summary','','完全に削除した本 '+gone.list.length+'冊'));
-    gd.appendChild(el('p','a','「次に見つかったら聞く」の本は、次に読み込んだときに、本棚にまた置くか聞きます。「読み込まない」の本は、聞かずに読み込みません。「読み込めるようにする」を押すと、次に読み込んだときに、聞かずに本棚に追加されます。'));
-    var ga=el('button','btn ghost','すべて読み込めるようにする');
-    ga.type='button';
-    ga.onclick=function(){var u=snap(),n=gone.list.length;gone.list=[];save();render();toast(n+'冊を、また読み込めるようにしました。',u)};
-    gd.appendChild(ga);
-    gone.list.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
-      var row=el('div','');
-      row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px';
-      row.appendChild(el('span','',x.title));
-      var sv=el('span','',(NAMES[x.store]?NAMES[x.store]+'・':'')+(x.ask?'次に見つかったら聞く':'読み込まない'));sv.style.color='var(--mute)';row.appendChild(sv);
-      var rb=el('button','btn ghost','読み込めるようにする');
-      rb.type='button';
-      rb.style.cssText='padding:4px 12px;font-size:13px';
-      rb.onclick=function(){var u=snap();gone.list=gone.list.filter(function(y){return y!==x});save();render();toast('「'+x.title+'」を、また読み込めるようにしました。',u)};
-      row.appendChild(rb);
-      gl.appendChild(row)
-    });
-    gd.appendChild(gl);
-    head.appendChild(gd)
+  head.appendChild(el('p','a',trash.length?'ゴミ箱の本とフォルダは、自動では消えません。':'ゴミ箱は空です。'));
+  if(trash.length){
+    var emp=el('button','btn ghost danger','ゴミ箱を空にする'),earm=false;emp.type='button';
+    emp.onclick=function(){
+      if(!earm){earm=true;emp.textContent='もう一度押すと'+trash.length+'件を完全に削除';return}
+      var u=snap(),
+        n=trash.length;
+      trash.forEach(forgetTrash);
+      trash=[];
+      save();
+      render();
+      toast(n+'件を完全に削除しました。',u)
+    };
+    head.appendChild(emp)
   }
   g.appendChild(head);
   trash.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
@@ -288,7 +265,8 @@ function renderTrash(g){
     info.appendChild(el('p','t',nm));
     info.appendChild(el('p','a sv',sv));
     card.appendChild(info);
-    var meta=el('div','meta');
+    // 「元に戻す」「完全に削除」は同じ形・同じ大きさのボタンにする(完全に削除は赤字・2回押し)
+    var meta=el('div','meta trmeta');
     var rb=el('button','unh','元に戻す');rb.type='button';rb.setAttribute('aria-label',nm+' を本棚に戻す');
     rb.onclick=function(){
       var u=snap();
@@ -297,9 +275,9 @@ function renderTrash(g){
       render();
       toast((fo?'フォルダ「'+nm+'」':'「'+nm+'」')+'を本棚に戻しました。',u)
     };
-    var db=el('button','del','完全に削除');db.type='button';db.setAttribute('aria-label',nm+' を完全に削除');var arm=false;
+    var db=el('button','unh danger','完全に削除');db.type='button';db.setAttribute('aria-label',nm+' を完全に削除');var arm=false;
     db.onclick=function(){
-      if(!arm){arm=true;db.textContent='もう一度押すと完全に削除';return}
+      if(!arm){arm=true;db.textContent='もう一度押すと削除';db.setAttribute('aria-label','もう一度押すと '+nm+' を完全に削除');return}
       var u=snap();
       forgetTrash(x);
       trash=trash.filter(function(y){return y!==x});
@@ -310,6 +288,49 @@ function renderTrash(g){
     meta.appendChild(rb);meta.appendChild(db);card.appendChild(meta);
     g.appendChild(wrapCv(card));
   });
+  if(gone.list.length)g.appendChild(goneBox());
+}
+// 「完全に削除した本」:閉じた見出しにしておき、開くと本ごとに「読み込んだときの扱い」を選べる
+function goneBox(){
+  var gd=el('details','gonebox');
+  gd.style.gridColumn='1/-1';
+  gd.open=goneOpen;
+  gd.ontoggle=function(){goneOpen=gd.open};
+  gd.appendChild(el('summary','','完全に削除した本('+gone.list.length+'冊)'));
+  gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。'));
+  // 選ぶ欄(本ごと・まとめて)。選んだらすぐ保存する
+  function pick(val,lab,on){
+    var s=document.createElement('select');s.setAttribute('aria-label',lab);
+    if(val==null){var o0=el('option','','選ぶ');o0.value='';s.appendChild(o0)}
+    Object.keys(GMODE).forEach(function(k){var o=el('option','',GMODE[k]);o.value=k;s.appendChild(o)});
+    s.value=val==null?'':val;
+    s.onchange=function(){if(s.value)on(s.value)};
+    return s
+  }
+  // 選んだら保存するだけで、画面は作り直さない(選ぶ欄からフォーカスが外れないように)
+  var sels=[];
+  function setMode(list,m,msg){
+    var u=snap();list.forEach(function(x){x.mode=m});save();
+    sels.forEach(function(p){p[0].value=p[1].mode});
+    toast(msg,u)
+  }
+  var all=el('div','gonerow goneall');
+  all.appendChild(el('span','a','まとめて変更'));
+  var as=pick(null,'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。');as.value=''});
+  all.appendChild(as);
+  gd.appendChild(all);
+  var ul=el('ul','gonelist');
+  gone.list.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
+    var li=el('li','gonerow'),nmw=el('span','gonenm');
+    nmw.appendChild(el('span','',x.title));
+    if(NAMES[x.store])nmw.appendChild(el('small','',NAMES[x.store]));
+    li.appendChild(nmw);
+    var ps=pick(x.mode,x.title+' を読み込んだときの扱い',function(m){setMode([x],m,'「'+x.title+'」を「'+GMODE[m]+'」にしました。')});
+    sels.push([ps,x]);li.appendChild(ps);
+    ul.appendChild(li)
+  });
+  gd.appendChild(ul);
+  return gd
 }
 function render(){
   if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
