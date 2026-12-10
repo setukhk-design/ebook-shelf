@@ -196,30 +196,6 @@ var LISTS={
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
 var BM_FULL=['kindle','kobo','dmm','honto'];
 // 「購入一覧」タブ:本を取り込んだことのあるサービス(と「読み込むサービス選択」に選んだサービス)ごとに、購入済み一覧ページへのリンクを並べる
-function renderLists(g,ls){
-  g.className='';
-  $('#crumb').hidden=true;$('#selBtn').hidden=true;
-  if(!ls.length){
-    g.appendChild(el('div','empty','まだ取り込んだサービスがありません。「購入済み一覧から取り込む」で本を取り込むと、ここにそのサービスの購入済み一覧ページへのリンクが出ます。'));
-    return
-  }
-  g.appendChild(el('p','a','開いたページで取り込み用ボタン(方法B)を押すと、新しく買った本をまとめて取り込めます。'));
-  ls.forEach(function(k){
-    var box=el('div','');
-    box.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--panel)';
-    box.appendChild(el('p','t',NAMES[k]+'(本棚に'+books.filter(function(b){return b.store===k}).length+'冊)'));
-    var row=el('div','');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
-    LISTS[k].forEach(function(p){
-      var a=el('a','btn ghost',p[0]+' を開く');
-      a.href=p[1];
-      a.target='_blank';
-      a.rel='noopener noreferrer';
-      a.style.textDecoration='none';
-      row.appendChild(a)
-    });
-    box.appendChild(row);g.appendChild(box);
-  });
-}
 // ゴミ箱タブ:上に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)、
 // いちばん下に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)。UIの決まりは UIガイドライン.md
 var goneOpen=false;
@@ -405,19 +381,15 @@ function render(){
   books.forEach(function(b){if(b.author)au[b.author]=1});
   Object.keys(au).sort().forEach(function(n){addOpt(al,n,'')});
   var g=$('#grid');g.replaceChildren();
-  $('#tabLists').setAttribute('aria-selected',String(view==='lists'));
-  var us=updSel()||[],
-    ls=Object.keys(NAMES).filter(function(k){return LISTS[k]&&(usedStores().indexOf(k)>-1||us.indexOf(k)>-1)});
-  $('#tabLists').textContent='購入一覧 '+ls.length;
   DUPS=dupGroups();
   var dn=Object.keys(DUPS).length,db=$('#dupbar');
-  db.hidden=!dn||view==='lists';
+  db.hidden=!dn;
   if(dn){
     $('#dupmsg').textContent=view==='dups'?'別のサービスで同じタイトルの本('+dn+'組)':'⚠ 同じ本を別のサービスでも持っている可能性があります('+dn+'組)';
     $('#dupbtn').textContent=view==='dups'?'閉じる':'確認する'
   }
   if(view==='dups'&&!dn)view='all';
-  if(view==='lists'){renderLists(g,ls);return}
+  if(view==='lists')view='all';
   if(view==='trash'){$('#selBtn').hidden=true;renderTrash(g);return}
   if(view==='dups'){
     // 二重購入の可能性がある本だけを、同じタイトルどうし並べて表示する

@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261210k">
-<script src="app/js/head.js?v=20261210k"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261210l">
+<script src="app/js/head.js?v=20261210l"></script>
 </head>
 <body>
 <main>
@@ -27,6 +27,12 @@
   <div class="bar" id="bmbar" hidden>
     <button class="btn" id="bmOpen" type="button">↻ ストアから本を取り込む</button>
     <span class="a">ブックマークを使って、購入済みの本をまとめて取り込めます</span>
+  </div>
+  <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに app/js/menus.js が移す。どちらも出ないときは下の lsbar) -->
+  <div class="bar" id="lsbar" hidden></div>
+  <div class="mw" id="lsMw">
+    <button class="btn ghost" id="lsBtn" type="button" aria-haspopup="true" aria-expanded="false">購入一覧 ▾</button>
+    <div class="menu left" id="lsMenu" role="menu" aria-label="購入済み一覧を開く" hidden></div>
   </div>
   <div class="bar" id="updbar" hidden>
     <button class="btn" id="upd" type="button">↻ ストアから本を読み込む</button>
@@ -191,7 +197,6 @@
 <!-- タブは、サービス・検索などのボタンの行の下に置く -->
   <!-- タブ。ドラッグ(スマホ・タブレットは長押ししてから)で並べ替えられる(app/js/menus.js) -->
   <div class="tabs" role="tablist">
-    <button class="tab" id="tabLists" role="tab" aria-controls="view" type="button" aria-selected="false">購入一覧</button>
     <button class="tab" id="tabAll" role="tab" aria-controls="view" type="button" aria-selected="true">すべて</button>
     <button class="tab" id="tabFav" role="tab" aria-controls="view" type="button" aria-selected="false">お気に入り</button>
     <button class="tab" id="tabUnf" role="tab" aria-controls="view" type="button" aria-selected="false">未分類</button>
@@ -342,16 +347,16 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261210k"></script>
-<script src="app/js/render.js?v=20261210k"></script>
-<script src="app/js/menus.js?v=20261210k"></script>
-<script src="app/js/dnd.js?v=20261210k"></script>
-<script src="app/js/dialogs.js?v=20261210k"></script>
-<script src="app/js/import.js?v=20261210k"></script>
-<script src="app/js/copy.js?v=20261210k"></script>
-<script src="app/js/sync.js?v=20261210k"></script>
-<script src="app/js/bookmarklet.js?v=20261210k"></script>
-<script src="app/js/extension.js?v=20261210k"></script>
-<script src="app/js/main.js?v=20261210k"></script>
+<script src="app/js/core.js?v=20261210l"></script>
+<script src="app/js/render.js?v=20261210l"></script>
+<script src="app/js/menus.js?v=20261210l"></script>
+<script src="app/js/dnd.js?v=20261210l"></script>
+<script src="app/js/dialogs.js?v=20261210l"></script>
+<script src="app/js/import.js?v=20261210l"></script>
+<script src="app/js/copy.js?v=20261210l"></script>
+<script src="app/js/sync.js?v=20261210l"></script>
+<script src="app/js/bookmarklet.js?v=20261210l"></script>
+<script src="app/js/extension.js?v=20261210l"></script>
+<script src="app/js/main.js?v=20261210l"></script>
 </body>
 </html>

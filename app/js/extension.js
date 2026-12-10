@@ -31,6 +31,7 @@ window.addEventListener('message',function(e){
     var was=$('#updbar').hidden;
     $('#updbar').hidden=false;
     $('#bmbar').hidden=true;
+    placeLs();
     if(was&&!books.length)render()
   }
   if(e.data.type==='result')updDone(e.data.results||{},e.data.error||'');

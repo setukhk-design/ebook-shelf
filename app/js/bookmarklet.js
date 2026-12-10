@@ -462,5 +462,5 @@ hashImport();window.addEventListener('hashchange',hashImport);
   $('#bmd_x').onclick=function(){$('#bmd').close()};
   // 拡張機能があれば、そちらのボタンを出す(少し待ってから判定)
   // Android の Chrome では、ブックマークをアドレス欄から呼び出す必要があって使いにくいので出さない
-  setTimeout(function(){$('#bmbar').hidden=!$('#updbar').hidden||ANDROID},700);
+  setTimeout(function(){$('#bmbar').hidden=!$('#updbar').hidden||ANDROID;placeLs()},700);
 })();
