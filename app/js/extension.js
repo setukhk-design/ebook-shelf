@@ -98,7 +98,7 @@ function openUs(then){
     var row=el('div','usrow');row.appendChild(lb);
     var lu=LISTS[k]&&LISTS[k][0][1];
     if(lu){
-      var a=el('a','btn ghost','ログインする ↗');
+      var a=el('a','btn ghost','ログイン ↗');
       a.href=lu;a.target='_blank';a.rel='noopener noreferrer';
       a.setAttribute('aria-label',NAMES[k]+'にログインする(新しいタブで開く)');
       row.appendChild(a)
