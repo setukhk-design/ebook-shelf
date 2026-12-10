@@ -1,7 +1,8 @@
-// タブのカスタマイズ:自分のタブ(条件で本を集める)・タブを隠す・名前を変える・最初に開くタブ
+// タブのカスタマイズ:自分のタブ(条件で本を集める)・タブを隠す・消す・名前を変える・最初に開くタブ
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 // 設定は端末ごとに ebookshelf:tabcfg に保存(タブの並び ebookshelf:tabs と同じく、同期・コピーはしない)。
-// {custom:[{id,name,type,v}], hide:[タブのID], names:{タブのID:名前}, start:最初に開くタブのID}
+// {custom:[{id,name,type,v}], hide:[タブのID], del:[消した、もとからあるタブのID], names:{タブのID:名前}, start:最初に開くタブのID}
+// もとからあるタブ(「すべて」以外)を消しても、ボタンは隠して残す(menus.js がボタンを使うため)。「自分のタブを作る」の中身から戻せる
 // 自分のタブのボタンのIDは 'tc_'+id。表示中の view は 'c:'+id(フォルダのタブだけは「すべて」の中でそのフォルダを開く)
 var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
@@ -16,10 +17,14 @@ var tcfg=(function(){
     custom:Array.isArray(c.custom)?c.custom.filter(function(x){return x&&typeof x.id==='string'&&typeof x.name==='string'&&CTYPES[x.type]}):[],
     // 「すべて」は隠せない
     hide:Array.isArray(c.hide)?c.hide.filter(function(x){return typeof x==='string'&&x!=='tabAll'}):[],
+    // 「すべて」は消せない
+    del:Array.isArray(c.del)?c.del.filter(function(x){return TBASE[x]&&x!=='tabAll'}):[],
     names:c.names&&typeof c.names==='object'?c.names:{},
     start:typeof c.start==='string'?c.start:'tabAll'
   }
 })();
+// 消した、もとからあるタブか
+function tabGone(tid){return tcfg.del.indexOf(tid)>-1}
 function tcSave(){try{localStorage.setItem(TCKEY,JSON.stringify(tcfg))}catch(e){}}
 function ctab(tid){return tcfg.custom.filter(function(x){return 'tc_'+x.id===tid})[0]||null}
 // タブに出す名前(自分で付けた名前があればそれ)
@@ -68,7 +73,7 @@ function mkCtab(c){
 tcfg.custom.forEach(function(c){document.querySelector('.tabs').appendChild(mkCtab(c))});
 // 最初に開くタブ(隠したタブは除く)
 (function(){
-  var s=tcfg.start;if(!s||s==='tabAll'||tcfg.hide.indexOf(s)>-1)return;
+  var s=tcfg.start;if(!s||s==='tabAll'||tcfg.hide.indexOf(s)>-1||tabGone(s))return;
   var c=ctab(s);
   if(c){if(c.type==='folder'){if(fdata[c.v]){view='all';folder=c.v}}else view='c:'+c.id}
   else if(s==='tabFav')view='fav';
@@ -94,7 +99,7 @@ function tabsUi(){
   [].forEach.call(document.querySelectorAll('.tabs .tab'),function(b){
     b.textContent=tabName(b.id)+' '+(cnt[b.id]||0);
     b.setAttribute('aria-selected',String(!!on[b.id]));
-    b.hidden=tcfg.hide.indexOf(b.id)>-1&&!on[b.id];
+    b.hidden=(tcfg.hide.indexOf(b.id)>-1||tabGone(b.id))&&!on[b.id];
   });
 }
 
@@ -108,6 +113,7 @@ $('#ts_x').onclick=function(){tsOpen(false);$('#tabCfg').focus()};
 function drawTabset(){
   var ul=$('#ts_list');ul.replaceChildren();
   [].forEach.call(document.querySelectorAll('.tabs .tab'),function(b){
+    if(tabGone(b.id))return;
     var tid=b.id,c=ctab(tid),nm=tabName(tid),li=el('li','tsrow');
     // 表示する
     var sw=el('label','chk tsshow'),sc=document.createElement('input');sc.type='checkbox';
@@ -147,22 +153,22 @@ function drawTabset(){
     sr.onchange=function(){if(sr.checked){tcfg.start=tid;tcSave();toast('本棚を開いたとき、「'+tabName(tid)+'」タブを最初に出します。')}};
     st.appendChild(sr);st.appendChild(document.createTextNode(' 最初に開く'));
     li.appendChild(st);
-    // 自分のタブは消せる(お知らせの「元に戻す」で戻せる)
-    if(c){
+    // 「すべて」以外のタブは消せる(お知らせの「元に戻す」で戻せる。もとからあるタブは「自分のタブを作る」からも戻せる)
+    if(tid!=='tabAll'){
       var db=el('button','unh danger','タブを消す');db.type='button';
       db.setAttribute('aria-label','「'+nm+'」タブを消す');
       db.onclick=function(){
-        var i=tcfg.custom.indexOf(c),old=JSON.stringify(tcfg),nx=b.nextElementSibling?b.nextElementSibling.id:'';
-        tcfg.custom.splice(i,1);
+        var old=JSON.stringify(tcfg),nx=b.nextElementSibling?b.nextElementSibling.id:'';
+        if(c)tcfg.custom.splice(tcfg.custom.indexOf(c),1);else tcfg.del.push(tid);
         tcfg.hide=tcfg.hide.filter(function(x){return x!==tid});
         if(tcfg.start===tid)tcfg.start='tabAll';
         if(b.getAttribute('aria-selected')==='true'){view='all';folder=''}
-        b.remove();tcSave();render();drawTabset();
-        toast('「'+nm+'」タブを消しました。',function(){
+        if(c)b.remove();
+        tcSave();render();drawTabset();
+        toast('「'+nm+'」タブを消しました。'+(c?'':'「自分のタブを作る」から戻せます。'),function(){
           tcfg=JSON.parse(old);
-          // 消す前の場所に戻す
-          var bar=document.querySelector('.tabs'),ne=nx&&document.getElementById(nx);
-          bar.insertBefore(mkCtab(c),ne&&ne.parentNode===bar?ne:null);
+          // 自分のタブは、消す前の場所に戻す
+          if(c){var bar=document.querySelector('.tabs'),ne=nx&&document.getElementById(nx);bar.insertBefore(mkCtab(c),ne&&ne.parentNode===bar?ne:null)}
           tcSave();render();if(!$('#tabset').hidden)drawTabset()
         })
       };
@@ -170,6 +176,11 @@ function drawTabset(){
     }
     ul.appendChild(li)
   });
+  // 消した、もとからあるタブは、中身の選択肢の最後に「戻す」で出す
+  var ks=$('#ts_kind'),kv=ks.value;
+  [].slice.call(ks.options).forEach(function(o){if(o.value.indexOf('b:')===0)o.remove()});
+  tcfg.del.forEach(function(t){addOpt(ks,'b:'+t,TBASE[t]+'(消したタブを戻す)')});
+  ks.value=kv;if(!ks.value)ks.value='unread';
   tsKind()
 }
 // 新しいタブ:中身に合わせて、選ぶ欄(サービス・フォルダ)か入力欄(著者)を出す
@@ -177,6 +188,7 @@ function tsKind(){
   var k=$('#ts_kind').value,vs=$('#ts_vs'),vi=$('#ts_vi'),lb=$('#ts_vl'),vw=$('#ts_vw');
   vs.replaceChildren();
   vw.hidden=k!=='store'&&k!=='folder'&&k!=='author';
+  $('#ts_add').textContent=k.indexOf('b:')===0?'タブを戻す':'タブを作る';
   vs.hidden=k==='author';vi.hidden=k!=='author';
   if(k==='store'){
     usedStores().forEach(function(s){addOpt(vs,s,NAMES[s]||s)});
@@ -193,6 +205,16 @@ function tsKind(){
 $('#ts_kind').onchange=tsKind;
 $('#ts_add').onclick=function(){
   var k=$('#ts_kind').value,v='',err=$('#ts_err');
+  // 消した、もとからあるタブを戻す(名前を入れたら、その名前にする)
+  if(k.indexOf('b:')===0){
+    var t=k.slice(2),bn=$('#ts_name').value.trim().slice(0,30);
+    tcfg.del=tcfg.del.filter(function(x){return x!==t});
+    if(bn&&bn!==TBASE[t])tcfg.names[t]=bn;
+    tcSave();$('#ts_name').value='';err.textContent='';
+    $('#'+t).click();drawTabset();
+    toast('「'+tabName(t)+'」タブを戻しました。');
+    return
+  }
   if(k==='store'||k==='folder'){v=$('#ts_vs').value;if(!v){err.textContent=k==='folder'?'フォルダがまだありません。先にフォルダを作ってください。':'サービスを選んでください。';return}}
   if(k==='author'){v=$('#ts_vi').value.trim();if(!v){err.textContent='著者の名前を入れてください。';$('#ts_vi').focus();return}}
   var nm=$('#ts_name').value.trim().slice(0,30);
