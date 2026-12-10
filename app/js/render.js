@@ -226,10 +226,19 @@ var goneOpen=false;
 // 完全に削除した本の扱い(gone の mode)。表示名
 var GMODE={ask:'見つかったら聞く',skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
 function renderTrash(g){
+  // 空のときは、お気に入りタブなどと同じ枠で「空です」を出す(完全に削除した本の欄の下に)
+  if(!trash.length){
+    g.className='';
+    if(gone.list.length)g.appendChild(goneBox());
+    var em=el('div','empty','ゴミ箱は空です。本やフォルダの「ゴミ箱へ」を押すと、ここに入ります(自動では消えません)。');
+    if(gone.list.length)em.style.marginTop='12px';
+    g.appendChild(em);
+    return
+  }
   g.className=layout;
   var head=el('div','trhead');head.style.gridColumn='1/-1';
-  head.appendChild(el('p','a',trash.length?'ゴミ箱の本とフォルダは、自動では消えません。':'ゴミ箱は空です。'));
-  if(trash.length){
+  head.appendChild(el('p','a','ゴミ箱の本とフォルダは、自動では消えません。'));
+  {
     var emp=el('button','btn ghost danger','ゴミ箱を空にする'),earm=false;emp.type='button';
     emp.onclick=function(){
       if(!earm){earm=true;emp.textContent='もう一度押すと'+trash.length+'件を完全に削除';return}

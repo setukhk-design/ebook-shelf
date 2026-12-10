@@ -143,6 +143,11 @@ $('#tabLists').onclick=function(){view='lists';folder='';sel={};selF={};selMode=
   var TABKEY='ebookshelf:tabs',bar=document.querySelector('.tabs'),drag=null,timer=0,noClick=false;
   try{
     var ord=JSON.parse(localStorage.getItem(TABKEY)||'null');
+    // 最初の並びを「購入一覧・すべて…」に変えた(2026-12)。前の最初の並び(すべて・購入一覧…)のままの端末は、1回だけ入れ替える
+    if(localStorage.getItem(TABKEY+'v')!=='2'){
+      if(Array.isArray(ord)&&ord[0]==='tabAll'&&ord[1]==='tabLists'){ord[0]='tabLists';ord[1]='tabAll';localStorage.setItem(TABKEY,JSON.stringify(ord))}
+      localStorage.setItem(TABKEY+'v','2')
+    }
     if(Array.isArray(ord)){
       var all=[].slice.call(bar.children),known=ord.map(function(id){return document.getElementById(id)}).filter(function(t){return t&&t.parentNode===bar});
       known.concat(all.filter(function(t){return known.indexOf(t)<0})).forEach(function(t){bar.appendChild(t)});
