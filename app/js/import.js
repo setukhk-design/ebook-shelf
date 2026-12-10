@@ -32,6 +32,7 @@ function volOf(t){
 }
 function serKey(t){return (t||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'')}
 // 同じシリーズの本が2冊以上あれば、シリーズ名のフォルダ(なければ作る)にまとめる。
+// ストアの購入一覧でシリーズ・雑誌として1つにまとまっていた本(smap にある本)は、1冊だけでもまとめる。
 // 入れるのは、どのフォルダにも入っていない本だけ(一度まとめた本 grp は、自分でフォルダから出したら戻さない)。
 // フォルダの表紙は、購入一覧のシリーズの表紙(simg)か、一番大きい巻の表紙。自分で選んだ画像は変えない。
 // smap:{本のID:シリーズ名}。タイトルに巻数がない本(ジャンプ＋の雑誌の号など)は、読み取ったときのシリーズ名(雑誌名)でまとめる
@@ -39,10 +40,12 @@ function groupSeries(simg,smap){
   var g={},moved=0;simg=simg||{};smap=smap||{};
   books.forEach(function(b){
     var v=volOf(b.title)||(smap[b.id]?{base:smap[b.id],n:0}:null);if(!v)return;
-    var k=serKey(v.base);(g[k]=g[k]||{name:v.base,list:[]}).list.push({b:b,n:v.n});
+    var k=serKey(v.base),x=(g[k]=g[k]||{name:v.base,list:[],ex:false});
+    x.list.push({b:b,n:v.n});
+    if(smap[b.id])x.ex=true;
   });
   Object.keys(g).forEach(function(k){
-    var x=g[k];if(x.list.length<2)return;
+    var x=g[k];if(x.list.length<2&&!x.ex)return;
     var fid=Object.keys(fdata).filter(function(i){return serKey(fdata[i].name)===k})[0];
     var todo=x.list.filter(function(e){return !e.b.grp&&!e.b.fids.length});
     if(!fid&&!todo.length)return;
@@ -86,6 +89,9 @@ function mergeArr(arr,auto){
       if(u&&/#ebs-read=/.test(u)&&x.url!==u&&(/^https:\/\/books\.rakuten\.co\.jp\/e-book\/kobo\/library\//.test(x.url||'')||x.url===u.split('#')[0])){x.url=u;ch=true}
       // 以前はシリーズ名だけで取り込んでいたDMMの本(最新巻)は、巻数の付いたタイトルにする
       if(sn&&x.title===sn&&tt&&tt!==sn){x.title=tt.slice(0,200);ch=true}
+      // ストアでのまとまり(シリーズ・雑誌の名前 ser)を覚える。どのフォルダにも入っていなければ、まとめる候補にする
+      if(sn&&!x.ser){x.ser=sn.slice(0,200);ch=true}
+      if(sn&&!x.fids.length&&!x.grp)smap[x.id]=sn;
       if(ch)fill++;
       return;
     }
@@ -108,7 +114,7 @@ function mergeArr(arr,auto){
         added:base-added
       };
       nb.store=storeOf(nb);
-      if(sn)smap[nb.id]=sn;
+      if(sn){nb.ser=sn.slice(0,200);smap[nb.id]=sn}
       books.push(nb);
       added++;
       return
@@ -298,6 +304,7 @@ $('#imp').onclick=function(){
       if(b.fav===true)nb.fav=true;
       if(b.grp===true)nb.grp=true;
       if(KINDS.indexOf(b.kind)>-1)nb.kind=b.kind;
+      if(typeof b.ser==='string'&&b.ser)nb.ser=b.ser.slice(0,200);
       if(typeof b.ord==='number')nb.ord=b.ord;
       nb.store=storeOf(nb);if(b.manual&&NAMES[b.store]){nb.store=b.store;nb.manual=true}
       return nb;
