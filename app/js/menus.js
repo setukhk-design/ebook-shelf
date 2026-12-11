@@ -62,6 +62,13 @@ if(MOBILE){
     });
     row.appendChild(g);ml.appendChild(row);
   });
+  // サービス名で探す(ひらがなとカタカナ、大文字と小文字は同じとみなす)
+  var kn=function(s){return String(s).toLowerCase().replace(/[\u3041-\u3096]/g,function(c){return String.fromCharCode(c.charCodeAt(0)+96)}).replace(/\s+/g,'')};
+  $('#moq').oninput=function(){
+    var q=kn(this.value),n=0;
+    [].forEach.call(ml.children,function(row){var k=row.querySelector('.mon').id.slice(3),hit=!q||kn(NAMES[k]+' '+k).indexOf(q)>-1;row.hidden=!hit;if(hit)n++});
+    $('#mo_none').hidden=n>0
+  };
 }
 // 使い方(? ボタン)
 function helpMenu(open){$('#helpBox').hidden=!open;$('#helpBtn').setAttribute('aria-expanded',String(open))}
@@ -219,11 +226,10 @@ if(MOBILE)(function(){
   // タブ t が真ん中に来るときの、タブの列の横スクロールの位置
   function center(t){return Math.max(0,Math.min(BAR.scrollWidth-BAR.clientWidth,t.offsetLeft-(BAR.clientWidth-t.offsetWidth)/2))}
   function lerp(a,b,p){return a+(b-a)*p}
-  // タブ n を切り替えたあと、本棚の上の端が画面のどこに来るか(タブの列より下まで読んでいたら、タブの列まで戻すため)
-  function topAfter(){
-    var vr=V.getBoundingClientRect(),tr=$('.tabrow').getBoundingClientRect();
-    return tr.top<0?vr.top-tr.top+8:vr.top
-  }
+  // タブ n を切り替えたあと、本棚の上の端が画面のどこに来るか。下まで読んでいて、本棚の上の端が画面の上に残した
+  // 検索〜タブ(#stick)の下に隠れているときは、そのすぐ下(ふだんと同じ 16px あけた位置)まで戻すため
+  function topMin(){return $('#stick').getBoundingClientRect().bottom+16}
+  function topAfter(){var t=V.getBoundingClientRect().top,m=topMin();return t<m?m:t}
   // となりのタブ n の本棚の写し(画面に固定した枠の中。本棚と同じ幅・位置)
   function mkPeek(n){
     var v0=view,f0=folder,y0=window.scrollY,x0=BAR.scrollLeft,top=topAfter(),vr=V.getBoundingClientRect();
@@ -279,11 +285,11 @@ if(MOBILE)(function(){
     requestAnimationFrame(f);
   }
   function back(s){anim(s,0,220,function(){done(s)})}
-  // タブを切り替える。移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
+  // タブを切り替える。移ったタブが見えるよう、タブの列を横にスクロールする。下まで読んでいたら、本棚の上の端まで戻す
   function go(n){
     n.click();
     BAR.scrollLeft=center(n);
-    var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
+    var t=V.getBoundingClientRect().top,m=topMin();if(t<m)window.scrollTo(0,window.scrollY+t-m);
   }
   // 写しをとるときに本棚を描き直すので、指を置いた本のカードは画面から外れ、そのあとの指の動き(touchmove・touchend)は
   // document まで届かなくなる。指を置いた要素にも同じ処理を付け、同じ動きを2回は扱わない(e._sw)

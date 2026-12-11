@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261212k">
-<script src="app/js/head.js?v=20261212k"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261212l">
+<script src="app/js/head.js?v=20261212l"></script>
 </head>
 <body>
 <main>
@@ -141,14 +141,22 @@
     <!-- 本の開き方:サービスごとに、表紙を押したときアプリを起動するかブラウザで読むかを選ぶ(選ぶとすぐ保存) -->
     <div class="sync">
       <p class="t2" id="mob_t">本の開き方</p>
-      <p class="a">表紙を押したときの開き方を、サービスごとに選びます。「アプリを起動」はアプリが開くだけなので、本はアプリの中で探します(タイトルはコピーされるので、検索欄に貼り付けられます)。サービスによっては App Store(Android は Google Play)のアプリのページが開くので、そこで「開く」を押します。</p>
+      <ul class="a mohelp">
+        <li>表紙を押したときの開き方をサービスごとに選べます。</li>
+        <li>タイトルがコピーされるので検索欄に貼り付けて検索できます。</li>
+        <li>サービスによってはApp Store、Google Playのアプリのページが開きます。</li>
+      </ul>
+      <input type="search" id="moq" placeholder="サービス名で探す" aria-label="サービス名で探す" autocomplete="off">
       <div id="mobl" class="mobl"></div>
+      <p class="a" id="mo_none" role="status" hidden>そのサービスはありません。</p>
     </div>
     </section>
   </details>
 
   <!-- 読み上げ用の見出し(画面には出さない。見出しで本棚へ飛べるように) -->
   <h2 class="vh">本棚</h2>
+  <!-- 検索〜タブは、下へスクロールしても画面の上に残す(position:sticky) -->
+  <div class="stick" id="stick">
   <div class="bar" id="tools">
     <input type="search" id="q" placeholder="検索" title="タイトル・著者・フォルダで検索" aria-label="タイトル・著者・フォルダで検索">
     <div class="mw">
@@ -203,6 +211,7 @@
       <button class="tab" id="tabTrash" role="tab" aria-controls="view" type="button" aria-selected="false">ゴミ箱</button>
     </div>
     <button class="unh tabcfg" id="tabCfg" type="button" aria-label="タブの設定" aria-expanded="false" aria-controls="tabset"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lg"> タブの設定</span></button>
+  </div>
   </div>
 
   <!-- タブの設定。選ぶ欄があるのでモーダルにはせず、タブのすぐ下に出す(UIガイドライン.md)。変えたらすぐ保存 -->
@@ -395,17 +404,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261212k"></script>
-<script src="app/js/render.js?v=20261212k"></script>
-<script src="app/js/tabs.js?v=20261212k"></script>
-<script src="app/js/menus.js?v=20261212k"></script>
-<script src="app/js/dnd.js?v=20261212k"></script>
-<script src="app/js/dialogs.js?v=20261212k"></script>
-<script src="app/js/import.js?v=20261212k"></script>
-<script src="app/js/copy.js?v=20261212k"></script>
-<script src="app/js/sync.js?v=20261212k"></script>
-<script src="app/js/bookmarklet.js?v=20261212k"></script>
-<script src="app/js/extension.js?v=20261212k"></script>
-<script src="app/js/main.js?v=20261212k"></script>
+<script src="app/js/core.js?v=20261212l"></script>
+<script src="app/js/render.js?v=20261212l"></script>
+<script src="app/js/tabs.js?v=20261212l"></script>
+<script src="app/js/menus.js?v=20261212l"></script>
+<script src="app/js/dnd.js?v=20261212l"></script>
+<script src="app/js/dialogs.js?v=20261212l"></script>
+<script src="app/js/import.js?v=20261212l"></script>
+<script src="app/js/copy.js?v=20261212l"></script>
+<script src="app/js/sync.js?v=20261212l"></script>
+<script src="app/js/bookmarklet.js?v=20261212l"></script>
+<script src="app/js/extension.js?v=20261212l"></script>
+<script src="app/js/main.js?v=20261212l"></script>
 </body>
 </html>

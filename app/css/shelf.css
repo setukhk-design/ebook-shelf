@@ -214,7 +214,6 @@ input[type=search],input[type=text],textarea,select{
 .gonebox>.a{margin:6px 0 0}
 .gonelist{list-style:none;margin:8px 0 0;padding:0}
 .gonerow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
-.goneall{border-top:0;justify-content:flex-start}
 .gonerow .mopt{max-width:100%}
 .gonenm{flex:1 1 220px;min-width:0;font-size:14px;overflow-wrap:anywhere}
 .gonenm small{display:block;color:var(--mute);font-size:12px}
@@ -412,6 +411,9 @@ html.popopen body *{pointer-events:none}
 html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #toast *,html.popopen dialog,html.popopen dialog *{pointer-events:auto}
 /* 本の開き方:サービス名と、2つから選ぶボタン(中身はラジオボタン。選んだほうを塗る)。
    名前の幅は一番長い「少年ジャンプ＋」(7文字)に合わせ、ボタンの位置をそろえる。412px 幅のスマホでも名前とボタンが1行に入る大きさにする */
+.mohelp{margin:0;padding-left:1.2em}
+.mohelp li{margin:2px 0}
+#moq{margin-top:10px}
 .mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .morow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mon{min-width:7em;font-size:13px;color:var(--ink)}
@@ -815,6 +817,10 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
    ・主なボタンと検索欄は高さ 40px、小さいボタン(画面の色・お知らせの中・見出しの行の購入一覧)は 32px にそろえる */
 #bmbar,#updbar,#lsbar,#manage{margin-bottom:16px}
 #tools{margin-bottom:8px}
+/* 検索〜タブ:下へスクロールしても画面の上に残す。上に少し余白を付ける(ふだんの位置は変えない)。
+   中のメニュー(z-index:50)は、この枠ごと本棚より上に出る。スワイプのとなりの本棚の写し(5)より上、お知らせ(1000)より下 */
+.stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-top:8px;margin-top:-8px;margin-bottom:16px}
+.stick .tabrow{margin-bottom:0}
 #bmOpen,#lsBtn,#upd,#updSet,#updStop,#tools .btn{min-height:40px;padding-top:7px;padding-bottom:7px;line-height:24px}
 #q{height:40px;padding-top:0;padding-bottom:0}
 .thm,.extnag .btn,.hd #lsBtn{min-height:32px;padding:5px 12px;line-height:20px;font-size:13px}

@@ -267,7 +267,7 @@ function goneBox(){
   gd.open=goneOpen;
   gd.ontoggle=function(){goneOpen=gd.open};
   gd.appendChild(el('summary','','完全に削除した本('+gone.list.length+'冊)'));
-  gd.appendChild(el('p','a','ストアから読み込んだときに、それぞれの本をどうするか選べます。フォルダに入っていた本は、フォルダごとにまとめて選べます。'));
+  gd.appendChild(el('p','a','ストアから本を読み込んだときに完全に削除した本を読み込むかどうか選べます。'));
   // 選ぶ欄(本ごと・まとめて)。「本の開き方」と同じく、1回押すだけで選べるボタンの形のラジオボタン。選んだらすぐ保存する
   var GSHORT={skip:'読み込まない',add:'本棚に戻す'},gi=0,grps=[];
   function pick(val,lab,on){
@@ -282,19 +282,14 @@ function goneBox(){
     return g
   }
   function check(g,v){[].forEach.call(g.querySelectorAll('input'),function(r){r.checked=r.value===v})}
-  // 本がすべて同じ扱いならその扱い(違うものがあれば null。「まとめて変更」やフォルダの行は、そのときどれも選んでいない形にする)
+  // 本がすべて同じ扱いならその扱い(違うものがあれば null。フォルダの行は、そのときどれも選んでいない形にする)
   function modeOf(l){var m=l.length?l[0].mode:null;return l.every(function(x){return x.mode===m})?m:null}
   // 選んだら保存するだけで、画面は作り直さない(選ぶ欄からフォーカスが外れないように)。「元に戻す」で戻せる
   function setMode(list,m,msg){
     var u=snap();list.forEach(function(x){x.mode=m});save();
-    grps.forEach(function(p){check(p[0],modeOf(p[1]))});check(as,modeOf(gone.list));
+    grps.forEach(function(p){check(p[0],modeOf(p[1]))});
     toast(msg,u)
   }
-  var all=el('div','gonerow goneall');
-  all.appendChild(el('span','a','まとめて変更'));
-  var as=pick(modeOf(gone.list),'完全に削除した本すべての扱い',function(m){setMode(gone.list,m,'すべての本を「'+GMODE[m]+'」にしました。')});
-  all.appendChild(as);
-  gd.appendChild(all);
   // 1行ずつ(フォルダの行は、中の本で一番新しく削除した日時で並べる)
   var ul=el('ul','gonelist'),last=function(g){return Math.max.apply(null,g.list.map(function(x){return x.at||0}))};
   goneGroups(gone.list,function(x){return x}).sort(function(a,b){return last(b)-last(a)}).forEach(function(gr){
