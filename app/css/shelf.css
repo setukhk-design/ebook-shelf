@@ -136,6 +136,12 @@ input[type=search],input[type=text],textarea,select{
 /* 読み込むサービス選択:サービスのチェックと「ログインする」を1行に */
 .usrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .usrow .btn{padding:4px 12px;font-size:13px;text-decoration:none;flex:none}
+/* 「ログイン中のサービスを自動でオンにする」と、確かめた結果(サービスの横の「ログイン中」「未ログイン」) */
+.usauto{margin:0 0 12px}
+#us_st{margin:6px 0 0;font-size:13px}
+#us_st:empty{display:none}
+.usst{font-size:12px;color:var(--mute)}
+.usst.on{color:var(--ink);font-weight:700}
 .menu button[aria-checked="true"]{font-weight:700}
 .menu button[aria-checked="true"]::before{content:"✓";position:absolute;left:10px}
 /* リスト表示:表紙を小さくして縦一列に並べ、横にタイトル・著者などを出す */

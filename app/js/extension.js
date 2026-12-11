@@ -5,6 +5,8 @@
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
 var UPD=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+// extCaps:入っている拡張機能でできること(ready で届く)。usChk:ログインを確かめている途中か
+var extCaps=[],usChk=false,usChkT=0;
 // 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
 try{localStorage.removeItem('ebookshelf:updskip')}catch(e){}
 // 「読み込むサービス選択」で選んだサービス。まだ選んでいなければ null
@@ -26,8 +28,10 @@ function updWatchStart(){
 window.addEventListener('message',function(e){
   if(e.source!==window||!e.data||e.data.src!=='ebs-ext')return;
   // 拡張機能から何か届いたら、見張りは止める
-  if(e.data.type!=='ready')clearTimeout(updWatch);
+  if(e.data.type!=='ready'&&e.data.type!=='loginstate')clearTimeout(updWatch);
+  if(e.data.type==='loginstate')usGot(e.data.state||{},e.data.error||'');
   if(e.data.type==='ready'){
+    extCaps=Array.isArray(e.data.caps)?e.data.caps:[];
     var was=$('#updbar').hidden;
     $('#updbar').hidden=false;
     $('#bmbar').hidden=true;
@@ -105,8 +109,38 @@ function openUs(then){
     box.appendChild(row);
   });
   $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
+  if(!usChk)usSt('');
   $('#us').showModal();
+  // 初めて選ぶとき(まだ保存していない)は、ログインしているサービスを自動で確かめる
+  if(!cur&&extCaps.indexOf('login')>-1)usCheck()
 }
+// 「ログイン中のサービスを自動でオンにする」(拡張機能 1.11.0 から):拡張機能が、各サービスの購入済み一覧ページを
+// 最小化した小さいウィンドウで開いてログインしているか確かめ、ログインしているサービスだけオンにする(していないサービスはオフ。
+// ページを開けず分からなかったサービスは変えない)。本は読み込まない。保存は「保存」を押したとき
+function usSt(t,bad){note('#us_st',t,bad)}
+function usCheck(){
+  if(usChk)return;
+  if(extCaps.indexOf('login')<0){usSt('入っている拡張機能が古いため使えません。chrome://extensions で「電子本棚 更新」の ↻ を押してから、このページを再読み込みしてください。',1);return}
+  usChk=true;$('#us_auto').disabled=true;
+  usSt('ログインしているか確かめています…(小さいウィンドウで各サービスのページを開きます。20秒ほどかかります)');
+  clearTimeout(usChkT);usChkT=setTimeout(function(){usGot({},'拡張機能から返事がありません')},90000);
+  window.postMessage({src:'ebs-page',type:'logincheck'},'*')
+}
+function usGot(st,err){
+  if(!usChk)return;
+  usChk=false;clearTimeout(usChkT);$('#us_auto').disabled=false;
+  var on=[],n=0;
+  [].forEach.call($('#us_l').querySelectorAll('input'),function(c){
+    var k=c.value,lb=c.parentNode,m=lb.querySelector('.usst');
+    if(m)m.remove();
+    if(typeof st[k]!=='boolean')return;
+    n++;c.checked=st[k];if(st[k])on.push(NAMES[k]);
+    m=el('span','usst'+(st[k]?' on':''),st[k]?'ログイン中':'未ログイン');lb.appendChild(m)
+  });
+  if(!n){usSt('確かめられませんでした'+(err?'('+err+')':'')+'。通信できるか確かめて、もう一度押してください。',1);return}
+  usSt(on.length?'ログインしているサービス('+on.join('、')+')をオンにしました。よければ「'+$('#us_ok').textContent+'」を押してください。':'ログインしているサービスが見つかりませんでした。「ログイン ↗」でログインしてから、もう一度押してください。',!on.length)
+}
+$('#us_auto').onclick=usCheck;
 $('#updSet').onclick=function(){if(!updBusy)openUs(false)};
 $('#us_x').onclick=function(){$('#us').close()};
 $('#us_ok').onclick=function(){

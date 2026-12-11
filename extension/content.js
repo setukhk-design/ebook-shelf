@@ -11,6 +11,17 @@
     if (e.data.type === 'cancel') { if (port) port.postMessage({ type: 'cancel' }); return; }
     // ログインしていないサービスを、ログインして読み込むか飛ばすか(1.7.0 から)
     if (e.data.type === 'login') { if (port) port.postMessage({ type: 'login', act: String(e.data.act || '') }); return; }
+    // ログインしているサービスを確かめる(1.11.0 から)。結果 state は {サービス: true/false}(分からないサービスは入らない)
+    if (e.data.type === 'logincheck') {
+      var back = function (st, err) { window.postMessage({ src: 'ebs-ext', type: 'loginstate', state: st || {}, error: err || '' }, '*'); };
+      try {
+        chrome.runtime.sendMessage({ type: 'ebs-logincheck' }, function (r) {
+          var err = chrome.runtime.lastError ? String(chrome.runtime.lastError.message || 'error') : '';
+          back(r && r.state, err || (r && r.error));
+        });
+      } catch (x) { back({}, String(x && x.message || x)); }
+      return;
+    }
     if (e.data.type !== 'update' || port) return;
     var stores = Array.isArray(e.data.stores) ? e.data.stores : [];
     finished = false;
@@ -48,5 +59,6 @@
   document.addEventListener('auxclick', remember, true);
 
   // 拡張機能が入っていることをページに知らせる(「ストアから本を読み込む」ボタンが出る)
-  window.postMessage({ src: 'ebs-ext', type: 'ready' }, '*');
+  // caps:この版でできること(login:ログインしているかを確かめる。1.11.0 から)
+  window.postMessage({ src: 'ebs-ext', type: 'ready', caps: ['login'] }, '*');
 })();

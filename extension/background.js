@@ -131,6 +131,44 @@ async function updateAll(stores, ctl, send) {
   return res;
 }
 
+// ログインしているかだけを確かめる(1.11.0 から。「読み込むサービス選択」の「ログイン中のサービスを自動でオンにする」)。
+// すべてのサービスの購入済み一覧ページを、最小化した1つのウィンドウにタブで同時に開き、読み込みと同じ isOk で確かめる。
+// 本は読み取らない。ページを開けなかったサービス(通信できないなど)は、分からないので結果に入れない
+let loginRun = null;
+async function checkLogin() {
+  const ks = Object.keys(SITES), state = {};
+  let win = null;
+  try {
+    win = await chrome.windows.create({ url: SITES[ks[0]].url, focused: false, state: 'minimized' });
+    const tabs = [win.tabs[0].id];
+    for (let i = 1; i < ks.length; i++) tabs.push((await chrome.tabs.create({ windowId: win.id, url: SITES[ks[i]].url, active: false })).id);
+    await Promise.all(ks.map(async (s, i) => {
+      try {
+        const t = await waitLoad(tabs[i]);
+        let href = '';
+        try {
+          const [r] = await chrome.scripting.executeScript({ target: { tabId: tabs[i] }, func: () => location.href });
+          href = (r && typeof r.result === 'string' && r.result) || '';
+        } catch (e) { /* ページの中を見られない */ }
+        // 中を見られないとき:別のサイト(ログイン画面など。権限がないのでアドレスも見えない)に移っていれば未ログイン。
+        // 一覧のアドレスのままなら、エラーのページ(通信できないなど)なので分からない
+        if (!href) { if (!SITES[s].ok(t.url || '')) state[s] = false; return; }
+        state[s] = await isOk(s, tabs[i], href);
+      } catch (e) { /* 分からない */ }
+    }));
+  } finally {
+    if (win) chrome.windows.remove(win.id).catch(() => {});
+  }
+  return state;
+}
+chrome.runtime.onMessage.addListener((msg, sender, send) => {
+  if (!msg || msg.type !== 'ebs-logincheck') return;
+  // 確かめている途中にもう一度頼まれたら、同じ結果を返す
+  if (!loginRun) loginRun = limit(checkLogin(), 60000, '60秒で終わりませんでした').finally(() => { loginRun = null; });
+  loginRun.then((state) => send({ state }), (e) => send({ state: {}, error: String((e && e.message) || e) }));
+  return true; // 非同期で返す
+});
+
 // ログインしていないとき:ページに「ログインして読み込む / 飛ばす」を聞く。
 // ログインするなら、読み込み用のウィンドウを前に出してログインを待ち、終わったら小さく戻して true を返す
 async function askLogin(s, tabId, ctl, send) {

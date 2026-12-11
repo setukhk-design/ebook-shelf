@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "電子本棚 更新",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・少年ジャンプ＋・ピッコマ・LINE マンガの購入済みの本をまとめて取り込みます。楽天Kobo・honto・LINE マンガの本を電子本棚からすぐ読めるようにします。",
   "permissions": ["scripting", "storage"],
   "host_permissions": [
