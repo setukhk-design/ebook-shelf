@@ -197,6 +197,39 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
   // ドラッグ中は、画面やタブの列がスクロールしないようにする
   bar.addEventListener('touchmove',function(e){if(drag&&drag.on)e.preventDefault()},{passive:false});
 })();
+// スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ。端のタブでは何もしない)。
+// 縦のスクロール・本の長押しドラッグ・タブの列の横スクロール・入力欄・開いたメニューや欄・編集画面・選択中・拡大中は除く。
+// 画面の左右の端から始めたスワイプは、ブラウザの「戻る」などに任せる
+if(MOBILE)(function(){
+  var st=null;
+  document.addEventListener('touchstart',function(e){
+    st=null;
+    if(e.touches.length!==1||selMode||document.querySelector('dialog[open]')||document.documentElement.classList.contains('popopen'))return;
+    if(window.visualViewport&&visualViewport.scale>1.01)return;
+    var t=e.touches[0],tg=e.target;
+    if(t.clientX<24||t.clientX>innerWidth-24)return;
+    if(!tg.closest||tg.closest('input,textarea,select,[contenteditable],.tabs,.menu,#tabset,details,dialog,#toast'))return;
+    st={x:t.clientX,y:t.clientY,at:Date.now()};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){if(st&&e.touches.length!==1)st=null},{passive:true});
+  // 本の長押しドラッグ(dnd.js)より先に動くので、ドラッグ中(drag)ならまだ残っている
+  document.addEventListener('touchend',function(e){
+    var s=st;st=null;
+    if(!s||drag||e.touches.length)return;
+    var t=e.changedTouches[0];if(!t)return;
+    var dx=t.clientX-s.x,dy=t.clientY-s.y;
+    // 速く(0.8秒以内)、横に 70px 以上、横に動いた量の半分より縦が小さいときだけ
+    if(Date.now()-s.at>800||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5)return;
+    var tabs=[].filter.call(document.querySelectorAll('.tabs .tab'),function(b){return !b.hidden}),i=-1;
+    tabs.forEach(function(b,k){if(b.getAttribute('aria-selected')==='true')i=k});
+    var n=i<0?null:tabs[i+(dx<0?1:-1)];if(!n)return;
+    n.click();
+    // 移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
+    var bar=n.parentNode,r=n.getBoundingClientRect(),br=bar.getBoundingClientRect();
+    bar.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
+    var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
+  },{passive:true});
+})();
 
 // 「購入一覧 ▾」:各ストアの購入済み一覧ページを開くメニュー(前は「購入一覧」タブ)。
 // 本棚に本があるサービスだけ出す
