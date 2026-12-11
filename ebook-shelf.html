@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261212f">
-<script src="app/js/head.js?v=20261212f"></script>
+<link rel="stylesheet" href="app/css/shelf.css?v=20261212g">
+<script src="app/js/head.js?v=20261212g"></script>
 </head>
 <body>
 <main>
@@ -25,15 +25,14 @@
   <!-- 拡張機能がないとき:ブックマークでストアから取り込む -->
   <div class="bar" id="bmbar" hidden>
     <button class="btn" id="bmOpen" type="button">↻ ストアから本を取り込む</button>
-    <span class="a">ブックマークを使って、購入済みの本をまとめて取り込めます</span>
   </div>
   <!-- パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(app/js/extension.js。「表示しない」で出さなくなる) -->
   <div class="bar extnag" id="extnag" hidden>
-    <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など7つのサービスの本をまとめて読み込めます(ブックマークより手軽です)。</span>
-    <button class="btn" id="extnag_go" type="button">入れ方を見る</button>
+    <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など7つのサービスの本を読み込めます。</span>
+    <button class="btn ghost" id="extnag_go" type="button">入れ方を見る</button>
     <button class="btn ghost" id="extnag_x" type="button">表示しない</button>
   </div>
-  <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに app/js/menus.js が移す。どちらも出ないときは下の lsbar) -->
+  <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに app/js/menus.js が移す。どちらも出ない Android では見出しの行、それ以外は下の lsbar) -->
   <div class="bar" id="lsbar" hidden></div>
   <div class="mw" id="lsMw">
     <button class="btn ghost" id="lsBtn" type="button" aria-haspopup="true" aria-expanded="false">購入一覧 ▾</button>
@@ -49,7 +48,7 @@
 
   <!-- 本棚のコピー・本の追加・取り込みは、ボタン1つにまとめる(開くと中で切り替え) -->
   <details id="manage">
-    <summary id="manSum">＋ 同期・追加・取り込み</summary>
+    <summary id="manSum">同期・追加・取り込み</summary>
     <div class="seg" role="tablist" aria-label="切り替え">
       <button type="button" role="tab" data-p="bak" aria-selected="true">同期</button>
       <button type="button" role="tab" data-p="add" aria-selected="false"><span class="lg">本を</span>追加</button>
@@ -151,7 +150,7 @@
   <!-- 読み上げ用の見出し(画面には出さない。見出しで本棚へ飛べるように) -->
   <h2 class="vh">本棚</h2>
   <div class="bar" id="tools">
-    <input type="search" id="q" placeholder="検索" title="タイトル・著者・フォルダで検索" aria-label="タイトル・著者・フォルダで検索" style="margin-left:auto">
+    <input type="search" id="q" placeholder="検索" title="タイトル・著者・フォルダで検索" aria-label="タイトル・著者・フォルダで検索">
     <div class="mw">
       <button class="btn ghost ico" id="sortBtn" type="button" aria-haspopup="true" aria-expanded="false">⇅</button>
       <div class="menu" id="sortMenu" role="menu" hidden>
@@ -395,17 +394,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261212f"></script>
-<script src="app/js/render.js?v=20261212f"></script>
-<script src="app/js/tabs.js?v=20261212f"></script>
-<script src="app/js/menus.js?v=20261212f"></script>
-<script src="app/js/dnd.js?v=20261212f"></script>
-<script src="app/js/dialogs.js?v=20261212f"></script>
-<script src="app/js/import.js?v=20261212f"></script>
-<script src="app/js/copy.js?v=20261212f"></script>
-<script src="app/js/sync.js?v=20261212f"></script>
-<script src="app/js/bookmarklet.js?v=20261212f"></script>
-<script src="app/js/extension.js?v=20261212f"></script>
-<script src="app/js/main.js?v=20261212f"></script>
+<script src="app/js/core.js?v=20261212g"></script>
+<script src="app/js/render.js?v=20261212g"></script>
+<script src="app/js/tabs.js?v=20261212g"></script>
+<script src="app/js/menus.js?v=20261212g"></script>
+<script src="app/js/dnd.js?v=20261212g"></script>
+<script src="app/js/dialogs.js?v=20261212g"></script>
+<script src="app/js/import.js?v=20261212g"></script>
+<script src="app/js/copy.js?v=20261212g"></script>
+<script src="app/js/sync.js?v=20261212g"></script>
+<script src="app/js/bookmarklet.js?v=20261212g"></script>
+<script src="app/js/extension.js?v=20261212g"></script>
+<script src="app/js/main.js?v=20261212g"></script>
 </body>
 </html>

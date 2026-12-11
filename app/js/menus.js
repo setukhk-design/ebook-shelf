@@ -38,7 +38,7 @@ sortUi();
 if(MOBILE){
   // 開き方を一番左にして、開いたときに選ばれているようにする
   var sm=$('#segMob');sm.hidden=false;sm.parentNode.insertBefore(sm,sm.parentNode.firstChild);sm.click();
-  $('#manSum').textContent='＋ 本の開き方・同期・追加・取り込み';
+  $('#manSum').textContent='本の開き方・同期・追加・取り込み';
   var ml=$('#mobl');
   // サービスごとに「アプリを起動」「ブラウザで読む」の2つから選ぶ(1回押すだけで選べるボタンの形のラジオボタン)。
   // 選ぶとすぐ保存し、お知らせの「元に戻す」で戻せる
@@ -220,11 +220,13 @@ function lsMenu(open){
 }
 $('#lsBtn').onclick=function(e){e.stopPropagation();var o=$('#lsMenu').hidden;closeMenus();lsMenu(o);if(o){var f=$('#lsMenu a');if(f)f.focus()}};
 autoClose('#lsMenu','#lsBtn',lsMenu);
-// メニューのボタンを、見えているほうのバー(拡張機能の「読み込む」か、ブックマークの「取り込む」)に置く。どちらも出ないときは専用のバー
+// メニューのボタンを、見えているほうのバー(拡張機能の「読み込む」か、ブックマークの「取り込む」)に置く。
+// どちらも出ない Android では、このボタンだけで1行使わないよう、見出しの行(画面の色の左)に置く。それ以外(読み込みの判定の前)は専用のバー
 function placeLs(){
   var w=$('#lsMw'),u=$('#updbar'),b=$('#bmbar'),l=$('#lsbar');
   if(!u.hidden){u.insertBefore(w,$('#updStop'));l.hidden=true}
   else if(!b.hidden){b.insertBefore(w,$('#bmOpen').nextSibling);l.hidden=true}
+  else if(ANDROID){$('.hd').insertBefore(w,$('#thmBtn'));l.hidden=true}
   else{l.appendChild(w);l.hidden=false}
 }
 placeLs();

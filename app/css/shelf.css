@@ -549,9 +549,10 @@ dialog input,dialog select{margin-bottom:10px}
 dialog .row .trbtn{margin-left:auto}
 .warn{color:var(--ko);font-size:13px;margin:6px 0 0}
 /* 拡張機能をすすめるお知らせ(取り込むボタンの下) */
-.extnag{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:-8px}
+.extnag{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:-8px;margin-bottom:16px}
 .extnag .a{flex:1 1 320px;margin:0}
-.extnag .btn{padding:6px 12px;font-size:13px}
+/* 幅 600px 以下は、文で1行使い、ボタンはその下に並べる */
+@media(max-width:600px){.extnag .a{flex-basis:100%}}
 .cr input{margin:0}
 .dragging{opacity:.4}
 .dropt .cover{outline:3px dashed var(--k);outline-offset:3px}
@@ -794,6 +795,21 @@ dialog .row .trbtn{margin-left:auto}
   #selbar .brk{display:block;flex-basis:100%;height:0}
   #selbar #sn{flex-basis:100%}
 }
-/* 見出し「電子本棚」と、画面の色の切り替えボタン(見出しの右)。下の説明文はなくしたので、そのぶんの間をあける */
-.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
-.thm{padding:6px 12px;font-size:13px;white-space:nowrap;flex:none}
+/* 見出し「電子本棚」と、画面の色の切り替えボタン(見出しの右)。Android では購入一覧のボタンもここ(app/js/menus.js の placeLs)。
+   見出しの下の間をなくし、ボタンと上下の真ん中をそろえる */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;position:relative}
+.hd h1{margin:0 auto 0 0}
+.thm{white-space:nowrap;flex:none}
+/* 見出し〜タブの間(UIガイドライン 1・2):
+   ・上下の間は、まとまり(見出し/取り込み・お知らせ/同期・追加・取り込み/検索〜タブ)の中は 8px、まとまりの間は 16px
+   ・主なボタンと検索欄は高さ 40px、小さいボタン(画面の色・お知らせの中・見出しの行の購入一覧)は 32px にそろえる */
+#bmbar,#updbar,#lsbar,#manage{margin-bottom:16px}
+#tools{margin-bottom:8px}
+#bmOpen,#lsBtn,#upd,#updSet,#updStop,#tools .btn{min-height:40px;padding-top:7px;padding-bottom:7px;line-height:24px}
+#q{height:40px;padding-top:0;padding-bottom:0}
+.thm,.extnag .btn,.hd #lsBtn{min-height:32px;padding:5px 12px;line-height:20px;font-size:13px}
+/* 検索欄は左から(PC の幅のとき)。並べ替え〜? は右にそろえる */
+@media(min-width:601px){
+  #tools #q{flex:1 1 240px;max-width:360px}
+  #tools #q+.mw{margin-left:auto}
+}
