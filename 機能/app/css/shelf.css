@@ -421,8 +421,13 @@ html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #to
 .mohelp li{margin:2px 0}
 #moq{margin-top:10px}
 .mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.morow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mon{min-width:7em;font-size:13px;color:var(--ink)}
+/* サービス名の欄は同じ幅(狭い画面ではそろって縮み、長い名前は折り返す)。ボタンは縮めない */
+.morow{display:flex;align-items:center;gap:8px}
+.mon{flex:0 1 9em;min-width:0;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.morow .mopt{flex:none}
+/* 狭い画面で「コミックシーモア」が1行に収まるよう、文字の間とボタンの左右を少し詰める */
+.morow .mon{letter-spacing:0}
+.morow .mopt span{padding:4px 8px}
 /* セグメントコントロール(本の開き方・完全に削除した本):ボタンの幅は、いちばん長いことばに合わせてそろえる */
 .mopt{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--bg);border-radius:10px}
 .mopt label{position:relative;display:block;cursor:pointer}
@@ -709,7 +714,7 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 .tabset .err{margin-top:6px}
 /* エラーがないときは場所をとらない(「タブを追加する」ボタンを上に詰める) */
 .tabset .err:empty{min-height:0;margin:0}
-/* 「タブを追加する」は、窓の幅いっぱいに広げる */
+/* 「タブを追加する」と「閉じる」は、同じ幅で横に並べる */
 .tabset .row{flex-wrap:nowrap}
 .tabset .row .btn{flex:1 1 0;min-width:0}
 .tabs::-webkit-scrollbar{

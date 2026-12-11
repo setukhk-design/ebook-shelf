@@ -116,13 +116,14 @@ function tabsUi(){
   });
 }
 
-// ===== タブの設定(編集画面と同じく、画面の中央に出すモーダル。外を押すか Esc で閉じる) =====
+// ===== タブの設定(編集画面と同じく、画面の中央に出すモーダル。「閉じる」・外を押す・Esc で閉じる) =====
 function tsOpen(open){
   var d=$('#tabset');
   if(open){drawTabset();if(!d.open)d.showModal();$('#ts_t').focus({preventScroll:true})}
   else if(d.open)d.close()
 }
 $('#tabCfg').onclick=function(){tsOpen(true)};
+$('#ts_x').onclick=function(){tsOpen(false)};
 function drawTabset(){
   var ul=$('#ts_list');ul.replaceChildren();
   // 表の見出し(読み上げでは、それぞれのボタンの名前で分かるので読まない)

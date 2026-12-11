@@ -298,8 +298,8 @@ var MOBILE=document.documentElement.classList.contains('touch'),ANDROID=/Android
 // def:決めていないときの開き方(なければ 'app')。
 // (Android で kindle:// と kobo://、iPad で kindle:// と kobo:// と dmmbooks:// は起動できることを確認済み。
 //  Android の DMMブックスは起動できるリンクが見つからないので Google Play のページを開く。
-//  honto・少年ジャンプ＋・ピッコマ・LINEマンガも起動できるリンクが公開されていないので、App Store・Google Play のページを開く。
-//  この4つは、決めていなければ前と同じ「ブラウザで読む」にする(ブラウザなら本のページがすぐ開くため))
+//  honto・少年ジャンプ＋・ピッコマ・LINEマンガ・BOOK☆WALKER・Reader Store・コミックシーモアも起動できるリンクが公開されていないので、App Store・Google Play のページを開く。
+//  この7つは、決めていなければ「ブラウザで読む」にする(ブラウザなら本のページがすぐ開くため))
 var APPS={
   kindle:{
     name:'Kindle',
@@ -344,6 +344,24 @@ var APPS={
     name:'LINEマンガ',
     ios:'https://apps.apple.com/jp/app/id597088068',
     pkg:'jp.naver.linemanga.android',
+    def:'web'
+  },
+  bookwalker:{
+    name:'BOOK☆WALKER',
+    ios:'https://apps.apple.com/jp/app/id580775134',
+    pkg:'jp.bookwalker.kreader.android.epub',
+    def:'web'
+  },
+  reader:{
+    name:'Reader Store',
+    ios:'https://apps.apple.com/jp/app/id667862419',
+    pkg:'com.sony.drbd.reader.other.jp',
+    def:'web'
+  },
+  cmoa:{
+    name:'コミックシーモア',
+    ios:'https://apps.apple.com/jp/app/id553190752',
+    pkg:'jp.co.nttsolmare.cmoatab',
     def:'web'
   }
 };
