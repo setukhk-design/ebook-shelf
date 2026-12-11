@@ -122,7 +122,6 @@ function tsOpen(open){
   if(open){drawTabset();$('#ts_t').focus({preventScroll:true})}
 }
 $('#tabCfg').onclick=function(){tsOpen($('#tabset').hidden)};
-$('#ts_x').onclick=function(){tsOpen(false);$('#tabCfg').focus()};
 function drawTabset(){
   var ul=$('#ts_list');ul.replaceChildren();
   // 表の見出し(読み上げでは、それぞれのボタンの名前で分かるので読まない)
