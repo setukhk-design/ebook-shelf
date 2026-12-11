@@ -198,14 +198,16 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
   bar.addEventListener('touchmove',function(e){if(drag&&drag.on)e.preventDefault()},{passive:false});
 })();
 // スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ)。
-// 本棚(#view)は指について動き、離したとき、画面の幅の4分の1より多く動かしたか、速くはらっていたら、
-// その向きにすべって出ていき、となりのタブの本棚がすべって入ってくる(そうでなければ元の位置に戻る)。
-// 端のタブでは、少しだけ動いて戻る。端末の「動きを減らす」設定では、指についてこず、離したときにすぐ切り替える。
+// 本棚(#view)は指について動き、動かした側から、となりのタブの本棚が並んで見えてくる(となりの本棚は、動かし始めたときに
+// 一度そのタブを描いて写しをとり、すぐ元のタブを描き直す。写しは押せない)。
+// 離したとき、画面の幅の4分の1より多く動かしたか、速くはらっていたら、そのまま となりの本棚がすべって入り、タブが切り替わる
+// (そうでなければ元の位置に戻る)。端のタブでは、少しだけ動いて戻る。端末の「動きを減らす」設定では、指についてこず、離したときにすぐ切り替える。
 // 縦のスクロール・本の長押しドラッグ・タブの列の横スクロール・入力欄・開いたメニューや欄・編集画面・選択中・拡大中は除く。
 // 画面の左右の端から始めたスワイプは、ブラウザの「戻る」などに任せる
 if(MOBILE)(function(){
-  var st=null,busy=false,V=$('#view'),H=document.documentElement,
-      RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
+  var st=null,busy=false,V=$('#view'),H=document.documentElement,G=16,
+      RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null,
+      EASE='cubic-bezier(.2,.7,.3,1)';
   function still(){return !!(RM&&RM.matches)}
   // 見えているタブの中で、いまのタブのとなり(dir:1 は右、-1 は左)
   function nextTab(dir){
@@ -213,15 +215,53 @@ if(MOBILE)(function(){
     tabs.forEach(function(b,k){if(b.getAttribute('aria-selected')==='true')i=k});
     return i<0?null:tabs[i+dir]||null
   }
-  // 本棚を横に x px ずらす(ms ミリ秒かけて。0 ならすぐ)。ずらすほど少し薄くする
-  function setX(x,ms){
-    var e='cubic-bezier(.2,.7,.3,1)';
-    V.style.transition=ms?'transform '+ms+'ms '+e+',opacity '+ms+'ms '+e:'none';
-    V.style.transform=x?'translateX('+x+'px)':'';
-    V.style.opacity=x?String(Math.max(.3,1-Math.abs(x)/innerWidth*.7)):'';
+  function tf(e,x,ms){
+    e.style.transition=ms?'transform '+ms+'ms '+EASE:'none';
+    e.style.transform=x?'translateX('+x+'px)':'';
   }
   function later(ms,f){setTimeout(f,ms+20)}
-  function done(){V.style.transition=V.style.transform=V.style.opacity='';H.classList.remove('swp');busy=false}
+  // タブ n を切り替えたあと、本棚の上の端が画面のどこに来るか(タブの列より下まで読んでいたら、タブの列まで戻すため)
+  function topAfter(){
+    var vr=V.getBoundingClientRect(),tr=$('.tabrow').getBoundingClientRect();
+    return tr.top<0?vr.top-tr.top+8:vr.top
+  }
+  // となりのタブ n の本棚の写し(画面に固定した枠の中。本棚と同じ幅・位置)
+  function mkPeek(n,s){
+    var v0=view,f0=folder,y0=window.scrollY,bar=n.parentNode,x0=bar.scrollLeft,top=topAfter(),vr=V.getBoundingClientRect();
+    n.click();
+    var c=V.cloneNode(true);
+    view=v0;folder=f0;render();
+    window.scrollTo(0,y0);bar.scrollLeft=x0;
+    c.removeAttribute('id');c.removeAttribute('role');
+    [].forEach.call(c.querySelectorAll('[id]'),function(x){x.removeAttribute('id')});
+    var p=document.createElement('div');
+    p.className='swpeek';p.setAttribute('aria-hidden','true');p.setAttribute('inert','');
+    p.style.cssText='position:fixed;left:'+vr.left+'px;top:'+top+'px;width:'+vr.width+'px;height:'+Math.max(0,innerHeight-top)+'px';
+    p.appendChild(c);document.body.appendChild(p);
+    return {el:p,n:n,s:s,w:vr.width}
+  }
+  function clearPeeks(s){
+    if(!s)return;
+    [1,-1].forEach(function(k){var p=s.pk[k];if(p&&p.el)p.el.remove()});
+    s.pk={};
+  }
+  function done(s){clearPeeks(s);V.style.transition=V.style.transform='';H.classList.remove('swp');busy=false}
+  // 指の位置(dx)に合わせて、本棚と となりの写しを動かす
+  function follow(s,dx){
+    var k=dx<0?1:-1,n=nextTab(k);
+    if(!n){tf(V,dx*.25,0);[1,-1].forEach(function(j){if(s.pk[j]&&s.pk[j].el)s.pk[j].el.hidden=true});return}
+    if(!(k in s.pk))s.pk[k]=mkPeek(n,k);
+    var p=s.pk[k];
+    tf(V,dx,0);
+    p.el.hidden=false;tf(p.el,dx+k*(p.w+G),0);
+    var o=s.pk[-k];if(o&&o.el)o.el.hidden=true;
+  }
+  // 元の位置に戻す
+  function back(s){
+    busy=true;tf(V,0,220);
+    [1,-1].forEach(function(k){var p=s.pk[k];if(p&&p.el&&!p.el.hidden)tf(p.el,k*(p.w+G),220)});
+    later(220,function(){done(s)});
+  }
   // タブを切り替える。移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
   function go(n){
     n.click();
@@ -229,24 +269,36 @@ if(MOBILE)(function(){
     bar.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
     var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
   }
-  function back(){busy=true;setX(0,200);later(200,done)}
+  // 写しをとるときに本棚を描き直すので、指を置いた本のカードは画面から外れ、そのあとの指の動き(touchmove・touchend)は
+  // document まで届かなくなる。指を置いた要素にも同じ処理を付け、同じ動きを2回は扱わない(e._sw)
+  function onMove(e){if(e._sw)return;e._sw=1;move(e)}
+  function onEnd(e){if(e._sw)return;e._sw=1;end(e)}
+  function onCancel(e){if(e._sw)return;e._sw=1;var s=st;st=null;unhook(s);if(s&&s.lock===1)back(s)}
+  function unhook(s){
+    if(!s||!s.tg)return;
+    s.tg.removeEventListener('touchmove',onMove);s.tg.removeEventListener('touchend',onEnd);s.tg.removeEventListener('touchcancel',onCancel);
+  }
   document.addEventListener('touchstart',function(e){
+    // 前の動きの終わりが届かなかったときは、ここで元に戻す
+    if(st){unhook(st);if(st.lock===1&&!busy)done(st)}
     st=null;
     if(busy||e.touches.length!==1||selMode||document.querySelector('dialog[open]')||H.classList.contains('popopen'))return;
     if(window.visualViewport&&visualViewport.scale>1.01)return;
     var t=e.touches[0],tg=e.target;
     if(t.clientX<24||t.clientX>innerWidth-24)return;
     if(!tg.closest||tg.closest('input,textarea,select,[contenteditable],.tabs,.menu,#tabset,details,dialog,#toast'))return;
-    // lock:0 まだ決めていない、1 横(タブの切り替え)、-1 縦(スクロール。このあとは何もしない)
-    st={x:t.clientX,y:t.clientY,lock:0,dx:0,v:0,px:0,pt:e.timeStamp};
+    // lock:0 まだ決めていない、1 横(タブの切り替え)、-1 縦(スクロール。このあとは何もしない)。pk:となりの写し(1 右、-1 左)
+    st={x:t.clientX,y:t.clientY,lock:0,dx:0,v:0,px:0,pt:e.timeStamp,pk:{},tg:tg};
+    tg.addEventListener('touchmove',onMove,{passive:false});tg.addEventListener('touchend',onEnd);tg.addEventListener('touchcancel',onCancel);
   },{passive:true});
   // 本の長押しドラッグ(dnd.js)より先に動くので、ドラッグが始まっていたら(drag)やめる
-  document.addEventListener('touchmove',function(e){
+  function move(e){
     var s=st;if(!s)return;
-    if(e.touches.length!==1||drag){st=null;if(s.lock===1)back();return}
+    if(e.touches.length!==1||drag){st=null;unhook(s);if(s.lock===1)back(s);return}
     var t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
     if(!s.lock){
-      if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+      // 本の長押し(dnd.js)は 10px より多く動くとやめるので、それと同じところで決める
+      if(Math.abs(dx)<=10&&Math.abs(dy)<=10)return;
       s.lock=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;
       if(s.lock===1)H.classList.add('swp');
     }
@@ -255,28 +307,27 @@ if(MOBILE)(function(){
     // はらう速さ(px/ミリ秒)。直前の動きを重めに見る
     var dt=e.timeStamp-s.pt;if(dt>0)s.v=s.v*.3+(dx-s.px)/dt*.7;
     s.px=dx;s.pt=e.timeStamp;s.dx=dx;
-    if(!still())setX(nextTab(dx<0?1:-1)?dx:dx*.25,0);
-  },{passive:false});
-  document.addEventListener('touchend',function(e){
-    var s=st;st=null;
-    if(!s||s.lock!==1||e.touches.length)return;
-    if(drag){back();return}
-    var dx=s.dx,w=innerWidth,n=nextTab(dx<0?1:-1),
+    if(!still())follow(s,dx);
+  }
+  function end(e){
+    var s=st;if(!s||e.touches.length)return;
+    st=null;unhook(s);
+    if(s.lock!==1)return;
+    if(drag){back(s);return}
+    var dx=s.dx,k=dx<0?1:-1,n=nextTab(k),w=V.getBoundingClientRect().width,
         fast=Math.abs(dx)>30&&Math.abs(s.v)>.5&&(s.v<0)===(dx<0),
         ok=!!n&&(Math.abs(dx)>w/4||fast);
-    if(still()){if(ok)go(n);done();return}
-    if(!ok){back();return}
-    // いまの本棚をその向きに出し、切り替えてから、反対側から少しだけすべらせて入れる
-    var dir=dx<0?-1:1;busy=true;
-    setX(dir*w,180);
-    later(180,function(){
-      go(n);
-      setX(-dir*w*.3,0);V.style.opacity='0';V.getBoundingClientRect();
-      setX(0,240);
-      later(240,done);
-    });
-  },{passive:true});
-  document.addEventListener('touchcancel',function(){var s=st;st=null;if(s&&s.lock===1)back()},{passive:true});
+    if(still()){if(ok)go(n);done(s);return}
+    if(!ok){back(s);return}
+    // 本棚を出し、となりの写しを本棚の位置まで入れてから、本当にタブを切り替える(写しと同じ見た目になる)
+    busy=true;
+    var p=s.pk[k]||(s.pk[k]=mkPeek(n,k)),ms=Math.round(Math.max(140,Math.min(300,(w+G-Math.abs(dx))/w*300)));
+    tf(V,-k*(w+G),ms);p.el.hidden=false;tf(p.el,0,ms);
+    later(ms,function(){go(n);done(s)});
+  }
+  document.addEventListener('touchmove',onMove,{passive:false});
+  document.addEventListener('touchend',onEnd,{passive:true});
+  document.addEventListener('touchcancel',onCancel,{passive:true});
 })();
 
 // 「購入一覧 ▾」:各ストアの購入済み一覧ページを開くメニュー(前は「購入一覧」タブ)。
