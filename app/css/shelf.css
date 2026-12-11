@@ -657,6 +657,8 @@ dialog .row .trbtn{margin-left:auto}
   overflow-x:auto;
   scrollbar-width:none
 }
+/* 横にスワイプしてタブを切り替えている間(app/js/menus.js)、横にずらした本棚で画面の幅が広がらないようにする */
+html.swp main{overflow-x:clip}
 .tabcfg{flex:none;min-height:32px;white-space:nowrap;color:var(--mute);margin-bottom:3px}
 /* 歯車:文字の「⚙」は iPad などで色付きの絵文字になるので、どの端末でも同じ形になるよう線で描く */
 .gear{width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

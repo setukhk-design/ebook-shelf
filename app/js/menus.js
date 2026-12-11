@@ -197,38 +197,86 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
   // ドラッグ中は、画面やタブの列がスクロールしないようにする
   bar.addEventListener('touchmove',function(e){if(drag&&drag.on)e.preventDefault()},{passive:false});
 })();
-// スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ。端のタブでは何もしない)。
+// スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ)。
+// 本棚(#view)は指について動き、離したとき、画面の幅の4分の1より多く動かしたか、速くはらっていたら、
+// その向きにすべって出ていき、となりのタブの本棚がすべって入ってくる(そうでなければ元の位置に戻る)。
+// 端のタブでは、少しだけ動いて戻る。端末の「動きを減らす」設定では、指についてこず、離したときにすぐ切り替える。
 // 縦のスクロール・本の長押しドラッグ・タブの列の横スクロール・入力欄・開いたメニューや欄・編集画面・選択中・拡大中は除く。
 // 画面の左右の端から始めたスワイプは、ブラウザの「戻る」などに任せる
 if(MOBILE)(function(){
-  var st=null;
+  var st=null,busy=false,V=$('#view'),H=document.documentElement,
+      RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
+  function still(){return !!(RM&&RM.matches)}
+  // 見えているタブの中で、いまのタブのとなり(dir:1 は右、-1 は左)
+  function nextTab(dir){
+    var tabs=[].filter.call(document.querySelectorAll('.tabs .tab'),function(b){return !b.hidden}),i=-1;
+    tabs.forEach(function(b,k){if(b.getAttribute('aria-selected')==='true')i=k});
+    return i<0?null:tabs[i+dir]||null
+  }
+  // 本棚を横に x px ずらす(ms ミリ秒かけて。0 ならすぐ)。ずらすほど少し薄くする
+  function setX(x,ms){
+    var e='cubic-bezier(.2,.7,.3,1)';
+    V.style.transition=ms?'transform '+ms+'ms '+e+',opacity '+ms+'ms '+e:'none';
+    V.style.transform=x?'translateX('+x+'px)':'';
+    V.style.opacity=x?String(Math.max(.3,1-Math.abs(x)/innerWidth*.7)):'';
+  }
+  function later(ms,f){setTimeout(f,ms+20)}
+  function done(){V.style.transition=V.style.transform=V.style.opacity='';H.classList.remove('swp');busy=false}
+  // タブを切り替える。移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
+  function go(n){
+    n.click();
+    var bar=n.parentNode,r=n.getBoundingClientRect(),br=bar.getBoundingClientRect();
+    bar.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
+    var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
+  }
+  function back(){busy=true;setX(0,200);later(200,done)}
   document.addEventListener('touchstart',function(e){
     st=null;
-    if(e.touches.length!==1||selMode||document.querySelector('dialog[open]')||document.documentElement.classList.contains('popopen'))return;
+    if(busy||e.touches.length!==1||selMode||document.querySelector('dialog[open]')||H.classList.contains('popopen'))return;
     if(window.visualViewport&&visualViewport.scale>1.01)return;
     var t=e.touches[0],tg=e.target;
     if(t.clientX<24||t.clientX>innerWidth-24)return;
     if(!tg.closest||tg.closest('input,textarea,select,[contenteditable],.tabs,.menu,#tabset,details,dialog,#toast'))return;
-    st={x:t.clientX,y:t.clientY,at:Date.now()};
+    // lock:0 まだ決めていない、1 横(タブの切り替え)、-1 縦(スクロール。このあとは何もしない)
+    st={x:t.clientX,y:t.clientY,lock:0,dx:0,v:0,px:0,pt:e.timeStamp};
   },{passive:true});
-  document.addEventListener('touchmove',function(e){if(st&&e.touches.length!==1)st=null},{passive:true});
-  // 本の長押しドラッグ(dnd.js)より先に動くので、ドラッグ中(drag)ならまだ残っている
+  // 本の長押しドラッグ(dnd.js)より先に動くので、ドラッグが始まっていたら(drag)やめる
+  document.addEventListener('touchmove',function(e){
+    var s=st;if(!s)return;
+    if(e.touches.length!==1||drag){st=null;if(s.lock===1)back();return}
+    var t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+    if(!s.lock){
+      if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+      s.lock=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;
+      if(s.lock===1)H.classList.add('swp');
+    }
+    if(s.lock<0)return;
+    if(e.cancelable)e.preventDefault();
+    // はらう速さ(px/ミリ秒)。直前の動きを重めに見る
+    var dt=e.timeStamp-s.pt;if(dt>0)s.v=s.v*.3+(dx-s.px)/dt*.7;
+    s.px=dx;s.pt=e.timeStamp;s.dx=dx;
+    if(!still())setX(nextTab(dx<0?1:-1)?dx:dx*.25,0);
+  },{passive:false});
   document.addEventListener('touchend',function(e){
     var s=st;st=null;
-    if(!s||drag||e.touches.length)return;
-    var t=e.changedTouches[0];if(!t)return;
-    var dx=t.clientX-s.x,dy=t.clientY-s.y;
-    // 速く(0.8秒以内)、横に 70px 以上、横に動いた量の半分より縦が小さいときだけ
-    if(Date.now()-s.at>800||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5)return;
-    var tabs=[].filter.call(document.querySelectorAll('.tabs .tab'),function(b){return !b.hidden}),i=-1;
-    tabs.forEach(function(b,k){if(b.getAttribute('aria-selected')==='true')i=k});
-    var n=i<0?null:tabs[i+(dx<0?1:-1)];if(!n)return;
-    n.click();
-    // 移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
-    var bar=n.parentNode,r=n.getBoundingClientRect(),br=bar.getBoundingClientRect();
-    bar.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
-    var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
+    if(!s||s.lock!==1||e.touches.length)return;
+    if(drag){back();return}
+    var dx=s.dx,w=innerWidth,n=nextTab(dx<0?1:-1),
+        fast=Math.abs(dx)>30&&Math.abs(s.v)>.5&&(s.v<0)===(dx<0),
+        ok=!!n&&(Math.abs(dx)>w/4||fast);
+    if(still()){if(ok)go(n);done();return}
+    if(!ok){back();return}
+    // いまの本棚をその向きに出し、切り替えてから、反対側から少しだけすべらせて入れる
+    var dir=dx<0?-1:1;busy=true;
+    setX(dir*w,180);
+    later(180,function(){
+      go(n);
+      setX(-dir*w*.3,0);V.style.opacity='0';V.getBoundingClientRect();
+      setX(0,240);
+      later(240,done);
+    });
   },{passive:true});
+  document.addEventListener('touchcancel',function(){var s=st;st=null;if(s&&s.lock===1)back()},{passive:true});
 })();
 
 // 「購入一覧 ▾」:各ストアの購入済み一覧ページを開くメニュー(前は「購入一覧」タブ)。
