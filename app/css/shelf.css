@@ -6,6 +6,9 @@
   --foldline:#7f918d;
   --panel:#f6f9f8;
   --ink:#14343b;
+  --code:#000;
+  /* コード(合言葉・6桁)の字体:銀行のワンタイムパスワードのような、くせのない等幅 */
+  --codef:'Roboto Mono',ui-monospace,Menlo,Consolas,monospace;
   /* 薄い文字。背景との差を 4.5:1 以上にする(UIガイドライン.md 7) */
   --mute:#506569;
   /* 入力欄・線のボタンの枠。背景との差を 3:1 以上にして、押せる所が分かるようにする */
@@ -31,6 +34,7 @@
     --foldline:#5f787c;
     --panel:#172a2e;
     --ink:#e4efed;
+    --code:#fff;
     --mute:#8aa4a8;
     --ctl:#5f787c;
     --line:#274146;
@@ -49,6 +53,7 @@
   --foldline:#5f787c;
   --panel:#172a2e;
   --ink:#e4efed;
+  --code:#fff;
   --mute:#8aa4a8;
   --ctl:#5f787c;
   --line:#274146;
@@ -521,14 +526,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .bigcode{
   display:block;
   margin:14px 0 8px;
-  /* コード(合言葉・6桁)は、銀行のワンタイムパスワードのような、くせのない等幅の字体で */
-  font:500 44px/1.1 'Roboto Mono',ui-monospace,Menlo,Consolas,monospace;
+  font:500 44px/1.1 var(--codef);
   font-variant-numeric:tabular-nums slashed-zero;
   letter-spacing:.18em;
   padding-left:.18em;
-  color:var(--ink);
+  color:var(--code);
   user-select:all
 }
+/* 「コードを発行」のあとのお知らせの中のコードも、同じ字体・色で */
+.codef{font:500 1.15em var(--codef);letter-spacing:.06em;color:var(--code)}
 .bigcode.long{font-size:30px;letter-spacing:.08em;padding-left:.08em}
 dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* フォルダを開いたときの上のボタン・編集画面などのボタンは小さめに */

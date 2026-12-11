@@ -86,7 +86,7 @@ $('#syncMake').onclick=function(){
     if(!res.ok)throw new Error(res.status===413?'本棚が大きすぎます':'サーバーの応答 '+res.status);
     var till=new Date(Date.now()+6e5).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
     showCode('コピー用のコード',code,'コピー先の端末で、このコードを入れて「読み込む」を押してください。'+till+'まで有効です。');
-    syncMsg('コード '+code+' を発行しました('+till+'まで有効)。');
+    syncMsg('');$('#syncMsg').append('コード ',el('b','codef',code),' を発行しました('+till+'まで有効)。');
   }).catch(function(e){syncMsg('コードを発行できませんでした('+(e&&e.message||e)+')。通信できるか確かめて、もう一度試してください。',1)})
   .then(function(){btn.disabled=false});
 };
