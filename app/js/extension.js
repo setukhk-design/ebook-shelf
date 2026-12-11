@@ -115,8 +115,8 @@ function openUs(then){
   if(!cur&&extCaps.indexOf('login')>-1)usCheck()
 }
 // 「ログイン中のサービスを自動でオンにする」(拡張機能 1.11.0 から):拡張機能が、各サービスの購入済み一覧ページを
-// 最小化した小さいウィンドウで開いてログインしているか確かめ、ログインしているサービスだけオンにする(していないサービスはオフ。
-// ページを開けず分からなかったサービスは変えない)。本は読み込まない。保存は「保存」を押したとき
+// 最小化した小さいウィンドウで開いてログインしているか確かめ、ログインしているサービスをオンにする(ログインしていないサービスや、
+// ページを開けず分からなかったサービスのチェックは変えない)。本は読み込まない。保存は「保存」を押したとき
 function usSt(t,bad){note('#us_st',t,bad)}
 function usCheck(){
   if(usChk)return;
@@ -134,7 +134,7 @@ function usGot(st,err){
     var k=c.value,lb=c.parentNode,m=lb.querySelector('.usst');
     if(m)m.remove();
     if(typeof st[k]!=='boolean')return;
-    n++;c.checked=st[k];if(st[k])on.push(NAMES[k]);
+    n++;if(st[k]){c.checked=true;on.push(NAMES[k])}
     m=el('span','usst'+(st[k]?' on':''),st[k]?'ログイン中':'未ログイン');lb.appendChild(m)
   });
   if(!n){usSt('確かめられませんでした'+(err?'('+err+')':'')+'。通信できるか確かめて、もう一度押してください。',1);return}
