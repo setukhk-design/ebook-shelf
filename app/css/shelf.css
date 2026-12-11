@@ -521,7 +521,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .bigcode{
   display:block;
   margin:14px 0 8px;
-  font:700 44px/1.1 ui-monospace,Menlo,Consolas,monospace;
+  /* コード(合言葉・6桁)は、銀行のワンタイムパスワードのような、くせのない等幅の字体で */
+  font:500 44px/1.1 'Roboto Mono',ui-monospace,Menlo,Consolas,monospace;
+  font-variant-numeric:tabular-nums slashed-zero;
   letter-spacing:.18em;
   padding-left:.18em;
   color:var(--ink);
