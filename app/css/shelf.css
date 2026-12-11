@@ -687,6 +687,9 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 .tsnew select,.tsnew input{min-height:36px}
 .tsv label{margin-bottom:3px}
 .tabset .err{margin-top:6px}
+/* 「タブを作る」「閉じる」は、枠の幅を半分ずつ使って横に並べる */
+.tabset .row{flex-wrap:nowrap}
+.tabset .row .btn{flex:1 1 0;min-width:0}
 .tabs::-webkit-scrollbar{
   display:none
 }
