@@ -199,74 +199,90 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
 })();
 // スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ)。
 // 本棚(#view)は指について動き、動かした側から、となりのタブの本棚が並んで見えてくる(となりの本棚は、動かし始めたときに
-// 一度そのタブを描いて写しをとり、すぐ元のタブを描き直す。写しは押せない)。
+// 一度そのタブを描いて写しをとり、すぐ元のタブを描き直す。写しは押せない)。タブの下の線も、指の動きに合わせて
+// となりのタブへ動き、タブの列も一緒にスクロールする。
 // 離したとき、画面の幅の4分の1より多く動かしたか、速くはらっていたら、そのまま となりの本棚がすべって入り、タブが切り替わる
 // (そうでなければ元の位置に戻る)。端のタブでは、少しだけ動いて戻る。端末の「動きを減らす」設定では、指についてこず、離したときにすぐ切り替える。
 // 縦のスクロール・本の長押しドラッグ・タブの列の横スクロール・入力欄・開いたメニューや欄・編集画面・選択中・拡大中は除く。
 // 画面の左右の端から始めたスワイプは、ブラウザの「戻る」などに任せる
 if(MOBILE)(function(){
-  var st=null,busy=false,V=$('#view'),H=document.documentElement,G=16,
-      RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null,
-      EASE='cubic-bezier(.2,.7,.3,1)';
+  var st=null,busy=false,V=$('#view'),H=document.documentElement,BAR=document.querySelector('.tabs'),G=16,
+      RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
   function still(){return !!(RM&&RM.matches)}
   // 見えているタブの中で、いまのタブのとなり(dir:1 は右、-1 は左)
+  function curTab(){return BAR.querySelector('.tab[aria-selected="true"]')}
   function nextTab(dir){
-    var tabs=[].filter.call(document.querySelectorAll('.tabs .tab'),function(b){return !b.hidden}),i=-1;
-    tabs.forEach(function(b,k){if(b.getAttribute('aria-selected')==='true')i=k});
+    var tabs=[].filter.call(BAR.querySelectorAll('.tab'),function(b){return !b.hidden}),i=tabs.indexOf(curTab());
     return i<0?null:tabs[i+dir]||null
   }
-  function tf(e,x,ms){
-    e.style.transition=ms?'transform '+ms+'ms '+EASE:'none';
-    e.style.transform=x?'translateX('+x+'px)':'';
-  }
-  function later(ms,f){setTimeout(f,ms+20)}
+  function tx(e,x){e.style.transform=x?'translateX('+x+'px)':''}
+  // タブ t が真ん中に来るときの、タブの列の横スクロールの位置
+  function center(t){return Math.max(0,Math.min(BAR.scrollWidth-BAR.clientWidth,t.offsetLeft-(BAR.clientWidth-t.offsetWidth)/2))}
+  function lerp(a,b,p){return a+(b-a)*p}
   // タブ n を切り替えたあと、本棚の上の端が画面のどこに来るか(タブの列より下まで読んでいたら、タブの列まで戻すため)
   function topAfter(){
     var vr=V.getBoundingClientRect(),tr=$('.tabrow').getBoundingClientRect();
     return tr.top<0?vr.top-tr.top+8:vr.top
   }
   // となりのタブ n の本棚の写し(画面に固定した枠の中。本棚と同じ幅・位置)
-  function mkPeek(n,s){
-    var v0=view,f0=folder,y0=window.scrollY,bar=n.parentNode,x0=bar.scrollLeft,top=topAfter(),vr=V.getBoundingClientRect();
+  function mkPeek(n){
+    var v0=view,f0=folder,y0=window.scrollY,x0=BAR.scrollLeft,top=topAfter(),vr=V.getBoundingClientRect();
     n.click();
     var c=V.cloneNode(true);
     view=v0;folder=f0;render();
-    window.scrollTo(0,y0);bar.scrollLeft=x0;
+    window.scrollTo(0,y0);BAR.scrollLeft=x0;
     c.removeAttribute('id');c.removeAttribute('role');
     [].forEach.call(c.querySelectorAll('[id]'),function(x){x.removeAttribute('id')});
     var p=document.createElement('div');
     p.className='swpeek';p.setAttribute('aria-hidden','true');p.setAttribute('inert','');
     p.style.cssText='position:fixed;left:'+vr.left+'px;top:'+top+'px;width:'+vr.width+'px;height:'+Math.max(0,innerHeight-top)+'px';
     p.appendChild(c);document.body.appendChild(p);
-    return {el:p,n:n,s:s,w:vr.width}
+    return {el:p,n:n}
   }
-  function clearPeeks(s){
-    if(!s)return;
-    [1,-1].forEach(function(k){var p=s.pk[k];if(p&&p.el)p.el.remove()});
-    s.pk={};
+  // 動かし始め:タブの下の線の代わりに動く線を出す
+  function begin(s){
+    H.classList.add('swp');
+    s.cur=curTab();s.sc0=BAR.scrollLeft;s.w=V.getBoundingClientRect().width;
+    var i=document.createElement('i');i.className='tabind';i.setAttribute('aria-hidden','true');
+    BAR.appendChild(i);s.ind=i;
+    if(s.cur){i.style.left=s.cur.offsetLeft+'px';i.style.width=s.cur.offsetWidth+'px'}
   }
-  function done(s){clearPeeks(s);V.style.transition=V.style.transform='';H.classList.remove('swp');busy=false}
-  // 指の位置(dx)に合わせて、本棚と となりの写しを動かす
-  function follow(s,dx){
-    var k=dx<0?1:-1,n=nextTab(k);
-    if(!n){tf(V,dx*.25,0);[1,-1].forEach(function(j){if(s.pk[j]&&s.pk[j].el)s.pk[j].el.hidden=true});return}
-    if(!(k in s.pk))s.pk[k]=mkPeek(n,k);
-    var p=s.pk[k];
-    tf(V,dx,0);
-    p.el.hidden=false;tf(p.el,dx+k*(p.w+G),0);
-    var o=s.pk[-k];if(o&&o.el)o.el.hidden=true;
+  function done(s){
+    if(s){[1,-1].forEach(function(k){var p=s.pk[k];if(p)p.el.remove()});s.pk={};if(s.ind)s.ind.remove();s.ind=null}
+    V.style.transform='';H.classList.remove('swp');busy=false
   }
-  // 元の位置に戻す
-  function back(s){
-    busy=true;tf(V,0,220);
-    [1,-1].forEach(function(k){var p=s.pk[k];if(p&&p.el&&!p.el.hidden)tf(p.el,k*(p.w+G),220)});
-    later(220,function(){done(s)});
+  // 本棚を dx だけずらした見た目にする(となりの写し・タブの下の線・タブの列のスクロールも合わせる)
+  function paint(s,dx){
+    var k=dx<0?1:-1,n=dx?nextTab(k):null,c=s.cur;
+    [1,-1].forEach(function(j){var p=s.pk[j];if(p)p.el.hidden=!(n&&j===k)});
+    if(!n){
+      tx(V,dx*.25);
+      if(c&&s.ind){s.ind.style.left=c.offsetLeft+'px';s.ind.style.width=c.offsetWidth+'px'}
+      BAR.scrollLeft=s.sc0;return
+    }
+    if(!s.pk[k])s.pk[k]=mkPeek(n);
+    var p=s.pk[k],q=Math.min(1,Math.abs(dx)/(s.w+G));
+    tx(V,dx);tx(p.el,dx+k*(s.w+G));
+    if(c&&s.ind){s.ind.style.left=lerp(c.offsetLeft,n.offsetLeft,q)+'px';s.ind.style.width=lerp(c.offsetWidth,n.offsetWidth,q)+'px'}
+    BAR.scrollLeft=lerp(s.sc0,center(n),q);
   }
+  // dx を to まで ms ミリ秒かけて動かし、終わったら fin(1コマずつ描く。指についていたときと同じ見た目のまま動く)
+  function anim(s,to,ms,fin){
+    busy=true;
+    var from=s.dx,t0=0;
+    function f(t){
+      if(!t0)t0=t;
+      var u=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-u,3);
+      s.dx=lerp(from,to,e);paint(s,s.dx);
+      if(u<1)requestAnimationFrame(f);else fin();
+    }
+    requestAnimationFrame(f);
+  }
+  function back(s){anim(s,0,220,function(){done(s)})}
   // タブを切り替える。移ったタブが見えるよう、タブの列を横にスクロールする。タブの列より下まで読んでいたら、タブの列まで戻す
   function go(n){
     n.click();
-    var bar=n.parentNode,r=n.getBoundingClientRect(),br=bar.getBoundingClientRect();
-    bar.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
+    BAR.scrollLeft=center(n);
     var tr=$('.tabrow').getBoundingClientRect();if(tr.top<0)window.scrollTo(0,window.scrollY+tr.top-8);
   }
   // 写しをとるときに本棚を描き直すので、指を置いた本のカードは画面から外れ、そのあとの指の動き(touchmove・touchend)は
@@ -300,30 +316,28 @@ if(MOBILE)(function(){
       // 本の長押し(dnd.js)は 10px より多く動くとやめるので、それと同じところで決める
       if(Math.abs(dx)<=10&&Math.abs(dy)<=10)return;
       s.lock=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;
-      if(s.lock===1)H.classList.add('swp');
+      if(s.lock===1&&!still())begin(s);
     }
     if(s.lock<0)return;
     if(e.cancelable)e.preventDefault();
     // はらう速さ(px/ミリ秒)。直前の動きを重めに見る
     var dt=e.timeStamp-s.pt;if(dt>0)s.v=s.v*.3+(dx-s.px)/dt*.7;
     s.px=dx;s.pt=e.timeStamp;s.dx=dx;
-    if(!still())follow(s,dx);
+    if(!still())paint(s,dx);
   }
   function end(e){
     var s=st;if(!s||e.touches.length)return;
     st=null;unhook(s);
     if(s.lock!==1)return;
     if(drag){back(s);return}
-    var dx=s.dx,k=dx<0?1:-1,n=nextTab(k),w=V.getBoundingClientRect().width,
+    var dx=s.dx,k=dx<0?1:-1,n=nextTab(k),w=s.w||V.getBoundingClientRect().width,
         fast=Math.abs(dx)>30&&Math.abs(s.v)>.5&&(s.v<0)===(dx<0),
         ok=!!n&&(Math.abs(dx)>w/4||fast);
     if(still()){if(ok)go(n);done(s);return}
     if(!ok){back(s);return}
-    // 本棚を出し、となりの写しを本棚の位置まで入れてから、本当にタブを切り替える(写しと同じ見た目になる)
-    busy=true;
-    var p=s.pk[k]||(s.pk[k]=mkPeek(n,k)),ms=Math.round(Math.max(140,Math.min(300,(w+G-Math.abs(dx))/w*300)));
-    tf(V,-k*(w+G),ms);p.el.hidden=false;tf(p.el,0,ms);
-    later(ms,function(){go(n);done(s)});
+    // となりの写しが本棚の位置まで入ってから、本当にタブを切り替える(写しと同じ見た目になる)
+    var ms=Math.round(Math.max(140,Math.min(300,(w+G-Math.abs(dx))/w*300)));
+    anim(s,-k*(w+G),ms,function(){go(n);done(s)});
   }
   document.addEventListener('touchmove',onMove,{passive:false});
   document.addEventListener('touchend',onEnd,{passive:true});

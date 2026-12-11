@@ -655,12 +655,18 @@ dialog .row .trbtn{margin-left:auto}
   flex:1 1 auto;
   min-width:0;
   overflow-x:auto;
-  scrollbar-width:none
+  scrollbar-width:none;
+  position:relative
 }
 /* 横にスワイプしてタブを切り替えている間(app/js/menus.js)、横にずらした本棚で画面の幅が広がらないようにする */
 html.swp main{overflow-x:clip}
 /* スワイプ中に横から見えてくる、となりのタブの本棚の写し(押せない) */
-.swpeek{overflow:hidden;pointer-events:none;z-index:5}
+.swpeek{overflow:hidden;pointer-events:none;z-index:5;background:var(--bg)}
+/* スワイプ中は、本棚の下の注意書きを隠す(動かない文字が、ずらした本棚のうしろに見えないように) */
+html.swp main>.note{visibility:hidden}
+/* スワイプ中は、選んでいるタブの下線の代わりに、指の動きに合わせてとなりのタブへ動く線を出す */
+html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
+.tabind{position:absolute;bottom:0;height:3px;background:var(--acc);pointer-events:none}
 .tabcfg{flex:none;min-height:32px;white-space:nowrap;color:var(--mute);margin-bottom:3px}
 /* 歯車:文字の「⚙」は iPad などで色付きの絵文字になるので、どの端末でも同じ形になるよう線で描く */
 .gear{width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
