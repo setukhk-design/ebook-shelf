@@ -1,5 +1,5 @@
 // タブのカスタマイズ:自分のタブ(条件で本を集める)・タブを隠す・消す・最初に開くタブ。
-// タブの名前は、作るときに付けるだけ(あとから変える欄はなくした。前に変えた名前 names はそのまま出す)
+// タブの名前は中身(サービス名・フォルダ・著者など)から決まる(名前を入れる欄はなくした。前に変えた名前 names はそのまま出す)
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 // 設定は端末ごとに ebookshelf:tabcfg に保存(タブの並び ebookshelf:tabs と同じく、同期・コピーはしない)。
 // {custom:[{id,name,type,v}], hide:[タブのID], del:[消した、もとからあるタブのID], names:{タブのID:名前}, start:最初に開くタブのID}
@@ -195,7 +195,7 @@ function tsKind(){
   var k=$('#ts_kind').value,vs=$('#ts_vs'),vi=$('#ts_vi'),lb=$('#ts_vl'),vw=$('#ts_vw');
   vs.replaceChildren();
   vw.hidden=['store','author','kind','recent'].indexOf(k)<0;
-  $('#ts_add').textContent=k.indexOf('b:')===0?'タブを戻す':'タブを作る';
+  $('#ts_add').textContent=k.indexOf('b:')===0?'タブを戻す':'タブを追加する';
   vs.hidden=k==='author';vi.hidden=k!=='author';
   if(k==='store'){
     usedStores().forEach(function(s){addOpt(vs,s,NAMES[s]||s)});
@@ -215,24 +215,23 @@ function tsKind(){
 $('#ts_kind').onchange=tsKind;
 $('#ts_add').onclick=function(){
   var k=$('#ts_kind').value,v='',err=$('#ts_err');
-  // 消した、もとからあるタブを戻す(名前を入れたら、その名前にする)
+  // 消した、もとからあるタブを戻す
   if(k.indexOf('b:')===0){
-    var t=k.slice(2),bn=$('#ts_name').value.trim().slice(0,30);
+    var t=k.slice(2);
     tcfg.del=tcfg.del.filter(function(x){return x!==t});
-    if(bn&&bn!==TBASE[t])tcfg.names[t]=bn;
-    tcSave();$('#ts_name').value='';err.textContent='';
+    tcSave();err.textContent='';
     goView(TABVIEW[t]);drawTabset();
     toast('「'+tabName(t)+'」タブを戻しました。');
     return
   }
   if(k==='store'||k==='kind'||k==='recent'){v=$('#ts_vs').value;if(!v){err.textContent='サービスを選んでください。';return}}
   if(k==='author'){v=$('#ts_vi').value.trim();if(!v){err.textContent='著者の名前を入れてください。';$('#ts_vi').focus();return}}
-  var nm=$('#ts_name').value.trim().slice(0,30);
-  if(!nm)nm=k==='store'?NAMES[v]:k==='folder'?'フォルダ':k==='author'||k==='kind'?v:k==='recent'?'最近追加('+rdayName(v)+')':k==='unread'?'未読了':'読了済み';
+  // タブの名前は中身から決める
+  var nm=k==='store'?NAMES[v]:k==='folder'?'フォルダ':k==='author'||k==='kind'?v:k==='recent'?'最近追加('+rdayName(v)+')':k==='unread'?'未読了':'読了済み';
   var c={id:uid(),name:nm.slice(0,30),type:k,v:v};
   tcfg.custom.push(c);tcSave();
   document.querySelector('.tabs').appendChild(mkCtab(c));
-  $('#ts_name').value='';$('#ts_vi').value='';err.textContent='';
+  $('#ts_vi').value='';err.textContent='';
   openCtab(c);drawTabset();
   toast('「'+c.name+'」タブを作りました。タブをドラッグすると、並びを変えられます。')
 };

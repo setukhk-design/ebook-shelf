@@ -675,9 +675,9 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 @media(max-width:600px){.tabcfg .lg{display:none}}
 /* タブの設定(タブのすぐ下) */
 .tabset h3{font-size:14px;margin:16px 0 6px}
-.tslist{list-style:none;margin:8px 0 0;padding:0}
+.tslist{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--ctl)}
 /* タブの一覧は表の形:タブの名前 | 表示 | 最初に開く | 消す(スマホでも1行に収める) */
-.tsrow{display:grid;grid-template-columns:minmax(0,1fr) 3.2em 5.6em 3.8em;gap:0 6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tsrow{display:grid;grid-template-columns:minmax(0,1fr) 48px 84px 56px;gap:0 6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .tshead{border-top:0;padding:0 0 4px;font-size:12px;color:var(--mute)}
 .tshead span+span{text-align:center}
 .tsrow .chk{margin:0;justify-content:center;min-height:36px}
@@ -690,7 +690,7 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 .tabset h3.tsadd{border-top:1px solid var(--ctl);padding-top:14px;margin-top:6px}
 .tsnew{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:flex-end}
 .tsnew label{margin:0}
-.tsnew>label,.tsnew>.tsv{flex:1 1 160px}
+.tsnew>select,.tsnew>.tsv{flex:1 1 160px}
 .tsnew select,.tsnew input{min-height:36px}
 .tsv label{margin-bottom:3px}
 .tabset .err{margin-top:6px}
