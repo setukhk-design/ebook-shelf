@@ -1,8 +1,9 @@
-// タブのカスタマイズ:自分のタブ(条件で本を集める)・タブを隠す・消す・名前を変える・最初に開くタブ
+// タブのカスタマイズ:自分のタブ(条件で本を集める)・タブを隠す・消す・最初に開くタブ。
+// タブの名前は、作るときに付けるだけ(あとから変える欄はなくした。前に変えた名前 names はそのまま出す)
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 // 設定は端末ごとに ebookshelf:tabcfg に保存(タブの並び ebookshelf:tabs と同じく、同期・コピーはしない)。
 // {custom:[{id,name,type,v}], hide:[タブのID], del:[消した、もとからあるタブのID], names:{タブのID:名前}, start:最初に開くタブのID}
-// もとからあるタブ(「すべて」以外)を消しても、ボタンは隠して残す(menus.js がボタンを使うため)。「自分のタブを作る」の中身から戻せる
+// もとからあるタブ(「すべて」以外)を消しても、ボタンは隠して残す(menus.js がボタンを使うため)。「タブを追加する」の中身から戻せる
 // 自分のタブのボタンのIDは 'tc_'+id。表示中の view は 'c:'+id(フォルダのタブだけは「すべて」の中でそのフォルダを開く)
 var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
@@ -124,6 +125,10 @@ $('#tabCfg').onclick=function(){tsOpen($('#tabset').hidden)};
 $('#ts_x').onclick=function(){tsOpen(false);$('#tabCfg').focus()};
 function drawTabset(){
   var ul=$('#ts_list');ul.replaceChildren();
+  // 表の見出し(読み上げでは、それぞれのボタンの名前で分かるので読まない)
+  var hd=el('li','tsrow tshead');hd.setAttribute('aria-hidden','true');
+  ['タブ','表示','最初に開く',''].forEach(function(t){hd.appendChild(el('span','',t))});
+  ul.appendChild(hd);
   [].forEach.call(document.querySelectorAll('.tabs .tab'),function(b){
     if(tabGone(b.id))return;
     var tid=b.id,c=ctab(tid),nm=tabName(tid),li=el('li','tsrow');
@@ -142,32 +147,22 @@ function drawTabset(){
       tcSave();render();drawTabset();
       var n=$('#ts_list').querySelector('[data-t="'+tid+'"] .tsshow input');if(n)n.focus();
     };
-    sw.appendChild(sc);sw.appendChild(document.createTextNode(' 表示'));
-    li.dataset.t=tid;li.appendChild(sw);
-    // 名前(空にすると、もとの名前)
-    var nw=el('div','tsname'),ni=document.createElement('input');ni.type='text';ni.maxLength=30;
-    ni.value=nm;ni.placeholder=c?c.name:TBASE[tid];
-    ni.setAttribute('aria-label','「'+nm+'」タブの名前');
-    ni.onchange=function(){
-      var v=ni.value.trim().slice(0,30);
-      if(c){if(v){c.name=v;delete tcfg.names[tid]}}
-      else if(!v||v===TBASE[tid])delete tcfg.names[tid];else tcfg.names[tid]=v;
-      tcSave();render();ni.value=tabName(tid)
-    };
-    ni.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();ni.blur()}};
-    nw.appendChild(ni);
+    sw.appendChild(sc);
+    // タブの名前(自分のタブは、中身の説明も)
+    var nw=el('div','tsname');nw.appendChild(el('span','tsn',nm));
     if(c)nw.appendChild(el('small','',ctabDesc(c)));
-    li.appendChild(nw);
+    li.dataset.t=tid;li.appendChild(nw);li.appendChild(sw);
     // 最初に開く
     var st=el('label','chk tsstart'),sr=document.createElement('input');sr.type='radio';sr.name='ts_start';
     sr.checked=(tcfg.start||'tabAll')===tid;sr.disabled=tcfg.hide.indexOf(tid)>-1;
     sr.setAttribute('aria-label','「'+nm+'」を最初に開く');
     sr.onchange=function(){if(sr.checked){tcfg.start=tid;tcSave();toast('本棚を開いたとき、「'+tabName(tid)+'」タブを最初に出します。')}};
-    st.appendChild(sr);st.appendChild(document.createTextNode(' 最初に開く'));
+    st.appendChild(sr);
     li.appendChild(st);
-    // 「すべて」以外のタブは消せる(お知らせの「元に戻す」で戻せる。もとからあるタブは「自分のタブを作る」からも戻せる)
-    if(tid!=='tabAll'){
-      var db=el('button','unh danger','タブを消す');db.type='button';
+    // 「すべて」以外のタブは消せる(お知らせの「元に戻す」で戻せる。もとからあるタブは「タブを追加する」からも戻せる)
+    if(tid==='tabAll')li.appendChild(el('span',''));
+    else{
+      var db=el('button','unh danger','消す');db.type='button';
       db.setAttribute('aria-label','「'+nm+'」タブを消す');
       db.onclick=function(){
         var old=JSON.stringify(tcfg),nx=b.nextElementSibling?b.nextElementSibling.id:'';
@@ -177,7 +172,7 @@ function drawTabset(){
         if(b.getAttribute('aria-selected')==='true'){view='all';folder=''}
         if(c)b.remove();
         tcSave();render();drawTabset();
-        toast('「'+nm+'」タブを消しました。'+(c?'':'「自分のタブを作る」から戻せます。'),function(){
+        toast('「'+nm+'」タブを消しました。'+(c?'':'「タブを追加する」から戻せます。'),function(){
           tcfg=JSON.parse(old);
           // 自分のタブは、消す前の場所に戻す
           if(c){var bar=document.querySelector('.tabs'),ne=nx&&document.getElementById(nx);bar.insertBefore(mkCtab(c),ne&&ne.parentNode===bar?ne:null)}
