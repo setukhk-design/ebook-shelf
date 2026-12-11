@@ -4,7 +4,7 @@
 // 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
-var UPD=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+var UPD=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
 // extCaps:入っている拡張機能でできること(ready で届く)。usChk:ログインを確かめている途中か
 var extCaps=[],usChk=false,usChkT=0;
 // 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
@@ -235,7 +235,7 @@ function updFinish(cancelled,err){
     row.style.cssText='font-size:14px;color:var(--mute)';
     box.appendChild(row)
   });
-  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0 から)
+  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0、BOOK☆WALKER・Reader Store・コミックシーモアは 1.12.0 から)
   else rest.forEach(function(k){
     a.nFail++;
     var row=el('div','','⚠ '+NAMES[k]+':入っている拡張機能が古いため読み込めませんでした。chrome://extensions で「電子本棚 更新」の ↻ を押してから、このページを再読み込みしてください');
@@ -275,10 +275,10 @@ function updDone(res,err){
     var ol=$('#extd_steps'),file=location.protocol==='file:',mg=edge?'edge://extensions':'chrome://extensions';
     ol.replaceChildren();
     var li=function(){var x=el('li','');[].forEach.call(arguments,function(a){x.appendChild(typeof a==='string'?document.createTextNode(a):a)});ol.appendChild(x);return x};
-    if(file)li('この本棚のファイル(ebook-shelf.html)と同じフォルダにある「extension」フォルダを使います。');
+    if(file)li('この本棚のファイル(ebook-shelf.html)と同じフォルダにある「機能」フォルダの中の「extension」フォルダを使います。');
     else{
       var a=el('a','','ここから ZIP をダウンロード');a.href='https://github.com/setukhk-design/ebook-shelf/archive/refs/heads/main.zip';a.rel='noopener';
-      li(a,'し、右クリックの「すべて展開」で展開します。中の「extension」フォルダを、消さない場所(ドキュメントなど)に置きます(拡張機能はこのフォルダから読み込まれるので、あとで消さないでください)。');
+      li(a,'し、右クリックの「すべて展開」で展開します。中の「機能」フォルダにある「extension」フォルダを、消さない場所(ドキュメントなど)に置きます(拡張機能はこのフォルダから読み込まれるので、あとで消さないでください)。');
     }
     var cp=el('button','btn ghost','コピー');cp.type='button';cp.style.cssText='padding:2px 10px;font-size:12px;margin-left:6px';
     cp.onclick=function(){try{navigator.clipboard.writeText(mg);cp.textContent='コピーしました'}catch(e){}};

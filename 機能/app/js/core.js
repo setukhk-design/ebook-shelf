@@ -420,6 +420,9 @@ function toast(msg,u,act){
     t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:8px;background:#333;color:#fff;font-size:14px;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.3)';
     document.body.appendChild(t)
   }
+  // 編集画面などが開いているときは、その中に出す(外に出すと暗い部分の下になり、「元に戻す」が押せない)
+  var host=document.querySelector('dialog[open]')||document.body;
+  if(t.parentNode!==host)host.appendChild(t);
   t.textContent=msg;t.hidden=false;clearTimeout(toastT);
   if(u){
     var ub=el('button','undo','元に戻す');

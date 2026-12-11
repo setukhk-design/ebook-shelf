@@ -11,8 +11,10 @@ document.querySelectorAll('dialog').forEach(function(d){
   }
   d.addEventListener('pointerdown',function(e){downOut=e.target===d&&out(e)});
   d.addEventListener('click',function(e){if(downOut&&e.target===d&&out(e))d.close();downOut=false});
+  // 開いている間に出たお知らせ(枠の中に入れたもの)は、閉じたら画面に戻す
+  d.addEventListener('close',function(){var t=$('#toast');if(t&&d.contains(t))document.body.appendChild(t)});
 });
-// ボタンで出したメニュー(並べ替え・表示・サービス・?・購入済み一覧)、タブの設定の欄、
+// ボタンで出したメニュー(並べ替え・表示・サービス・?・購入済み一覧)、
 // ▶ で開いた欄(「同期・追加・取り込み」「完全に削除した本」など)も、枠の外を押したら閉じる。
 // 合言葉のウィンドウと同じく、そのときの押した操作は閉じるだけにし、表紙などを押しても本は開かない
 // (スクロールなどで押す操作にならなかったときは閉じない。▶ の欄の中の ▶ の欄は、外側の欄が閉じるときに一緒に隠れる)
@@ -25,9 +27,8 @@ document.querySelectorAll('dialog').forEach(function(d){
     [].forEach.call(document.querySelectorAll('.mw'),function(w){
       var m=w.querySelector('.menu');if(m&&!m.hidden)r.push([w,closeMenus])
     });
-    if(!$('#tabset').hidden)r.push([$('#tabset'),function(){tsOpen(false)},$('#tabCfg')]);
     [].forEach.call(document.querySelectorAll('details[open]'),function(d){
-      if(vis(d)&&!d.parentNode.closest('dialog,details,.menu,#tabset'))r.push([d,function(){d.open=false;if(d.classList.contains('gonebox'))goneOpen=false}])
+      if(vis(d)&&!d.parentNode.closest('dialog,details,.menu'))r.push([d,function(){d.open=false;if(d.classList.contains('gonebox'))goneOpen=false}])
     });
     return r
   }

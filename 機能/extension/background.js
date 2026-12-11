@@ -8,6 +8,11 @@ const SITES = {
   kobo: { url: 'https://books.rakuten.co.jp/e-book/kobo/library/#ebs-update', ok: (u) => u.startsWith('https://books.rakuten.co.jp/e-book/kobo/library') },
   dmm: { url: 'https://book.dmm.com/shelf/', ok: (u) => u.startsWith('https://book.dmm.com/shelf') },
   honto: { url: 'https://honto.jp/my/shelf.html?icl=2', ok: (u) => u.startsWith('https://honto.jp/my/shelf') },
+  // BOOK☆WALKER・Reader Store・コミックシーモアは、ログインしていなければログイン画面に移る(1.12.0 から)。
+  // Reader Store・シーモアは、本棚の枠(dom)があるかも確かめる
+  bookwalker: { url: 'https://bookwalker.jp/holdBooks/', ok: (u) => u.startsWith('https://bookwalker.jp/holdBooks') },
+  reader: { url: 'https://ebookstore.sony.jp/mybook/list/', ok: (u) => u.startsWith('https://ebookstore.sony.jp/mybook/'), dom: '.searchResult__bookShelfTitle, .bookshelfList__mainBox' },
+  cmoa: { url: 'https://www.cmoa.jp/mypage/mypage_top/?disp_type=2', ok: (u) => u.startsWith('https://www.cmoa.jp/mypage/mypage_top'), dom: '.selectMyshelfArea, .itemArea' },
   // ジャンプ＋は、ログインしていなくても同じアドレスのままのことがあるので、本棚の枠(.mypage-main)があるかも確かめる(dom)
   jumpplus: { url: 'https://shonenjumpplus.com/my/bookshelf', ok: (u) => u.startsWith('https://shonenjumpplus.com/my/bookshelf'), dom: '.mypage-main' },
   // ピッコマは、ページに埋め込まれた 'login': true でログインしているかを見る(html)
@@ -238,6 +243,26 @@ async function grab(s) {
   const tt = (x) => de(x).replace(/\s+/g, ' ').trim().replace(/\s*\((Japanese|English) Edition\)$/, '');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const js = (r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
+  // ページの HTML を取ってくる(30秒で返ってこなければやめる)。BOOK☆WALKER・Reader Store・シーモアで使う
+  const getDoc = async (u) => {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+    try {
+      const r = await fetch(u, { credentials: 'include', signal: ac.signal });
+      if (!r.ok) throw new Error(u.split('?')[0] + ' が ' + r.status + ' を返しました');
+      return new DOMParser().parseFromString(await r.text(), 'text/html');
+    } catch (e) {
+      throw new Error(ac.signal.aborted ? u.split('?')[0] + ' が30秒で返ってきませんでした' : (e && e.message) || String(e));
+    } finally { clearTimeout(tm); }
+  };
+  const abs = (h) => { try { return new URL(h, location.origin).href; } catch (e) { return ''; } };
+  // 画像のアドレス(後から読み込む画像は data-src・data-original にある)
+  const pic = (e) => (e ? im(abs(e.getAttribute('data-src') || e.getAttribute('data-original') || e.getAttribute('src') || '')) : '');
+  // ページ送りのリンク(…page=N)の、いちばん大きい番号
+  const lastPg = (d, q) => {
+    let n = 1;
+    d.querySelectorAll(q).forEach((a) => { const m = (a.getAttribute('href') || '').match(/[?&]page=(\d+)/); if (m && +m[1] > n) n = +m[1]; });
+    return n;
+  };
   try {
     if (s === 'kindle') {
       // コンテンツと端末の管理:購入した本を25冊ずつ
@@ -563,6 +588,177 @@ async function grab(s) {
         else if (b.title) o.push({ title: b.title, asin: '', url: pd(b.id), author: b.author, img: cover(b.id) });
       }
       note = '本棚' + sh.length + '件 / ' + notes.join(' / ');
+    } else if (s === 'bookwalker') {
+      // BOOK☆WALKER:購入済み書籍一覧(/holdBooks/)。画面と同じく /prx/holdBooks-api/hold-book-list/ に、ページ番号(page)・
+      // いまのページのアドレス(backUrl)・csrfToken を送り、1ページずつ読む(holdBookList.entities・totalPage)。
+      // 本のリンクは「この本を読む」と同じ読む画面のリンク(viewerUrl。なければ作品ページ)。読める期限が切れた本(isExpired)は除く
+      const ce = document.getElementById('bw-csrf-token');
+      const tk = window.BW_CSRF_TOKEN || (ce && ce.getAttribute('data-token')) || '';
+      if (!tk) return { ok: false, err: 'login', items: o };
+      const one = (b) => {
+        if (!b || !b.title || b.isExpired) return;
+        const du = /^https:\/\//.test(b.detailUrl || '') ? b.detailUrl : (/^[\w-]+$/.test(b.uuid || '') ? 'https://bookwalker.jp/de' + b.uuid + '/' : '');
+        const vu = /^https:\/\/member\.bookwalker\.jp\//.test(b.viewerUrl || '') ? b.viewerUrl : '';
+        if (!du && !vu) return;
+        const r = { title: tt(b.title), asin: '', url: vu || du, author: tt((Array.isArray(b.authors) ? b.authors : []).map((a) => (a && a.authorName) || '').filter(Boolean).join(', ')), img: im(b.imageUrl) };
+        // シリーズ名が付いていれば、フォルダにまとめるのに使う
+        if (typeof b.seriesName === 'string' && b.seriesName) r.series = tt(b.seriesName);
+        o.push(r);
+      };
+      let tp = 1, all = 0;
+      for (let pg = 1; pg <= tp && pg <= 200; pg++) {
+        const fd = new FormData();
+        fd.set('page', String(pg));
+        fd.set('backUrl', /^https:\/\/bookwalker\.jp\/holdBooks/.test(location.href) ? location.href : 'https://bookwalker.jp/holdBooks/');
+        fd.set('csrfToken', tk);
+        const r = await fetch('/prx/holdBooks-api/hold-book-list/', { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd });
+        if (r.status === 401 || r.status === 403) return { ok: false, err: 'login', items: o };
+        const d = await js(r);
+        const l = d && d.holdBookList, it = l && l.entities;
+        if (!Array.isArray(it)) throw new Error('format');
+        // シリーズにまとめた表示のときは、シリーズの中の本(booksInSeries)を1冊ずつ
+        it.forEach((b) => { if (b && b.type === 'series' && Array.isArray(b.booksInSeries)) b.booksInSeries.forEach(one); else one(b); });
+        tp = +l.totalPage || 1;
+        all = +l.total || all;
+        if (!it.length) break;
+        await sleep(400);
+      }
+      note = o.length + '/' + (all || o.length) + '冊(期限切れの本は除く)';
+    } else if (s === 'reader') {
+      // Reader Store:本棚(/mybook/list/)。ページの HTML から読み取る(APIは使わない)。
+      // 本の情報は、表紙のリンクの name(/mybook/list?…&aid=本の番号&titleName=題名&authorNm=著者&hasBrowserContents=true …)に入っている。
+      // シリーズ(2冊以上)は、シリーズの本棚(/mybook/series/list?titleId=…)から巻を1冊ずつ取り出す。
+      // 本のリンクは、ブラウザで読める本なら「ブラウザで読む」と同じ読む画面(/mybook/read?aid=…)、読めない本は作品ページ(/item/本の番号/)
+      const qs = (n) => {
+        const r = {};
+        ((n || '').split('?')[1] || '').split(/&(?=[A-Za-z]+=)/).forEach((p) => {
+          const i = p.indexOf('=');
+          if (i < 1) return;
+          let v = p.slice(i + 1);
+          try { v = decodeURIComponent(v); } catch (e) { /* そのまま */ }
+          r[p.slice(0, i)] = v;
+        });
+        return r;
+      };
+      const rows = (d) => {
+        const r = [], z = {};
+        d.querySelectorAll('a[name*="aid="]').forEach((a) => {
+          const p = qs(a.getAttribute('name')), h = a.getAttribute('href') || '', bx = a.closest('li') || a.parentNode;
+          if (!/^\w+$/.test(p.aid || '') || z[p.aid]) return;
+          z[p.aid] = 1;
+          const tl = bx && bx.querySelector('.bookshelfList__itemTitle');
+          r.push({
+            aid: p.aid, t: p.titleName || '', au: p.authorNm || '', br: p.hasBrowserContents === 'true',
+            // シリーズの本棚は、このサイトの中のアドレス(/mybook/series/list?…)で取りに行く
+            ser: /\/mybook\/series\/list/.test(h) && a.getAttribute('data-checkseriesisone') !== 'true' ? abs(h).replace(/^https?:\/\/[^/]+/, '') : '',
+            sn: tl ? tt(tl.textContent) : '', img: pic(bx && bx.querySelector('img')),
+          });
+        });
+        return r;
+      };
+      const bu = (x) => (x.br ? 'https://ebookstore.sony.jp/mybook/read?aid=' : 'https://ebookstore.sony.jp/item/') + x.aid + (x.br ? '' : '/');
+      const top = [], seen = {}, notes = [];
+      let lp = 1;
+      for (let pg = 1; pg <= lp && pg <= 100; pg++) {
+        const d = await getDoc('/mybook/list/?displayStatus=true&page=' + pg);
+        const rs = rows(d);
+        // 本棚のページでなければ、ログインが必要
+        if (pg === 1 && !rs.length && !d.querySelector('.searchResult__bookShelfTitle')) return { ok: false, err: 'login', items: o };
+        lp = lastPg(d, '.pager a[href*="page="]');
+        let nw = 0;
+        rs.forEach((x) => { const k = x.ser || x.aid; if (seen[k]) return; seen[k] = 1; top.push(x); nw++; });
+        if (!nw) break;
+        await sleep(400);
+      }
+      for (const x of top) {
+        const vs = [], vz = {};
+        let info = '';
+        if (x.ser) {
+          try {
+            let sp = 1;
+            for (let p = 1; p <= sp && p <= 30; p++) {
+              const d = await getDoc(x.ser + '&page=' + p);
+              let nw = 0;
+              rows(d).forEach((y) => { if (y.ser || vz[y.aid]) return; vz[y.aid] = 1; vs.push(y); nw++; });
+              sp = lastPg(d, '.pager a[href*="page="]');
+              if (!nw) break;
+              await sleep(300);
+            }
+          } catch (e) { info = '(' + ((e && e.message) || e) + ')'; }
+          notes.push((x.sn || x.t).slice(0, 15) + ':' + vs.length + '冊' + info);
+          await sleep(300);
+        }
+        if (vs.length) vs.forEach((y) => o.push({ title: tt(y.t), asin: '', url: bu(y), author: tt(y.au), img: y.img, series: x.sn, simg: x.img }));
+        else o.push({ title: tt(x.t || x.sn), asin: '', url: bu(x), author: tt(x.au), img: x.img });
+      }
+      note = '本棚' + top.length + '件' + (notes.length ? ' / ' + notes.join(' / ') : '');
+    } else if (s === 'cmoa') {
+      // コミックシーモア:MY本棚(/mypage/mypage_top/)。ページの HTML から読み取る(APIは使わない)。本棚(本棚1・本棚2…)ごとに、
+      // ?bookshelf_id=番号&disp_type=2&page=N でページを送る。本棚には作品ごとに表紙が1つ出るので(.itemArea の /mypage/mypage_top/title/作品ID/)、
+      // 作品の本棚の「購入済」(/mypage/mypage_top/title/作品ID/?cont_tab=1&order=up&page=N。1巻から)に並ぶ巻(.title_vol_vox_vols の li)を1冊ずつ取り出す。
+      // 巻の番号は、読むボタンのリンク(/reader/browserviewer/?content_id=…)か表紙画像の名前の番号(1 + 作品ID 10けた + 巻 4けた)から取る。
+      // 巻のリンクは、読むボタンと同じ読む画面(https://www.cmoa.jp/reader/browserviewer/?content_id=…)。読むボタンがない巻は巻のページ(/title/作品ID/vol/巻/)。
+      // 巻が取れなければ、作品を1冊として作品ページ(/title/作品ID/)で入れる
+      const ten = (id) => ('0000000000' + id).slice(-10);
+      const ts = [], tz = {};
+      const rd = (d) => {
+        let nw = 0;
+        d.querySelectorAll('.itemArea a[href*="/mypage/mypage_top/title/"]').forEach((a) => {
+          const m = (a.getAttribute('href') || '').match(/\/mypage\/mypage_top\/title\/(\d+)/);
+          if (!m || tz[m[1]]) return;
+          tz[m[1]] = 1;
+          nw++;
+          const te = a.querySelector('.title_name'), ae = a.querySelector('.author_name'), ie = a.querySelector('img');
+          ts.push({ id: m[1], t: tt((te && te.textContent) || (ie && ie.alt)), au: ae ? tt(ae.textContent).replace(/\s*\/\s*/g, ', ') : '', img: pic(ie) });
+        });
+        return nw;
+      };
+      const d0 = await getDoc('/mypage/mypage_top/?disp_type=2');
+      // 本棚のページでなければ、ログインが必要
+      if (!d0.querySelector('.selectMyshelfArea, .itemArea')) return { ok: false, err: 'login', items: o };
+      const sids = [...d0.querySelectorAll('select.selectMyshelfName option')].map((x) => x.value).filter((v) => /^\d+$/.test(v));
+      if (!sids.length) rd(d0);
+      for (const sid of sids) {
+        for (let pg = 1; pg <= 100; pg++) {
+          const d = await getDoc('/mypage/mypage_top/?bookshelf_id=' + sid + '&disp_type=2&page=' + pg);
+          if (!rd(d)) break;
+          await sleep(400);
+        }
+      }
+      let nv = 0;
+      for (const x of ts) {
+        let vs = [];
+        try {
+          const re = new RegExp('1' + ten(x.id) + '(\\d{4})'), z = {};
+          for (let pg = 1; pg <= 50; pg++) {
+            const d = await getDoc('/mypage/mypage_top/title/' + x.id + '/?cont_tab=1&order=up&page=' + pg);
+            let nw = 0;
+            d.querySelectorAll('.title_vol_vox_vols > li').forEach((li) => {
+              const ra = li.querySelector('a[href*="content_id="]'), ie = li.querySelector('img');
+              const m = ((ra && ra.getAttribute('href')) || '').match(re) || pic(ie).match(re);
+              if (!m || z[m[0]] || /未購入/.test(li.textContent || '')) return;
+              z[m[0]] = 1;
+              nw++;
+              // 題名は表紙の alt(「作品名 1巻」)。なければ見出し(「NEW」の印は除く)
+              const h = li.querySelector('.title_details_title_name_h2'), hc = h && h.cloneNode(true);
+              if (hc) hc.querySelectorAll('.new_m_b').forEach((e) => e.remove());
+              vs.push({ v: +m[1], cid: m[0], rd: !!ra, t: tt((ie && ie.alt) || (hc && hc.textContent) || x.t), img: pic(ie) });
+            });
+            if (!nw || !d.querySelector('a[href*="page=' + (pg + 1) + '"]')) break;
+            await sleep(300);
+          }
+        } catch (e) { vs = []; }
+        // 巻の題名が同じ(作品名だけ)ときは、巻の番号を付けて別の本にする
+        const cnt = {};
+        vs.forEach((y) => { cnt[y.t] = (cnt[y.t] || 0) + 1; });
+        vs.forEach((y) => { if (cnt[y.t] > 1) y.t += ' ' + y.v; });
+        if (vs.length) {
+          nv++;
+          vs.forEach((y) => o.push({ title: y.t, asin: '', url: y.rd ? 'https://www.cmoa.jp/reader/browserviewer/?content_id=' + y.cid : 'https://www.cmoa.jp/title/' + x.id + '/vol/' + y.v + '/', author: x.au, img: y.img || x.img, series: x.t, simg: x.img }));
+        } else o.push({ title: x.t, asin: '', url: 'https://www.cmoa.jp/title/' + x.id + '/', author: x.au, img: x.img });
+        await sleep(300);
+      }
+      note = '本棚' + ts.length + '作品(巻を取り出せた作品 ' + nv + ')';
     }
     return { ok: true, items: o, note };
   } catch (e) {

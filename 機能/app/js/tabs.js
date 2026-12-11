@@ -116,12 +116,13 @@ function tabsUi(){
   });
 }
 
-// ===== タブの設定欄(タブの下に出す。モーダルにはしない) =====
+// ===== タブの設定(編集画面と同じく、画面の中央に出すモーダル。外を押すか Esc で閉じる) =====
 function tsOpen(open){
-  $('#tabset').hidden=!open;$('#tabCfg').setAttribute('aria-expanded',String(open));
-  if(open){drawTabset();$('#ts_t').focus({preventScroll:true})}
+  var d=$('#tabset');
+  if(open){drawTabset();if(!d.open)d.showModal();$('#ts_t').focus({preventScroll:true})}
+  else if(d.open)d.close()
 }
-$('#tabCfg').onclick=function(){tsOpen($('#tabset').hidden)};
+$('#tabCfg').onclick=function(){tsOpen(true)};
 function drawTabset(){
   var ul=$('#ts_list');ul.replaceChildren();
   // 表の見出し(読み上げでは、それぞれのボタンの名前で分かるので読まない)
@@ -175,7 +176,7 @@ function drawTabset(){
           tcfg=JSON.parse(old);
           // 自分のタブは、消す前の場所に戻す
           if(c){var bar=document.querySelector('.tabs'),ne=nx&&document.getElementById(nx);bar.insertBefore(mkCtab(c),ne&&ne.parentNode===bar?ne:null)}
-          tcSave();render();if(!$('#tabset').hidden)drawTabset()
+          tcSave();render();if($('#tabset').open)drawTabset()
         })
       };
       li.appendChild(db)

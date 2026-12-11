@@ -505,6 +505,183 @@ function ebsBookmarklet(S){
       })['catch'](fail);
     };
     hl();
+  }else if(H==='bookwalker.jp'&&P.indexOf('/holdBooks')===0){
+    // BOOK☆WALKER の購入済み書籍一覧:画面と同じく /prx/holdBooks-api/hold-book-list/ に、ページ番号・いまのアドレス・csrfToken を送ってページごとに読む。
+    // 本のリンクは「この本を読む」と同じ読む画面のリンク(viewerUrl。なければ作品ページ)。読める期限が切れた本は除く
+    var bce=document.getElementById('bw-csrf-token'),
+      btk=window.BW_CSRF_TOKEN||(bce&&bce.getAttribute('data-token'))||'',
+      btp=1;
+    var b1=function(b){
+      if(!b||!b.title||b.isExpired)return;
+      var du=/^https:\/\//.test(b.detailUrl||'')?b.detailUrl:(/^[\w-]+$/.test(b.uuid||'')?'https://bookwalker.jp/de'+b.uuid+'/':''),
+        vu=/^https:\/\/member\.bookwalker\.jp\//.test(b.viewerUrl||'')?b.viewerUrl:'';
+      add(de(b.title),'',vu||du,(Array.isArray(b.authors)?b.authors:[]).map(function(a){return a&&a.authorName||''}).filter(Boolean).join(', '),im(b.imageUrl),typeof b.seriesName==='string'&&b.seriesName?{series:b.seriesName}:null)
+    };
+    var bw=function(){
+      prog();
+      var fd=new FormData();
+      fd.set('page',String(pg));
+      fd.set('backUrl',L.href);
+      fd.set('csrfToken',btk);
+      fetch('/prx/holdBooks-api/hold-book-list/',{method:'POST',credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'},body:fd}).then(js).then(function(d){
+        var l=d&&d.holdBookList,it=l&&l.entities;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(b){if(b&&b.type==='series'&&Array.isArray(b.booksInSeries))b.booksInSeries.forEach(b1);else b1(b)});
+        btp=+l.totalPage||1;
+        if(it.length&&pg<btp&&pg<200){pg++;setTimeout(bw,400)}else out()
+      })['catch'](fail)
+    };
+    if(!btk){document.title=T;alert('BOOK☆WALKER にログインしてから押してください。');return}
+    bw();
+  }else if(H==='ebookstore.sony.jp'&&P.indexOf('/mybook/')===0){
+    // Reader Store の本棚:ページの HTML から読み取る。本の情報は表紙のリンクの name(…&aid=本の番号&titleName=題名&authorNm=著者&hasBrowserContents=true …)にある。
+    // シリーズ(2冊以上)は、シリーズの本棚(/mybook/series/list?titleId=…)から巻を1冊ずつ取り出す。
+    // 本のリンクは、ブラウザで読める本なら読む画面(/mybook/read?aid=…)、読めない本は作品ページ(/item/本の番号/)
+    var rq=function(n){
+        var r={};
+        ((n||'').split('?')[1]||'').split(/&(?=[A-Za-z]+=)/).forEach(function(p){
+          var i=p.indexOf('=');
+          if(i<1)return;
+          var v=p.slice(i+1);
+          try{v=decodeURIComponent(v)}catch(e){}
+          r[p.slice(0,i)]=v
+        });
+        return r
+      },
+      ra=function(h){try{return new URL(h,L.origin).href}catch(e){return ''}},
+      rd=function(u){
+        return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+      },
+      rl=function(d){
+        var n=1;
+        [].forEach.call(d.querySelectorAll('.pager a[href*="page="]'),function(a){var m=(a.getAttribute('href')||'').match(/[?&]page=(\d+)/);if(m&&+m[1]>n)n=+m[1]});
+        return n
+      },
+      ru=function(x){return x.br?'https://ebookstore.sony.jp/mybook/read?aid='+x.aid:'https://ebookstore.sony.jp/item/'+x.aid+'/'},
+      rt=[],
+      rs={};
+    var rr=function(d){
+      var r=[],z={};
+      [].forEach.call(d.querySelectorAll('a[name*="aid="]'),function(a){
+        var p=rq(a.getAttribute('name')),
+          h=a.getAttribute('href')||'',
+          bx=a.closest('li')||a.parentNode,
+          ie=bx&&bx.querySelector('img'),
+          tl=bx&&bx.querySelector('.bookshelfList__itemTitle');
+        if(!/^\w+$/.test(p.aid||'')||z[p.aid])return;
+        z[p.aid]=1;
+        r.push({aid:p.aid,t:p.titleName||'',au:(p.authorNm||'').replace(/\s+/g,' ').trim(),br:p.hasBrowserContents==='true',ser:/\/mybook\/series\/list/.test(h)&&a.getAttribute('data-checkseriesisone')!=='true'?ra(h).replace(/^https?:\/\/[^\/]+/,''):'',sn:tl?tl.textContent.replace(/\s+/g,' ').trim():'',img:ie?im(ra(ie.getAttribute('data-src')||ie.getAttribute('data-original')||ie.getAttribute('src')||'')):''})
+      });
+      return r
+    };
+    var rv=function(i){
+      if(i>=rt.length){out();return}
+      var x=rt[i],
+        vs=[],
+        vz={},
+        sp=1;
+      var fin=function(){
+        if(vs.length)vs.forEach(function(y){add(y.t,'',ru(y),y.au,y.img,{series:x.sn,simg:x.img})});
+        else add(x.t||x.sn,'',ru(x),x.au,x.img);
+        prog();
+        setTimeout(function(){rv(i+1)},300)
+      };
+      var vf=function(){
+        rd(x.ser+'&page='+sp).then(function(d){
+          var nw=0;
+          rr(d).forEach(function(y){if(!y.ser&&!vz[y.aid]){vz[y.aid]=1;vs.push(y);nw++}});
+          if(nw&&sp<rl(d)&&sp<30){sp++;setTimeout(vf,300)}else fin()
+        })['catch'](fin)
+      };
+      if(x.ser)vf();else fin()
+    };
+    var rp=function(){
+      prog();
+      rd('/mybook/list/?displayStatus=true&page='+pg).then(function(d){
+        var r=rr(d),
+          nw=0;
+        if(pg===1&&!r.length&&!d.querySelector('.searchResult__bookShelfTitle'))throw 0;
+        r.forEach(function(x){var k=x.ser||x.aid;if(rs[k])return;rs[k]=1;rt.push(x);nw++});
+        if(nw&&pg<rl(d)&&pg<100){pg++;setTimeout(rp,400)}else rv(0)
+      })['catch'](fail)
+    };
+    rp();
+  }else if(H==='www.cmoa.jp'&&P.indexOf('/mypage/mypage_top')===0){
+    // コミックシーモアの MY本棚:本棚(本棚1・本棚2…)ごとに ?bookshelf_id=番号&disp_type=2&page=N でページを送る。本棚には作品ごとに表紙が1つ出るので、
+    // 作品の本棚の「購入済」(/mypage/mypage_top/title/作品ID/?cont_tab=1&order=up&page=N)に並ぶ巻(.title_vol_vox_vols の li)を1冊ずつ取り出す。
+    // 巻のリンクは、読むボタンと同じ読む画面(/reader/browserviewer/?content_id=…)。読むボタンがない巻は巻のページ。取れなければ作品を1冊として入れる
+    var ca=function(h){try{return new URL(h,L.origin).href}catch(e){return ''}},
+      cg=function(e){return e?im(ca(e.getAttribute('data-src')||e.getAttribute('data-original')||e.getAttribute('src')||'')):''},
+      cd=function(u){
+        return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+      },
+      ctx=function(x){return (x||'').replace(/\s+/g,' ').trim()},
+      ct=[],
+      cz={},
+      csh=[],
+      ci=0;
+    var cr=function(d){
+      var nw=0;
+      [].forEach.call(d.querySelectorAll('.itemArea a[href*="/mypage/mypage_top/title/"]'),function(a){
+        var m=(a.getAttribute('href')||'').match(/\/mypage\/mypage_top\/title\/(\d+)/),
+          te=a.querySelector('.title_name'),
+          ae=a.querySelector('.author_name'),
+          ie=a.querySelector('img');
+        if(!m||cz[m[1]])return;
+        cz[m[1]]=1;
+        nw++;
+        ct.push({id:m[1],t:ctx((te&&te.textContent)||(ie&&ie.alt)),au:ae?ctx(ae.textContent).replace(/\s*\/\s*/g,', '):'',img:cg(ie)})
+      });
+      return nw
+    };
+    var cw=function(i){
+      if(i>=ct.length){out();return}
+      var x=ct[i],
+        re=new RegExp('1'+('0000000000'+x.id).slice(-10)+'(\\d{4})'),
+        z={},
+        vs=[],
+        vp=1;
+      var fin=function(){
+        var cn={};
+        vs.forEach(function(y){cn[y.t]=(cn[y.t]||0)+1});
+        if(vs.length)vs.forEach(function(y){add(cn[y.t]>1?y.t+' '+y.v:y.t,'',y.rd?'https://www.cmoa.jp/reader/browserviewer/?content_id='+y.cid:'https://www.cmoa.jp/title/'+x.id+'/vol/'+y.v+'/',x.au,y.img||x.img,{series:x.t,simg:x.img})});
+        else add(x.t,'','https://www.cmoa.jp/title/'+x.id+'/',x.au,x.img);
+        prog();
+        setTimeout(function(){cw(i+1)},300)
+      };
+      var vf=function(){
+        cd('/mypage/mypage_top/title/'+x.id+'/?cont_tab=1&order=up&page='+vp).then(function(d){
+          var nw=0;
+          [].forEach.call(d.querySelectorAll('.title_vol_vox_vols > li'),function(li){
+            var ra=li.querySelector('a[href*="content_id="]'),
+              ie=li.querySelector('img'),
+              m=((ra&&ra.getAttribute('href'))||'').match(re)||cg(ie).match(re),
+              h=li.querySelector('.title_details_title_name_h2'),
+              hc=h&&h.cloneNode(true);
+            if(!m||z[m[0]]||/未購入/.test(li.textContent||''))return;
+            z[m[0]]=1;
+            nw++;
+            if(hc)[].forEach.call(hc.querySelectorAll('.new_m_b'),function(e){e.parentNode.removeChild(e)});
+            vs.push({v:+m[1],cid:m[0],rd:!!ra,t:ctx((ie&&ie.alt)||(hc&&hc.textContent)||x.t),img:cg(ie)})
+          });
+          if(nw&&vp<50&&d.querySelector('a[href*="page='+(vp+1)+'"]')){vp++;setTimeout(vf,300)}else fin()
+        })['catch'](function(){vs=[];fin()})
+      };
+      vf()
+    };
+    var cp=function(){
+      if(ci>=csh.length){cw(0);return}
+      prog();
+      cd('/mypage/mypage_top/?bookshelf_id='+csh[ci]+'&disp_type=2&page='+pg).then(function(d){
+        if(cr(d)&&pg<100){pg++;setTimeout(cp,400)}else{ci++;pg=1;setTimeout(cp,400)}
+      })['catch'](function(){ci++;pg=1;cp()})
+    };
+    cd('/mypage/mypage_top/?disp_type=2').then(function(d){
+      if(!d.querySelector('.selectMyshelfArea, .itemArea'))throw 0;
+      [].forEach.call(d.querySelectorAll('select.selectMyshelfName option'),function(x){if(/^\d+$/.test(x.value))csh.push(x.value)});
+      if(!csh.length)cr(d);
+      cp()
+    })['catch'](fail);
   }else dom();
 }
 // ブックマークのコード。改行は %0A にして残す(javascript: のアドレスは、開くときに %xx が元の文字に戻る)

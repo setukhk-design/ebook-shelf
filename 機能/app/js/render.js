@@ -179,8 +179,8 @@ var LISTS={
   kindle:[['コンテンツと端末の管理','https://www.amazon.co.jp/hz/mycd/digital-console/contentlist/booksPurchases/dateDsc/'],['ブラウザ版Kindleのライブラリ','https://read.amazon.co.jp/kindle-library']],
   kobo:[['マイライブラリ','https://books.rakuten.co.jp/e-book/kobo/library/']],
   dmm:[['本棚','https://book.dmm.com/shelf/']],
-  ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['トップページ','https://www.cmoa.jp/']],booklive:[['トップページ','https://booklive.jp/']],
-  bookwalker:[['トップページ','https://bookwalker.jp/']],honto:[['My本棚','https://honto.jp/my/shelf.html?icl=2']],reader:[['トップページ','https://ebookstore.sony.jp/']],
+  ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['MY本棚','https://www.cmoa.jp/mypage/mypage_top/']],booklive:[['トップページ','https://booklive.jp/']],
+  bookwalker:[['購入済み書籍一覧','https://bookwalker.jp/holdBooks/']],honto:[['My本棚','https://honto.jp/my/shelf.html?icl=2']],reader:[['本棚','https://ebookstore.sony.jp/mybook/list/']],
   gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['本棚','https://manga.line.me/member/bookshelf']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
@@ -189,9 +189,9 @@ var LISTS={
 // 購入済み一覧ページ x([名前, URL])の表示名(「楽天Koboのマイライブラリ」など)
 function listName(k,x){return /ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]}
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm','honto','jumpplus','piccoma','linemanga'];
+var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga'];
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
-// その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは UIガイドライン.md
+// その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
 var goneOpen=false;
 // 完全に削除した本の扱い(gone の mode)。表示名
 var GMODE={skip:'読み込まない',add:'次の読み込みで本棚に戻す'};

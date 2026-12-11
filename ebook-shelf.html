@@ -6,17 +6,17 @@
 <title>電子本棚</title>
 <meta name="app" content="ebook-shelf">
 <!-- ホーム画面に追加したとき、アプリのように全画面で開く(アイコン・名前) -->
-<link rel="manifest" href="app/manifest.webmanifest">
+<link rel="manifest" href="機能/app/manifest.webmanifest">
 <meta name="theme-color" content="#14343b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="電子本棚">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="icon" href="app/icon-192.png">
+<link rel="apple-touch-icon" href="機能/app/icon-180.png">
+<link rel="icon" href="機能/app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="app/css/shelf.css?v=20261212v">
-<script src="app/js/head.js?v=20261212v"></script>
+<link rel="stylesheet" href="機能/app/css/shelf.css?v=20261212v">
+<script src="機能/app/js/head.js?v=20261212v"></script>
 </head>
 <body>
 <main>
@@ -26,13 +26,13 @@
   <div class="bar" id="bmbar" hidden>
     <button class="btn" id="bmOpen" type="button">↻ ストアから本を取り込む</button>
   </div>
-  <!-- パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(app/js/extension.js。「表示しない」で出さなくなる) -->
+  <!-- パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(機能/app/js/extension.js。「表示しない」で出さなくなる) -->
   <div class="bar extnag" id="extnag" hidden>
     <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など7つのサービスの本を読み込めます。</span>
     <button class="btn ghost" id="extnag_go" type="button">入れ方を見る</button>
     <button class="btn ghost" id="extnag_x" type="button">表示しない</button>
   </div>
-  <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに app/js/menus.js が移す。どちらも出ない Android では見出しの行、それ以外は下の lsbar) -->
+  <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに 機能/app/js/menus.js が移す。どちらも出ない Android では見出しの行、それ以外は下の lsbar) -->
   <div class="bar" id="lsbar" hidden></div>
   <div class="mw" id="lsMw">
     <button class="btn ghost" id="lsBtn" type="button" aria-haspopup="true" aria-expanded="false">購入一覧 ▾</button>
@@ -70,7 +70,7 @@
     <details id="bmSec" style="margin:0 0 12px">
       <summary>ブックマークで取り込む(全ページまとめて)</summary>
       <p class="a">下のコードをブックマークに保存し、各ストアの購入済み一覧で押すと、全ページ分の本を取り込めます。</p>
-      <!-- くわしい説明は閉じておく(UIガイドライン.md 1) -->
+      <!-- くわしい説明は閉じておく(ドキュメント/UIガイドライン.md 1) -->
       <details class="bk more">
         <summary>くわしく</summary>
         <p class="a">下のコードをブックマークのURL欄に保存し、Kindleの「コンテンツと端末の管理」・ブラウザ版Kindleのライブラリ・楽天Koboの「マイライブラリ」・DMMブックスの「本棚」・hontoの「My本棚」で押すと、全ページ分の本を著者・表紙付きで読み取り、電子本棚が開いて本棚に追加されます(本の商品ページで押すと、その1冊。電子本棚をファイルで開いているときは、読み取った内容がコピーされるので、下の枠に貼り付けます)。以前のコードを保存済みなら、新しいコードに置き換えてください。作り方は、上の「↻ ストアから本を取り込む」でも案内しています。</p>
@@ -201,8 +201,8 @@
     </div>
   </div>
 
-  <!-- タブ(検索などのボタンの行の下に置く)。ドラッグ(スマホ・タブレットは長押ししてから)で並べ替えられる(app/js/menus.js)。
-       右の歯車(⚙)で、タブを追加する・隠す・消す・最初に開くタブを選ぶ(app/js/tabs.js) -->
+  <!-- タブ(検索などのボタンの行の下に置く)。ドラッグ(スマホ・タブレットは長押ししてから)で並べ替えられる(機能/app/js/menus.js)。
+       右の歯車(⚙)で、タブを追加する・隠す・消す・最初に開くタブを選ぶ(機能/app/js/tabs.js) -->
   <div class="tabrow">
     <div class="tabs" role="tablist">
       <button class="tab" id="tabAll" role="tab" aria-controls="view" type="button" aria-selected="true">すべて</button>
@@ -210,14 +210,14 @@
       <button class="tab" id="tabFav" role="tab" aria-controls="view" type="button" aria-selected="false">お気に入り</button>
       <button class="tab" id="tabTrash" role="tab" aria-controls="view" type="button" aria-selected="false">ゴミ箱</button>
     </div>
-    <button class="unh tabcfg" id="tabCfg" type="button" aria-label="タブの設定" aria-expanded="false" aria-controls="tabset"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lg"> タブの設定</span></button>
+    <button class="unh tabcfg" id="tabCfg" type="button" aria-label="タブの設定" aria-haspopup="dialog"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lg"> タブの設定</span></button>
   </div>
   </div>
 
-  <!-- タブの設定。選ぶ欄があるのでモーダルにはせず、タブのすぐ下に出す(UIガイドライン.md)。変えたらすぐ保存 -->
-  <section id="tabset" class="gq tabset" aria-labelledby="ts_t" hidden>
+  <!-- タブの設定。編集画面と同じく、画面の中央に出して外を暗くする(モーダル)。変えたらすぐ保存 -->
+  <dialog id="tabset" class="tabset" aria-labelledby="ts_t">
     <h2 id="ts_t" tabindex="-1">タブの設定</h2>
-    <p class="a">変えると、すぐに保存されます(この端末だけ)。タブの並びは、タブをドラッグして変えられます。</p>
+    <p class="a">変えると、すぐに保存されます(この端末だけ)。タブの並びは、この画面を閉じてから、タブをドラッグして変えられます。</p>
     <ul class="tslist" id="ts_list"></ul>
     <h3 class="t3 tsadd">タブを追加する</h3>
     <div class="tsnew">
@@ -240,7 +240,7 @@
     <div class="row">
       <button class="btn" id="ts_add" type="button">タブを追加する</button>
     </div>
-  </section>
+  </dialog>
 
   <div class="bar" id="selbar" hidden>
     <span class="a" id="sn" role="status"></span>
@@ -260,7 +260,7 @@
   </div>
 
   <div class="bar" id="dupbar" hidden style="border:1px solid var(--ko);border-radius:10px;padding:8px 12px;margin-bottom:12px"><span id="dupmsg" style="color:var(--ko);font-size:14px"></span><button class="btn ghost" id="dupbtn" type="button" style="margin-left:auto;padding:5px 12px;font-size:13px"></button></div>
-  <!-- フォルダの中でドラッグしているときだけ、画面の上と下の真ん中に「外に出す」枠を出す(app/js/dnd.js) -->
+  <!-- フォルダの中でドラッグしているときだけ、画面の上と下の真ん中に「外に出す」枠を出す(機能/app/js/dnd.js) -->
   <div id="outzone" class="outzone" hidden>ここにドロップすると、フォルダの外に出します</div>
   <div id="outzone2" class="outzone bot" hidden>ここにドロップすると、フォルダの外に出します</div>
   <div id="grid" class="grid"></div>
@@ -347,7 +347,7 @@
   <p class="a" style="margin:10px 0 0">全ページ分を読み取ると電子本棚が開き、まだない本が追加されます(ストアにログインしている必要があります)。</p>
   <div class="row"><button class="btn ghost" id="bmd_x" type="button">閉じる</button></div>
 </dialog>
-<!-- 拡張機能の入れ方(app/js/extension.js が、ブラウザと本棚の開き方に合わせて手順を書く) -->
+<!-- 拡張機能の入れ方(機能/app/js/extension.js が、ブラウザと本棚の開き方に合わせて手順を書く) -->
 <dialog id="extd" aria-label="拡張機能の入れ方">
   <p class="t" style="margin:0 0 6px">拡張機能「電子本棚 更新」の入れ方</p>
   <p class="a" style="margin:0 0 4px">最初に一度だけ。パソコンの Chrome・Edge で使えます。</p>
@@ -404,17 +404,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="app/js/core.js?v=20261212v"></script>
-<script src="app/js/render.js?v=20261212v"></script>
-<script src="app/js/tabs.js?v=20261212v"></script>
-<script src="app/js/menus.js?v=20261212v"></script>
-<script src="app/js/dnd.js?v=20261212v"></script>
-<script src="app/js/dialogs.js?v=20261212v"></script>
-<script src="app/js/import.js?v=20261212v"></script>
-<script src="app/js/copy.js?v=20261212v"></script>
-<script src="app/js/sync.js?v=20261212v"></script>
-<script src="app/js/bookmarklet.js?v=20261212v"></script>
-<script src="app/js/extension.js?v=20261212v"></script>
-<script src="app/js/main.js?v=20261212v"></script>
+<script src="機能/app/js/core.js?v=20261212v"></script>
+<script src="機能/app/js/render.js?v=20261212v"></script>
+<script src="機能/app/js/tabs.js?v=20261212v"></script>
+<script src="機能/app/js/menus.js?v=20261212v"></script>
+<script src="機能/app/js/dnd.js?v=20261212v"></script>
+<script src="機能/app/js/dialogs.js?v=20261212v"></script>
+<script src="機能/app/js/import.js?v=20261212v"></script>
+<script src="機能/app/js/copy.js?v=20261212v"></script>
+<script src="機能/app/js/sync.js?v=20261212v"></script>
+<script src="機能/app/js/bookmarklet.js?v=20261212v"></script>
+<script src="機能/app/js/extension.js?v=20261212v"></script>
+<script src="機能/app/js/main.js?v=20261212v"></script>
 </body>
 </html>

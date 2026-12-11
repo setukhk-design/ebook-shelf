@@ -237,11 +237,6 @@ input[type=search],input[type=text],textarea,select{
 /* チェックボックスとことば(ことばを押してもチェックできる) */
 .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13px;margin:8px 0 0;cursor:pointer}
 .chk input{width:auto;margin:0}
-/* タブの設定の欄(#tabset)の枠と見出し */
-.gq{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--k);border-radius:12px;padding:14px 16px;margin-bottom:16px}
-.gq h2{font-size:16px;margin:0 0 4px}
-.gq h2:focus{outline:none}
-.gq .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .list .book.newf{display:block}
 .list .cover.newfw{aspect-ratio:auto;height:64px;flex-direction:row}
 .list .newfb{flex-direction:row;gap:10px}
@@ -687,7 +682,11 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 /* 歯車:文字の「⚙」は iPad などで色付きの絵文字になるので、どの端末でも同じ形になるよう線で描く */
 .gear{width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:600px){.tabcfg .lg{display:none}}
-/* タブの設定(タブのすぐ下) */
+/* タブの設定(編集画面と同じく、画面の中央に出す) */
+#tabset{width:min(480px,92vw)}
+.tabset h2{font-size:16px;margin:0 0 4px}
+.tabset h2:focus{outline:none}
+.tabset .tsnew select,.tabset .tsnew input{margin-bottom:0}
 .tabset h3{font-size:14px;margin:16px 0 6px}
 .tslist{list-style:none;margin:14px 0 0;padding:0}
 /* タブの一覧は表の形:タブの名前 | 表示 | 最初に開く | 消す(スマホでも1行に収める) */
@@ -710,7 +709,7 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 .tabset .err{margin-top:6px}
 /* エラーがないときは場所をとらない(「タブを追加する」ボタンを上に詰める) */
 .tabset .err:empty{min-height:0;margin:0}
-/* 「タブを作る」「閉じる」は、枠の幅を半分ずつ使って横に並べる */
+/* 「タブを追加する」は、窓の幅いっぱいに広げる */
 .tabset .row{flex-wrap:nowrap}
 .tabset .row .btn{flex:1 1 0;min-width:0}
 .tabs::-webkit-scrollbar{

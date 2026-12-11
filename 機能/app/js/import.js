@@ -73,9 +73,12 @@ function mergeArr(arr,auto){
     if(!k||seen[k])return;seen[k]=1;
     // URLが違っても、同じサービスで同じタイトルの本は登録済みとみなす(手動登録した本と重ならないように)
     var tt=b.title.replace(/\s+/g,' ').trim(),st=a?'kindle':storeOf({url:u});
+    // BOOK☆WALKER・Reader Store の読む画面のリンクは、同じ本の作品ページのリンク(手で足した本など)とも同じ本とみなす
+    var bwr=(u||'').match(/^https:\/\/member\.bookwalker\.jp\/.*BROWSER_VIEWER\/([0-9a-f-]{36})\//),rsr=(u||'').match(/^https:\/\/ebookstore\.sony\.jp\/mybook\/read\?aid=(\w+)$/),
+      alt=function(y){return !!y.url&&(bwr?y.url.replace(/[?#].*$/,'').replace(/\/?$/,'/')==='https://bookwalker.jp/de'+bwr[1]+'/':!!rsr&&y.url==='https://ebookstore.sony.jp/item/'+rsr[1]+'/')};
     var x=books.filter(function(y){
       // #ebs-read= の目印が付いたリンクは、目印のない同じリンクの本とも同じ本とみなす
-      return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&/#ebs-read=/.test(u)&&y.url===u.split('#')[0])||(!a&&st!=='other'&&y.store===st&&y.title===tt)
+      return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&/#ebs-read=/.test(u)&&y.url===u.split('#')[0])||(!a&&alt(y))||(!a&&st!=='other'&&y.store===st&&y.title===tt)
     })[0];
     if(x){
       // 登録済みの本は、空いている著者・表紙だけ補う(自分で設定したものは上書きしない)
@@ -89,6 +92,8 @@ function mergeArr(arr,auto){
       if(u&&/^https:\/\/manga\.line\.me\/book\/detail\?id=\w+#ebs-read=/.test(u)&&x.url===u.split('#')[0].replace('/book/detail?','/book/viewer?')){x.url=u;ch=true}
       // 楽天Koboのライブラリ検索リンク・hontoや LINE マンガの作品ページに、すぐ読むための商品ID(#ebs-read=)を付ける
       if(u&&/#ebs-read=/.test(u)&&x.url!==u&&(/^https:\/\/books\.rakuten\.co\.jp\/e-book\/kobo\/library\//.test(x.url||'')||x.url===u.split('#')[0])){x.url=u;ch=true}
+      // BOOK☆WALKER・Reader Store の作品ページのリンク(手で足した本・作品ページで取り込んだ本)は、同じ本の読む画面のリンクにする
+      if(u&&x.url!==u&&alt(x)){x.url=u;ch=true}
       // 以前はシリーズ名だけで取り込んでいたDMMの本(最新巻)は、巻数の付いたタイトルにする
       if(sn&&x.title===sn&&tt&&tt!==sn){x.title=tt.slice(0,200);ch=true}
       // ストアでのまとまり(シリーズ・雑誌の名前 ser)を覚える。どのフォルダにも入っていなければ、まとめる候補にする

@@ -126,25 +126,14 @@ layUi();
 $('#back').onclick=function(){folder=(view.indexOf('c:')===0&&!ctFolderView()||!fdata[folder])?'':(fdata[folder].parent||'');render()};
 // 押した瞬間にメニュー(並べ替え・表示など)が開いていたか(閉じる処理より先に調べる)
 var menuWasOpen=false;
-document.addEventListener('click',function(){menuWasOpen=[].some.call(document.querySelectorAll('.menu'),function(m){return !m.hidden})||!$('#tabset').hidden},true);
-// 「タブの設定」の欄は、ほかのメニューと同じく、欄の外を押すと閉じる(Esc でも閉じる)。
-// 中のボタンを押すと欄を描き直すので、押されたものが消える前(キャプチャ)に、欄の中かどうかを調べる
-document.addEventListener('click',function(e){
-  var t=e.target;
-  if($('#tabset').hidden||!t||!t.closest||document.querySelector('dialog[open]'))return;
-  if(t.closest('#tabset,#tabCfg,#toast'))return;
-  tsOpen(false)
-},true);
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&!$('#tabset').hidden&&!document.querySelector('dialog[open]')){tsOpen(false);$('#tabCfg').focus()}
-});
+document.addEventListener('click',function(){menuWasOpen=[].some.call(document.querySelectorAll('.menu'),function(m){return !m.hidden})},true);
 // フォルダを開いているとき、ボタンや本・フォルダ以外のところ(余白)を押すと、「← 上へ」と同じく一つ上に戻る。
 // 本と本のすきま・フォルダの枠の中の余白・ボタンの並びのすきまも含む。
 // 押せるもの(ボタン・リンク・入力欄など)、本・フォルダのカード、開いている「同期・追加・取り込み」などの中は除く
 document.addEventListener('click',function(e){
   if(!$('#view').classList.contains('fold')||document.querySelector('dialog[open]'))return;
   var t=e.target;if(!t||!t.closest)return;
-  if(t.closest('button,a,input,select,textarea,label,summary,[contenteditable],[role=menu],[tabindex],dialog,details,.book,.cw,.menu,#toast,.outzone,#tabset,.updlogin'))return;
+  if(t.closest('button,a,input,select,textarea,label,summary,[contenteditable],[role=menu],[tabindex],dialog,details,.book,.cw,.menu,#toast,.outzone,.updlogin'))return;
   // メニューが開いていたときの「外を押して閉じる」は、戻らずに閉じるだけにする
   if(menuWasOpen)return;
   if(String(window.getSelection?window.getSelection():'').length)return;
@@ -308,7 +297,7 @@ if(MOBILE)(function(){
     if(window.visualViewport&&visualViewport.scale>1.01)return;
     var t=e.touches[0],tg=e.target;
     if(t.clientX<24||t.clientX>innerWidth-24)return;
-    if(!tg.closest||tg.closest('input,textarea,select,[contenteditable],.tabs,.menu,#tabset,details,dialog,#toast'))return;
+    if(!tg.closest||tg.closest('input,textarea,select,[contenteditable],.tabs,.menu,details,dialog,#toast'))return;
     // lock:0 まだ決めていない、1 横(タブの切り替え)、-1 縦(スクロール。このあとは何もしない)。pk:となりの写し(1 右、-1 左)
     st={x:t.clientX,y:t.clientY,lock:0,dx:0,v:0,px:0,pt:e.timeStamp,pk:{},tg:tg};
     tg.addEventListener('touchmove',onMove,{passive:false});tg.addEventListener('touchend',onEnd);tg.addEventListener('touchcancel',onCancel);
