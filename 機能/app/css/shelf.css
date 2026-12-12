@@ -232,7 +232,7 @@ input[type=search],input[type=text],textarea,select{
 /* 選択の欄の、印と文字のボタン(本棚に戻す・完全に削除) */
 .ibtn{display:inline-flex;align-items:center;gap:6px}
 .ibtn svg{flex:none}
-/* 完全に削除した本(ゴミ箱タブのいちばん上。下の「ゴミ箱を空にする」との間は、並びのすき間だけ) */
+/* 完全に削除した本(ゴミ箱タブのいちばん上。下の短い説明との間は、並びのすき間だけ) */
 .gonebox{margin:6px 0 0}
 .grid>.gonebox,.list>.gonebox{margin:0}
 .gonebox>.a{margin:6px 0 0}

@@ -204,7 +204,7 @@ function listName(k,x){return /ブラウザ版/.test(x[0])?x[0].replace('のラ�
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
 var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv','booklive','gplay','dbook','mangazenkan','dlsite'];
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
-// その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
+// その下に短い説明、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
 var goneOpen=false;
 // ゴミ箱タブの選択(選択モードで選んだもの。キーは trKey)と、いま並んでいるもののキー(「表示中をすべて選択」用)
 var selT={},curTrash=[];
@@ -239,21 +239,8 @@ function renderTrash(g){
   g.className=layout;
   if(gone.list.length)g.appendChild(goneBox());
   var head=el('div','trhead');head.style.gridColumn='1/-1';
+  // 全部消すときは「選択」→「表示中をすべて選択」→「完全に削除」で(「ゴミ箱を空にする」ボタンはなくした)
   head.appendChild(el('p','a','ゴミ箱の本とフォルダは、自動では消えません。'));
-  {
-    var emp=el('button','btn ghost danger','ゴミ箱を空にする'),earm=false;emp.type='button';
-    emp.onclick=function(){
-      if(!earm){earm=true;emp.textContent='もう一度押すと'+trash.length+'件を完全に削除';return}
-      var u=snap(),
-        n=trash.length;
-      trash.forEach(forgetTrash);
-      trash=[];
-      save();
-      render();
-      toast(n+'件を完全に削除しました。',u)
-    };
-    head.appendChild(emp)
-  }
   g.appendChild(head);
   curTrash=[];
   trash.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
