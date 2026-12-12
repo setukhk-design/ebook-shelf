@@ -223,9 +223,15 @@ input[type=search],input[type=text],textarea,select{
 .unh.danger,.btn.ghost.danger{color:var(--ko);border-color:var(--ko)}
 .trhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .trhead .a{margin:0;flex:1 1 280px}
-/* ゴミ箱の本の「元に戻す」「完全に削除」:同じ形のボタンを横に並べる(幅が足りなければ縦に) */
-.meta.trmeta{gap:6px;margin-top:6px}
-.trmeta .unh{flex:1 1 auto;line-height:1.3}
+/* ゴミ箱の本の「本棚に戻す」「完全に削除」:印(アイコン)の、同じ形・同じ幅のボタンを、いつも1行に並べる */
+.meta.trmeta{gap:6px;margin-top:6px;flex-wrap:nowrap}
+.trmeta .unh{flex:1 1 0;min-width:0;line-height:1}
+.unh.ico{display:inline-flex;align-items:center;justify-content:center;padding:4px 0}
+/* 完全に削除の1回目(もう一度押すと削除):赤く塗りつぶす */
+.unh.danger.armed,.btn.ghost.danger.armed{background:var(--ko);color:var(--panel)}
+/* 選択の欄の、印と文字のボタン(本棚に戻す・完全に削除) */
+.ibtn{display:inline-flex;align-items:center;gap:6px}
+.ibtn svg{flex:none}
 /* 完全に削除した本(ゴミ箱タブのいちばん上。下の「ゴミ箱を空にする」との間は、並びのすき間だけ) */
 .gonebox{margin:6px 0 0}
 .grid>.gonebox,.list>.gonebox{margin:0}
@@ -844,8 +850,9 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
   .grid .meta button{flex-shrink:0}
   /* 表紙・小(横5冊)では幅が足りないので、読了の印は出さない(読了は本の ✎ で見られる) */
   html[data-cs=s] .grid .meta .rd{display:none}
-  .grid .meta.trmeta{flex-direction:column;align-items:stretch;gap:4px;margin-top:4px}
-  .grid .trmeta .unh{font-size:11px;padding:3px 4px;min-height:36px}
+  /* スマホ・タブレットでも、表紙の下に2つの印のボタンを1行で並べる(押しやすいよう高さは32px) */
+  .grid .meta.trmeta{flex-direction:row;align-items:stretch;gap:4px;margin-top:4px}
+  .grid .trmeta .unh{padding:0;min-height:32px}
   .grid .cover.folder::before{height:6px}
   .grid .newfb{gap:2px}
   .grid .newfb b{font-size:18px}

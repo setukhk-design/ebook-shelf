@@ -71,14 +71,39 @@ $('#f_ok').onclick=function(){
   }
   if(f)fit(f,fin);else fin('');
 };
-$('#selBtn').onclick=function(){selMode=!selMode;sel={};selF={};render()};
+$('#selBtn').onclick=function(){selMode=!selMode;sel={};selF={};selT={};render()};
 function selIds(){return Object.keys(sel)}
 $('#sAll').onclick=function(){
+  if(view==='trash'){curTrash.forEach(function(k){selT[k]=1});render();return}
   curItems.forEach(function(i){sel[i]=1});
   curTiles.forEach(function(i){selF[i]=1});
   render()
 };
-$('#sNone').onclick=function(){sel={};selF={};render()};
+$('#sNone').onclick=function(){sel={};selF={};selT={};render()};
+// ゴミ箱タブ:選んだもの(selT)
+function selTrash(){return trash.filter(function(x){return selT[trKey(x)]})}
+// 選んだものをまとめて本棚に戻す(古く捨てたものから順に戻す。フォルダと本の両方を選んでいても、それぞれ戻す)
+$('#sBack').onclick=function(){
+  var xs=selTrash().sort(function(a,b){return (a.at||0)-(b.at||0)});if(!xs.length)return;
+  var u=snap(),ok=0;
+  xs.forEach(function(x){if(trash.indexOf(x)>-1&&restoreTrash(x))ok++});
+  selT={};
+  if(!trash.length)selMode=false;
+  save();render();
+  toast(ok+'件を本棚に戻しました。'+(xs.length>ok?'('+(xs.length-ok)+'件は本棚にもうあるので、ゴミ箱から消しました)':''),u)
+};
+// 選んだものをまとめて完全に削除(2回押し)
+$('#sPurge').onclick=function(){
+  var xs=selTrash();if(!xs.length)return;
+  if(!sPurgeOn){sPurgeArm(true);return}
+  var u=snap();
+  xs.forEach(forgetTrash);
+  trash=trash.filter(function(y){return xs.indexOf(y)<0});
+  selT={};
+  if(!trash.length)selMode=false;
+  save();render();
+  toast(xs.length+'件を完全に削除しました。',u)
+};
 function selFIds(){return Object.keys(selF).filter(function(i){return fdata[i]})}
 // 選んだ本・フォルダをゴミ箱へ(フォルダは中のフォルダ・本ごと)
 $('#sDel').onclick=function(){

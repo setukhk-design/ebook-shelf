@@ -206,6 +206,24 @@ var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplu
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
 // その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
 var goneOpen=false;
+// ゴミ箱タブの選択(選択モードで選んだもの。キーは trKey)と、いま並んでいるもののキー(「表示中をすべて選択」用)
+var selT={},curTrash=[];
+function trKey(x){return x.t==='f'?'f:'+x.id:'b:'+(x.b&&x.b.id)}
+// 選択の欄の「完全に削除」:on のときは、もう一度押すと削除する状態(文字を変える)。それ以外は印と「完全に削除」
+var sPurgeOn=false;
+function sPurgeArm(on){
+  sPurgeOn=on;
+  var b=$('#sPurge');if(!b)return;
+  b.innerHTML=TICO.del;
+  b.appendChild(document.createTextNode(on?'もう一度押すと'+Object.keys(selT).length+'件を完全に削除':'完全に削除'));
+  b.classList.toggle('armed',on);
+  var r=$('#sBack');if(r&&!r.firstChild){r.innerHTML=TICO.back;r.appendChild(document.createTextNode('本棚に戻す'))}
+}
+// ゴミ箱の「本棚に戻す」「完全に削除」の印(文字の代わりに出す。線だけのアイコン)
+var TICO={
+  back:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  del:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m10 11 4 4m0-4-4 4"/></svg>'
+};
 // 完全に削除した本の扱い(gone の mode)。表示名
 var GMODE={skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
 function renderTrash(g){
@@ -237,10 +255,12 @@ function renderTrash(g){
     head.appendChild(emp)
   }
   g.appendChild(head);
+  curTrash=[];
   trash.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).forEach(function(x){
-    var fo=x.t==='f',nm=fo?x.f.name:x.b.title,img=fo?x.f.img:x.b.img;
+    var fo=x.t==='f',nm=fo?x.f.name:x.b.title,img=fo?x.f.img:x.b.img,tk=trKey(x);
     if(q&&(nm+' '+(fo?'':x.b.author||'')).toLowerCase().indexOf(q)<0)return;
-    var card=el('div','book'),cv=el('div','cover'+(fo?' folder':''));
+    curTrash.push(tk);
+    var card=el('div','book'),cv=el('div','cover'+(fo?' folder':'')+(selMode&&selT[tk]?' sel':''));
     coverArt(cv,nm,img,fo?'30%,30%':'35%,36%');
     var sv=fo?'フォルダ・'+x.members.length+'冊':(NAMES[x.b.store]||'');
     cv.appendChild(el('div','tag',sv));
@@ -249,18 +269,35 @@ function renderTrash(g){
     info.appendChild(el('p','t',nm));
     info.appendChild(el('p','a sv',sv));
     card.appendChild(info);
-    // 「元に戻す」「完全に削除」は同じ形・同じ大きさのボタンにする(完全に削除は赤字・2回押し)
+    // 選択モード:表紙を押すと選ぶ・外す(まとめて戻す・完全に削除は、上の選択の欄のボタンで)
+    if(selMode){
+      cv.tabIndex=0;
+      cv.setAttribute('role','checkbox');
+      cv.setAttribute('aria-checked',String(!!selT[tk]));
+      cv.setAttribute('aria-label',nm);
+      cv.style.cursor='pointer';
+      var tg=function(){if(selT[tk])delete selT[tk];else selT[tk]=1;render()};
+      cv.onclick=tg;cv.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}};
+      g.appendChild(wrapCv(card));
+      return
+    }
+    // 「本棚に戻す」「完全に削除」は、文字ではなく印(アイコン)の、同じ形・同じ大きさのボタンを1行に並べる。
+    // 完全に削除は赤・2回押し(1回目は塗りつぶしにして、お知らせで「もう一度押すと完全に削除」と知らせる。ボタンの幅は変えない)
     var meta=el('div','meta trmeta');
-    var rb=el('button','unh','元に戻す');rb.type='button';rb.setAttribute('aria-label',nm+' を本棚に戻す');
+    var rb=el('button','unh ico','');rb.type='button';rb.innerHTML=TICO.back;rb.title='本棚に戻す';rb.setAttribute('aria-label',nm+' を本棚に戻す');
     rb.onclick=function(){
       var u=snap(),ok=restoreTrash(x);
       save();
       render();
       toast(ok?(fo?'フォルダ「'+nm+'」':'「'+nm+'」')+'を本棚に戻しました。':'「'+nm+'」は本棚にもうあるので、ゴミ箱から消しました。',u)
     };
-    var db=el('button','unh danger','完全に削除');db.type='button';db.setAttribute('aria-label',nm+' を完全に削除');var arm=false;
+    var db=el('button','unh ico danger','');db.type='button';db.innerHTML=TICO.del;db.title='完全に削除';db.setAttribute('aria-label',nm+' を完全に削除');var arm=false;
     db.onclick=function(){
-      if(!arm){arm=true;db.textContent='もう一度押すと削除';db.setAttribute('aria-label','もう一度押すと '+nm+' を完全に削除');return}
+      if(!arm){
+        arm=true;db.classList.add('armed');db.title='もう一度押すと完全に削除';db.setAttribute('aria-label','もう一度押すと '+nm+' を完全に削除');
+        toast('もう一度押すと「'+nm+'」を完全に削除します。');
+        return
+      }
       var u=snap();
       forgetTrash(x);
       trash=trash.filter(function(y){return y!==x});
@@ -320,7 +357,10 @@ function goneBox(){
   return gd
 }
 function render(){
-  if(selMode&&!books.length&&!Object.keys(fdata).length){selMode=false;sel={};selF={}}
+  // 選ぶものがなくなったら選択モードを終える(ゴミ箱タブではゴミ箱が空になったら)
+  if(selMode&&(view==='trash'?!trash.length:!books.length&&!Object.keys(fdata).length)){selMode=false;sel={};selF={};selT={}}
+  // ゴミ箱の選択は、ゴミ箱にもうないものを外す
+  if(Object.keys(selT).length){var tks={};trash.forEach(function(x){tks[trKey(x)]=1});Object.keys(selT).forEach(function(k){if(!tks[k])delete selT[k]})}
   if(folder&&!fdata[folder])folder='';
   // 自分のタブがなくなっていたら「すべて」に戻る
   var ct=curCtab();
@@ -361,6 +401,12 @@ function render(){
   $('#sn').textContent=Object.keys(sel).length+'冊'+(Object.keys(selF).length?'・'+Object.keys(selF).length+'フォルダ':'')+'選択中';
   $('#sDel').hidden=!Object.keys(sel).length&&!Object.keys(selF).length;
   $('#selBtn').textContent=selMode?'選択を終了':'選択';
+  // ゴミ箱タブの選択の欄:まとめて編集・ゴミ箱へ の代わりに、本棚に戻す・完全に削除
+  var inT=view==='trash',nT=Object.keys(selT).length;
+  $('#sEdit').hidden=inT;
+  if(inT){$('#sn').textContent=nT+'件選択中';$('#sDel').hidden=true}
+  $('#sBack').hidden=$('#sPurge').hidden=!inT||!nT;
+  sPurgeArm(false);
   var al=$('#al');
   al.replaceChildren();
   var au={};
@@ -376,7 +422,7 @@ function render(){
     $('#dupmsg').textContent='別のサービスで同じタイトルの本('+dn+'組)';
     $('#dupbtn').textContent='閉じる'
   }
-  if(view==='trash'){$('#selBtn').hidden=true;renderTrash(g);return}
+  if(view==='trash'){$('#selBtn').hidden=!trash.length;renderTrash(g);return}
   if(view==='dups'){
     // 二重購入の可能性がある本だけを、同じタイトルどうし並べて表示する
     $('#crumb').hidden=true;$('#selBtn').hidden=true;g.className=layout;
