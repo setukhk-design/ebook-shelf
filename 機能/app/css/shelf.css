@@ -427,7 +427,12 @@ html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #to
 .mohelp{margin:0;padding-left:1.2em}
 .mohelp li{margin:2px 0}
 #moq{margin-top:10px}
-.mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mobl{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+/* ジャンルごとのまとまり(読み込むサービス選択と同じ分け方)。ジャンルの見出しは、スクロールしても上に残す */
+.mog{display:flex;flex-direction:column;gap:8px}
+.mogh{position:sticky;top:0;z-index:1;margin:0;padding:4px 0;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute)}
+/* 枠の中をスクロールするとき(capScroll)は、右端に出るスクロールバーがボタンに重ならないよう、右に余白をあける */
+.mobl.scr,#lsMenu.scr{padding-right:14px}
 /* 7つより多いときの枠の中のスクロール(capScroll)が、端まで来ても画面全体をスクロールしないように */
 .mobl,#lsMenu{overscroll-behavior:contain}
 /* サービス名の欄は同じ幅(狭い画面ではそろって縮み、長い名前は折り返す)。ボタンは縮めない */
@@ -444,6 +449,9 @@ html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #to
 .mopt span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:32px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;color:var(--mute)}
 .mopt input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mopt input:focus-visible+span{outline:2px solid var(--k);outline-offset:1px}
+/* アプリがないサービスの「アプリなし」(押せない) */
+.mopt input:disabled+span{opacity:.55;font-weight:400}
+.mopt label:has(input:disabled){cursor:default}
 /* 同期の欄:小見出し(コピーの「送る」「置き換える」)・入力欄の下の補足・「同期中」の印 */
 .sync .t3{margin:10px 0 4px;font-weight:700;font-size:13px;color:var(--ink)}
 .sync .hint{margin:6px 0 0}

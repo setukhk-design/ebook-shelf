@@ -309,6 +309,20 @@ function usedStores(){
 }
 // 「本の開き方」「ストアの本棚」に、スクロールせずに見えるサービスの数
 var TOP_MAX=7;
+// サービスのジャンルごとのまとまり(対応サービス一覧と同じ分け方)。「本の開き方」「読み込むサービス選択」で使う。ここにないサービスは「そのほか」に入る
+var UGRP=[
+  ['電子書籍ストア',['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','booklive','gplay','dbook','mangazenkan','dlsite']],
+  ['マンガ',['piccoma','linemanga']],
+  ['出版社のマンガアプリ',['jumpplus']],
+  ['Web小説・イラスト',['narou','kakuyomu','hameln','pixiv']]
+];
+// ks を UGRP のジャンルごとに分けて [[ジャンル名, [サービス…]], …] にする(ks の順のまま。サービスのないジャンルは出さない)
+function byGenre(ks){
+  var gs=UGRP.map(function(g){return [g[0],ks.filter(function(k){return g[1].indexOf(k)>-1})]}),
+    rest=ks.filter(function(k){return !UGRP.some(function(g){return g[1].indexOf(k)>-1})});
+  gs.push(['そのほか',rest]);
+  return gs.filter(function(g){return g[1].length})
+}
 // ks のうち本棚に本があるサービスを、本の多い順(同じ数なら NAMES の順)に返す
 function topStores(ks){
   var n={};
@@ -319,11 +333,13 @@ function topStores(ks){
 // サービスが TOP_MAX より多いとき、box の高さを TOP_MAX 個分(と、続きがあると分かるよう次の行の半分)にして、残りはスクロールで見せる。
 // firsts:サービスごとの最初の行。box が見えていないときは高さを測れないので何もしない(見えたときにもう一度呼ぶ)
 function capScroll(box,firsts){
-  box.style.maxHeight='';box.style.overflowY='';
+  box.style.maxHeight='';box.style.overflowY='';box.classList.remove('scr');
   if(firsts.length<=TOP_MAX||!box.getClientRects().length)return;
   var t=firsts[TOP_MAX];
   box.style.maxHeight=Math.round(t.getBoundingClientRect().top-box.getBoundingClientRect().top+t.offsetHeight/2)+'px';
-  box.style.overflowY='auto'
+  box.style.overflowY='auto';
+  // スクロールバーがボタンに重ならないよう、右に余白をあける(.scr)
+  box.classList.add('scr')
 }
 function cmpFn(){
   var C={
@@ -428,8 +444,53 @@ var APPS={
     ios:'https://apps.apple.com/jp/app/id553190752',
     pkg:'jp.co.nttsolmare.cmoatab',
     def:'web'
+  },
+  // ここから下も、起動できるリンクが公開されていないので App Store・Google Play のページを開く(決めていなければ「ブラウザで読む」)
+  booklive:{
+    name:'ブックライブ',
+    ios:'https://apps.apple.com/jp/app/id456859610',
+    pkg:'jp.booklive.reader2',
+    def:'web'
+  },
+  gplay:{
+    name:'Google Play ブックス',
+    ios:'https://apps.apple.com/jp/app/id400989007',
+    pkg:'com.google.android.apps.books',
+    def:'web'
+  },
+  dbook:{
+    name:'dブック',
+    ios:'https://apps.apple.com/jp/app/id1536676731',
+    pkg:'jp.co.nttdocomo.books',
+    def:'web'
+  },
+  // 電子書籍を読むアプリ(漫画全巻Reader・MZ Reader)。「漫画全巻ドットコムアプリ」は紙の本の通販用
+  mangazenkan:{
+    name:'漫画全巻Reader',
+    ios:'https://apps.apple.com/jp/app/id1498769668',
+    pkg:'com.mangazenkan.viewer.f1',
+    def:'web'
+  },
+  // 買ったマンガ・CG・ノベルを読むアプリ(DL Library)
+  dlsite:{
+    name:'DL Library',
+    ios:'https://apps.apple.com/jp/app/id6476686031',
+    pkg:'jp.co.eisys.dlsitebook.prod',
+    def:'web'
+  },
+  pixiv:{
+    name:'pixiv',
+    ios:'https://apps.apple.com/jp/app/id337248563',
+    pkg:'jp.pxv.android',
+    def:'web'
   }
 };
+// 「本の開き方」に出すサービス:アプリがあるサービス(APPS)と、まとめて取り込めるサービス(アプリがないものは「ブラウザで読む」だけ)
+function mobStores(){
+  var ks=Object.keys(APPS);
+  (typeof UPD!=='undefined'?UPD:[]).concat(['narou','kakuyomu','hameln']).forEach(function(k){if(ks.indexOf(k)<0&&NAMES[k])ks.push(k)});
+  return ks
+}
 // スマホでの開き方(サービスごとに 'app' か 'web')。決めていなければ、そのサービスの def(なければアプリを起動)
 var MKEY='ebookshelf:mopen';
 function mOpen(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return {}}}

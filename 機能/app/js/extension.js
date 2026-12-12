@@ -82,26 +82,15 @@ function waitLogin(k){
   loginRow(row);
   updStatus(nm+'のログインを待っています…')
 }
-// 「読み込むサービス選択」の、ジャンルごとのまとまり(対応サービス一覧と同じ分け方)。ここにないサービスは「そのほか」に入る
-var UGRP=[
-  ['電子書籍ストア',['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','booklive','gplay','dbook','mangazenkan','dlsite']],
-  ['マンガ',['piccoma','linemanga']],
-  ['出版社のマンガアプリ',['jumpplus']],
-  ['Web小説・イラスト',['narou','kakuyomu','hameln','pixiv']]
-];
 // 「読み込むサービス選択」の画面。then が true なら、保存したらそのまま更新する
 function openUs(then){
   usThen=!!then;
   var cur=updSel(),
     def=cur||usedStores().filter(function(k){return UPD.indexOf(k)>-1}),
-    box=$('#us_l'),
-    gs=UGRP.map(function(g){return [g[0],g[1].filter(function(k){return UPD.indexOf(k)>-1})]}),
-    rest=UPD.filter(function(k){return !gs.some(function(g){return g[1].indexOf(k)>-1})});
-  if(rest.length)gs.push(['そのほか',rest]);
+    box=$('#us_l');
   box.replaceChildren();
-  // ジャンルごとに見出しと、サービスの行を入れる箱(usg)を作る
-  gs.forEach(function(g){
-    if(!g[1].length)return;
+  // ジャンルごと(byGenre)に見出しと、サービスの行を入れる箱(usg)を作る
+  byGenre(UPD).forEach(function(g){
     var sec=el('div','usg');
     sec.appendChild(el('p','usgh',g[0]));
     var gl=el('div','usgl');

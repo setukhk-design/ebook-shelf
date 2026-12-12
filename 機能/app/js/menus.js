@@ -42,35 +42,50 @@ if(MOBILE){
   var ml=$('#mobl');
   // サービスごとに「アプリを起動」「ブラウザで読む」の2つから選ぶ(1回押すだけで選べるボタンの形のラジオボタン)。
   // 選ぶとすぐ保存し、お知らせの「元に戻す」で戻せる。
-  // 本棚に本があるサービスだけ、本の多い順に出す(topStores)。7つより多いときは、残りは枠の中のスクロールで見せる(capScroll)。
-  // 本は増えたり減ったりするので、開くたびに作り直す
+  // 本棚に本があるサービスだけを、ジャンルごと(byGenre。読み込むサービス選択と同じ分け方)に、ジャンルの中は本の多い順に出す(topStores)。
+  // アプリがないサービス(なろう・カクヨム・ハーメルン)は「ブラウザで読む」だけ(「アプリなし」は押せない)。
+  // 7つより多いときは、残りは枠の中のスクロールで見せる(capScroll)。本は増えたり減ったりするので、開くたびに作り直す
   var drawMob=function(){
     ml.replaceChildren();
-    var ks=topStores(Object.keys(APPS));
+    var ks=topStores(mobStores()),rows=[];
     $('#moq').hidden=ks.length<2;
     if(!ks.length){ml.appendChild(el('p','a','本棚にまだ本がありません。本を取り込むと、そのサービスの開き方をここで選べます。'));$('#mo_none').hidden=true;return}
-    ks.forEach(function(k){
-      var row=el('div','morow'),nm=el('span','mon',NAMES[k]);nm.id='mo_'+k;row.appendChild(nm);
-      var g=el('div','mopt');g.setAttribute('role','radiogroup');g.setAttribute('aria-labelledby','mo_'+k);
-      function setMo(v){
-        var m=mOpen();m[k]=v;
-        try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}
-        [].forEach.call(g.querySelectorAll('input'),function(x){x.checked=x.value===v});
-        render()
-      }
-      [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
-        var lb=el('label',''),r=document.createElement('input');
-        r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=mMode(k)===o[0];
-        r.onchange=function(){
-          var old=this.value==='web'?'app':'web';setMo(this.value);
-          toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。',function(){setMo(old)})
-        };
-        lb.appendChild(r);lb.appendChild(el('span','',o[1]));g.appendChild(lb)
+    byGenre(ks).forEach(function(gr){
+      var sec=el('div','mog');sec.appendChild(el('p','mogh',gr[0]));ml.appendChild(sec);
+      gr[1].forEach(function(k){
+        var row=el('div','morow'),nm=el('span','mon',NAMES[k]);nm.id='mo_'+k;row.appendChild(nm);
+        var g=el('div','mopt');g.setAttribute('role','radiogroup');g.setAttribute('aria-labelledby','mo_'+k);
+        rows.push(row);
+        if(!APPS[k]){
+          // アプリがないサービス:ブラウザで読むだけ
+          [['app','アプリなし'],['web','ブラウザで読む']].forEach(function(o){
+            var lb=el('label',''),r=document.createElement('input');
+            r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=o[0]==='web';r.disabled=o[0]==='app';
+            lb.appendChild(r);lb.appendChild(el('span','',o[1]));g.appendChild(lb)
+          });
+          row.appendChild(g);sec.appendChild(row);
+          return
+        }
+        function setMo(v){
+          var m=mOpen();m[k]=v;
+          try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}
+          [].forEach.call(g.querySelectorAll('input'),function(x){x.checked=x.value===v});
+          render()
+        }
+        [['app','アプリを起動'],['web','ブラウザで読む']].forEach(function(o){
+          var lb=el('label',''),r=document.createElement('input');
+          r.type='radio';r.name='mo_'+k;r.value=o[0];r.checked=mMode(k)===o[0];
+          r.onchange=function(){
+            var old=this.value==='web'?'app':'web';setMo(this.value);
+            toast(NAMES[k]+'の本を'+(this.value==='web'?'ブラウザで読む':'アプリを起動する')+'ようにしました。',function(){setMo(old)})
+          };
+          lb.appendChild(r);lb.appendChild(el('span','',o[1]));g.appendChild(lb)
+        });
+        row.appendChild(g);sec.appendChild(row);
       });
-      row.appendChild(g);ml.appendChild(row);
     });
     $('#moq').value='';$('#mo_none').hidden=true;
-    capScroll(ml,[].slice.call(ml.children))
+    capScroll(ml,rows)
   };
   drawMob();
   $('#manage').addEventListener('toggle',function(){if(this.open)drawMob()});
@@ -80,6 +95,8 @@ if(MOBILE){
   $('#moq').oninput=function(){
     var q=kn(this.value),n=0;
     [].forEach.call(ml.querySelectorAll('.morow'),function(row){var k=row.querySelector('.mon').id.slice(3),hit=!q||kn(NAMES[k]+' '+k).indexOf(q)>-1;row.hidden=!hit;if(hit)n++});
+    // 当てはまるサービスがないジャンルは、見出しごと隠す
+    [].forEach.call(ml.querySelectorAll('.mog'),function(s){s.hidden=!s.querySelector('.morow:not([hidden])')});
     $('#mo_none').hidden=n>0
   };
 }
