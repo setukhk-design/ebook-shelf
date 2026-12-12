@@ -221,8 +221,6 @@ input[type=search],input[type=text],textarea,select{
 .unh:hover{background:var(--line)}
 /* 取り消せない操作(完全に削除など)は赤字・赤い枠。色だけに頼らず、ことばでも分かるようにする */
 .unh.danger,.btn.ghost.danger{color:var(--ko);border-color:var(--ko)}
-.trhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.trhead .a{margin:0;flex:1 1 280px}
 /* ゴミ箱の本の「本棚に戻す」「完全に削除」:印(アイコン)の、同じ形・同じ幅のボタンを、いつも1行に並べる */
 .meta.trmeta{gap:6px;margin-top:6px;flex-wrap:nowrap}
 .trmeta .unh{flex:1 1 0;min-width:0;line-height:1}
@@ -232,7 +230,7 @@ input[type=search],input[type=text],textarea,select{
 /* 選択の欄の、印と文字のボタン(本棚に戻す・完全に削除) */
 .ibtn{display:inline-flex;align-items:center;gap:6px}
 .ibtn svg{flex:none}
-/* 完全に削除した本(ゴミ箱タブのいちばん上。下の短い説明との間は、並びのすき間だけ) */
+/* 完全に削除した本(ゴミ箱タブのいちばん上。下の本の並びとの間は、並びのすき間だけ) */
 .gonebox{margin:6px 0 0}
 .grid>.gonebox,.list>.gonebox{margin:0}
 .gonebox>.a{margin:6px 0 0}
