@@ -19,7 +19,7 @@
   /* 強調(選択した本・ドラッグ先・押している「選択」ボタン・キーボード操作中の枠)。本棚の基本色と同じにして、どの色の表紙の上でも見えるようにする */
   --k:#14343b;
   --ko:#b3202a;
-  /* お気に入りの ★(表紙の下に出すので、背景との差を 3:1 以上にする) */
+  /* ブックマークの印(塗りつぶし)(表紙の下に出すので、背景との差を 3:1 以上にする) */
   --star:#a86f00;
   color-scheme:light;
   box-sizing:border-box;
@@ -139,6 +139,10 @@ input[type=search],input[type=text],textarea,select{
 /* 読み込むサービス選択:サービスのチェックと「ログインする」を1行に */
 .usrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .usrow .btn{padding:4px 12px;font-size:13px;text-decoration:none;flex:none}
+/* サービスの一覧:ジャンルごとに分け、8サービスほど見える高さにして、残りはスクロールで見る。ジャンルの見出しは上に残す */
+#us_l{display:flex;flex-direction:column;gap:12px;margin-bottom:10px;max-height:min(372px,60vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;padding:0 10px 10px}
+.usgh{position:sticky;top:0;z-index:1;margin:0 0 6px;padding:8px 0 4px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute)}
+.usgl{display:flex;flex-direction:column;gap:8px}
 /* 「ログイン中のサービスをオンにする」と、確かめた結果(サービスの横の「ログイン中」「未ログイン」) */
 .usauto{margin:0 0 12px}
 #us_st{margin:6px 0 0;font-size:13px}
@@ -360,7 +364,7 @@ a.cover{text-decoration:none}
   overflow:hidden;
   word-break:break-all
 }
-/* お気に入りの星:表紙の左下(表紙の下の行の左端。右端の ✎ と同じ形・大きさ)。スマホでも押せるように、いつも出す */
+/* ブックマークのしおりの印:表紙の左下(表紙の下の行の左端。右端の ✎ と同じ形・大きさ)。スマホでも押せるように、いつも出す */
 .fav{
   background:none;
   border:0;
@@ -557,7 +561,7 @@ dialog .row .btn{padding:6px 12px;font-size:13px}
 #selbar .btn{padding:5px 11px;font-size:13px;border-radius:7px}
 .brk{display:none}
 dialog input,dialog select{margin-bottom:10px}
-/* 編集画面などのチェックボックスの行(読了済み・お気に入りなど) */
+/* 編集画面などのチェックボックスの行(読了済み・ブックマークなど) */
 .ckrow{margin-bottom:10px}
 .ckrow label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px}
 .ckrow input{width:auto;margin:0}
@@ -823,7 +827,7 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
     text-overflow:ellipsis;
     white-space:nowrap
   }
-  /* 表紙の下の行に ☆・✎ を1行で並べる(☆・✎ の押せる幅は28px。折り返すと表紙の高さがずれるので、読了は「✓」だけにする) */
+  /* 表紙の下の行にしおりの印・✎ を1行で並べる(しおりの印・✎ の押せる幅は28px。折り返すと表紙の高さがずれるので、読了は「✓」だけにする) */
   .grid .meta{min-height:20px;margin:0;gap:0 1px;font-size:10px;flex-wrap:nowrap}
   .grid .meta .ed{font-size:13px;padding:0 2px;min-width:28px;min-height:28px}
   .grid .meta .ed:last-child{margin-right:-3px}

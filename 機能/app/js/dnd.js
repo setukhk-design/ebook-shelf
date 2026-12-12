@@ -134,7 +134,7 @@ function mkDnd(card,item){
   $('#grid').addEventListener('touchstart',function(e){
     if(e.touches.length!==1||selMode){cancel();return}
     var c=e.target.closest('.book');
-    // 表紙の上の ☆・✎ などのボタンでは動かさない(フォルダの表紙は button なので、表紙そのものは除く)
+    // 表紙の上のしおりの印・✎ などのボタンでは動かさない(フォルダの表紙は button なので、表紙そのものは除く)
     var ctl=e.target.closest('button,input,select,textarea,label');
     if(!c||!c._item||(ctl&&!ctl.classList.contains('cover')))return;
     var t=e.touches[0];sx=t.clientX;sy=t.clientY;moved=false;cancel();
@@ -250,9 +250,9 @@ $('#dd_new').onclick=function(){
 $('#dd_in').onclick=function(){moveItem(ddSrc,ddTgt.id);dd.close();save();render()};
 
 // ===== タブへのドロップ:本やフォルダをタブの上に落とすと、そのタブの中身に合うように変える =====
-// すべて・フォルダなし:不可/お気に入り:お気に入りにする/ゴミ箱:ゴミ箱へ(フォルダは中身ごと)/未読了・読了済み・種類:本はそれにする、フォルダは中の本すべて/
+// すべて・フォルダなし:不可/ブックマーク:ブックマークする/ゴミ箱:ゴミ箱へ(フォルダは中身ごと)/未読了・読了済み・種類:本はそれにする、フォルダは中の本すべて/
 // 著者:本(フォルダは中の本すべて)の著者をタブの著者名にする/サービス:サービスを変えられる本(canStore)だけ/フォルダ・最近追加:不可
-// 何も変わらないとき(もうお気に入りなど)も不可。不可のタブはドラッグ中に光らない
+// 何も変わらないとき(もうブックマークなど)も不可。不可のタブはドラッグ中に光らない
 // フォルダの中の本(中のフォルダの本も)
 function treeBooks(id){var t=descendants(id);t[id]=1;return books.filter(function(b){return b.fids.some(function(i){return t[i]})})}
 // タブ tid に it を落としたときの処理(できないときは null)。処理はお知らせの文を返す
@@ -261,7 +261,7 @@ function tabAct(tid,it){
   var nm='「'+nameOf(it)+'」';
   // 「すべて」「フォルダなし」には入れられない
   if(tid==='tabAll'||tid==='tabUnf')return null;
-  if(tid==='tabFav'){var x=fo?f:b;return x.fav?null:function(){x.fav=true;return nm+'をお気に入りにしました。'}}
+  if(tid==='tabFav'){var x=fo?f:b;return x.fav?null:function(){x.fav=true;return nm+'をブックマークしました。'}}
   if(tid==='tabTrash')return function(){
     if(!fo){trashBooks([b.id]);return nm+'をゴミ箱に入れました。'}
     var sub=descendants(it.id),p=trashFolder(it.id),tx=trash[trash.length-1];

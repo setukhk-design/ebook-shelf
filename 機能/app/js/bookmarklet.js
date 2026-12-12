@@ -38,7 +38,7 @@ function ebsBookmarklet(S){
     if(!t||!k||s[k])return;
     s[k]=1;
     var r={title:t,asin:a||'',url:u||'',author:au||'',img:im||''};
-    if(x){r.series=x.series;r.simg=x.simg}
+    if(x){r.series=x.series;r.simg=x.simg;if(x.was)r.was=x.was}
     o.push(r)
   }
   function de(x){
@@ -59,7 +59,7 @@ function ebsBookmarklet(S){
   }
   function prog(){document.title='取得中 '+o.length+'件…'}
   function dom(){
-    var PP=[[/(^|\.)ebookjapan\.yahoo\.co\.jp$/,/\/books\/\d+\//],[/(^|\.)bookwalker\.jp$/,/^\/de[0-9a-f]{8}-[0-9a-f-]{27}\/?$/],[/(^|\.)cmoa\.jp$/,/^\/title\/\d+\/?$/],[/(^|\.)honto\.jp$/,/^\/ebook\/pd_\d+\.html$/],[/(^|\.)booklive\.jp$/,/^\/product\/index\/title_id\/\d+/],[/(^|\.)piccoma\.com$/,/^\/web\/product\/\d+\/?$/],[/(^|\.)mechacomic\.jp$/,/^\/books\/\d+\/?$/],[/^(ncode|novel18)\.syosetu\.com$/,/^\/n\d+[a-z]+\/?$/i],[/^kakuyomu\.jp$/,/^\/works\/\d+\/?$/],[/^syosetu\.org$/,/^\/novel\/\d+\/?$/]],
+    var PP=[[/(^|\.)ebookjapan\.yahoo\.co\.jp$/,/\/books\/\d+\//],[/(^|\.)bookwalker\.jp$/,/^\/de[0-9a-f]{8}-[0-9a-f-]{27}\/?$/],[/(^|\.)cmoa\.jp$/,/^\/title\/\d+\/?$/],[/(^|\.)honto\.jp$/,/^\/ebook\/pd_\d+\.html$/],[/(^|\.)booklive\.jp$/,/^\/product\/index\/title_id\/\d+/],[/^www\.dlsite\.com$/,/\/work\/=\/product_id\/[A-Z]{2}\d+\.html$/],[/(^|\.)piccoma\.com$/,/^\/web\/product\/\d+\/?$/],[/(^|\.)mechacomic\.jp$/,/^\/books\/\d+\/?$/],[/^(ncode|novel18)\.syosetu\.com$/,/^\/n\d+[a-z]+\/?$/i],[/^kakuyomu\.jp$/,/^\/works\/\d+\/?$/],[/^syosetu\.org$/,/^\/novel\/\d+\/?$/]],
       pp=null;
     PP.forEach(function(x){if(x[0].test(H))pp=x[1]});
     var m1=P.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/);
@@ -827,6 +827,322 @@ function ebsBookmarklet(S){
     };
     if(!xu){document.title=T;alert('pixiv にログインしてから、ブックマークのページで押してください。');return}
     xp();
+  }else if(H==='booklive.jp'&&P.indexOf('/my/book-shelf')===0){
+    // ブックライブの My本棚:/my/book-shelf をページの HTML として読む(作品ごとに1つ。シリーズは「作品一覧へ」の先にまとまっている)。
+    // 作品(ul.search_item_list の li.item)ごとに、題名のリンク(.title_ellipsis a。作品のページ /product/index/title_id/作品ID/vol_no/巻)・著者(.author_ellipsis a)・表紙(.picture img)を取る。
+    // 次のページは、ページ送りの番号のリンク(.page_nav)。見つからなくても「1～N件目 / M件」の M より少なければ ?page= を付けて読む。新しい作品が出なくなったら終わり
+    var bz={},
+      bu='/my/book-shelf',
+      bx=function(h){try{return im(new URL(h,L.origin).href)}catch(e){return ''}};
+    var br=function(d){
+      var nw=0;
+      [].forEach.call(d.querySelectorAll('ul.search_item_list > li.item'),function(li){
+        var a=li.querySelector('.title_ellipsis a[href*="/product/index/title_id/"]'),
+          m=a&&(a.getAttribute('href')||'').match(/title_id\/(\d+)/),
+          ie=li.querySelector('.picture img'),
+          wa=[].map.call(li.querySelectorAll('.author_ellipsis a'),function(x){return x.textContent.replace(/\s+/g,' ').trim()}).filter(Boolean);
+        if(!m||bz[m[1]])return;
+        bz[m[1]]=1;
+        nw++;
+        add(a.textContent,'',L.origin+a.getAttribute('href').replace(/^https?:\/\/[^\/]+/,''),wa.join(', '),ie?bx(ie.getAttribute('src')||''):'')
+      });
+      return nw
+    };
+    var bp=function(){
+      prog();
+      fetch(bu,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+        var d=new DOMParser().parseFromString(t,'text/html'),
+          nw=br(d),
+          tm=((d.querySelector('.page_nav p')||{}).textContent||'').match(/\/\s*(\d+)\s*件/),
+          nl=null;
+        [].forEach.call(d.querySelectorAll('.page_nav li:not(.page_stop) a[href]'),function(a){if(a.textContent.trim()===String(pg+1))nl=a});
+        if(pg===1&&!d.getElementById('bookshelf-hidden_form')&&!d.querySelector('.page_nav')&&!o.length)throw 0;
+        if(nw&&pg<200&&(nl||tm&&o.length<+tm[1])){pg++;bu=nl?nl.getAttribute('href'):'/my/book-shelf?page='+pg;setTimeout(bp,400)}else out()
+      })['catch'](function(){if(o.length)out();else fail()})
+    };
+    bp();
+  }else if(H==='play.google.com'&&P.indexOf('/books')===0&&P.indexOf('/books/reader')!==0){
+    // Google Play ブックスのライブラリ(/books):ページを後から組み立てるので、本の枠(gpb-volume-card の .card.ebook)が出るのを待って読む。
+    // 題名(a.title)・著者(a.author)・表紙(img.refresh-cover-image)・リンク(読む画面 /books/reader?id=本のID)を取る。
+    // 続きは、いちばん下の本までスクロールすると出る。ページ送りの「次」のボタンがあれば押す。新しい本が出なくなったら終わり。
+    // 画面が使うデータの取り出し口は、ログインの署名つきなので使わない
+    var gz={},
+      gt=0,
+      gq=0;
+    var gr=function(){
+      var nw=0;
+      [].forEach.call(document.querySelectorAll('gpb-volume-card .card.ebook'),function(c){
+        var a=c.querySelector('a.title[href*="id="]')||c.querySelector('a.card-link[href*="id="]'),
+          m=a&&(a.getAttribute('href')||'').match(/[?&]id=([^&]+)/),
+          wa=c.querySelector('a.author'),
+          ie=c.querySelector('img.refresh-cover-image, .cover img');
+        if(!m||gz[m[1]])return;
+        gz[m[1]]=1;
+        nw++;
+        var gi='';
+        try{gi=ie?im(new URL(ie.getAttribute('src')||'',L.origin).href):''}catch(e){}
+        add(a.getAttribute('title')||a.textContent,'','https://play.google.com/books/reader?id='+m[1],wa?wa.textContent.replace(/\s+/g,' ').trim():'',gi)
+      });
+      return nw
+    };
+    var gp=function(){
+      prog();
+      if(gr())gq=0;else gq++;
+      gt++;
+      if(gq>=(o.length?3:16)||gt>300){
+        var nb=null;
+        [].forEach.call(document.querySelectorAll('.page-controls button'),function(b){
+          if(/次|Next/i.test((b.getAttribute('aria-label')||'')+' '+b.textContent)&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')nb=b
+        });
+        if(nb&&o.length&&gt<=300){nb.click();gq=0;setTimeout(gp,1500);return}
+        if(o.length)out();else{
+          document.title=T;
+          alert('ライブラリの本が見つかりませんでした。Google にログインして、Google Play ブックスのライブラリ(play.google.com/books)を開いてから押してください。')
+        }
+        return
+      }
+      var cs=document.querySelectorAll('gpb-volume-card');
+      if(cs.length)cs[cs.length-1].scrollIntoView();
+      setTimeout(gp,o.length?700:500)
+    };
+    gp();
+  }else if(H==='dbook.docomo.ne.jp'&&P.indexOf('/my/holdbooks')===0){
+    // dブックの「購入した本」(/my/holdbooks/):ページの HTML から読み取る。作品(.m-basic-card)ごとに、題名(.m-basic-card__title)・著者(.m-basic-card__author)・表紙・作品の本棚(/my/holdbooks/ID/)を取る。
+    // 次のページは、ページ送りの番号のリンク(.m-pager)。番号のリンクがなく、ほかのページへのリンクだけあるときは ?page= を付けて読む。リンクがなければ(1ページだけ)終わり。新しい作品が出なくなったら終わり
+    // そのあと作品ごとに、作品の本棚(/my/holdbooks/ID/?order=a。1巻から)を開いて、巻(.m-basic-card)を1冊ずつ取り出す。巻のリンクは本のページ(/item/…/)。
+    // 2冊以上ならシリーズ名(見出し .o-mypage-page-header__title)を付けてフォルダにまとめる。著者は見出しの下(.o-mypage-page-header__subtext)。
+    // 前に作品の本棚のリンクで取り込んだ本(was)は、巻のリンクの本に置き換える
+    var dz={},
+      dt=[],
+      du='/my/holdbooks/';
+    var dg=function(u){
+      return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+    };
+    var dn=function(d,n){
+      var r=null;
+      [].forEach.call(d.querySelectorAll('.m-pager__list a[href]'),function(a){if(a.textContent.trim()===String(n))r=a.getAttribute('href')});
+      return r
+    };
+    var dr=function(d){
+      var nw=0;
+      [].forEach.call(d.querySelectorAll('.o-basic-card-list__item .m-basic-card'),function(c){
+        var a=c.querySelector('a[href*="/my/holdbooks/"]'),
+          te=c.querySelector('.m-basic-card__title'),
+          ae=c.querySelector('.m-basic-card__author'),
+          ie=c.querySelector('.m-basic-card__image img'),
+          m=a&&(a.getAttribute('href')||'').match(/\/my\/holdbooks\/([^\/?#]+)/);
+        if(!m||!te||dz[m[1]])return;
+        dz[m[1]]=1;
+        nw++;
+        var im2='';
+        try{im2=ie?im(new URL(ie.getAttribute('src')||'',L.origin).href):''}catch(e){}
+        dt.push({t:te.textContent.replace(/\s+/g,' ').trim(),u:'https://dbook.docomo.ne.jp/my/holdbooks/'+m[1]+'/',au:ae?ae.textContent.replace(/\s+/g,' ').trim():'',img:im2})
+      });
+      return nw
+    };
+    var dv=function(i){
+      if(i>=dt.length){out();return}
+      var x=dt[i],
+        vs=[],
+        vz={},
+        sn='',
+        sa='',
+        sp=1;
+      var fin=function(){
+        if(vs.length>1)vs.forEach(function(y){add(y.t,'',y.u,sa||x.au,y.img,{series:sn||x.t,simg:x.img,was:x.u})});
+        else if(vs.length)add(vs[0].t,'',vs[0].u,sa||x.au,vs[0].img||x.img,{was:x.u});
+        else add(x.t,'',x.u,x.au,x.img);
+        prog();
+        setTimeout(function(){dv(i+1)},300)
+      };
+      var vf=function(u){
+        dg(u).then(function(d){
+          var h=d.querySelector('.o-mypage-page-header__title'),
+            b=d.querySelector('.o-mypage-page-header__subtext'),
+            nw=0,
+            nl=null;
+          if(h&&!sn)sn=h.textContent.replace(/\s+/g,' ').trim();
+          if(b&&!sa)sa=b.textContent.replace(/\s+/g,' ').trim();
+          [].forEach.call(d.querySelectorAll('.o-basic-card-list__item .m-basic-card'),function(c){
+            var a=c.querySelector('a[href*="/item/"]'),
+              te=c.querySelector('.m-basic-card__title'),
+              ie=c.querySelector('.m-basic-card__image img'),
+              vu='',
+              vi='';
+            try{vu=new URL(a.getAttribute('href'),L.origin).href}catch(e){}
+            if(!vu||!te||vz[vu])return;
+            vz[vu]=1;
+            nw++;
+            try{vi=ie?im(new URL(ie.getAttribute('src')||'',L.origin).href):''}catch(e){}
+            vs.push({t:te.textContent,u:vu,img:vi})
+          });
+          nl=dn(d,sp+1);
+          if(nw&&nl&&sp<30){sp++;setTimeout(function(){vf(nl)},300)}else fin()
+        })['catch'](fin)
+      };
+      vf(x.u+'?order=a')
+    };
+    var dp=function(){
+      document.title='取得中 '+dt.length+'作品…';
+      dg(du).then(function(d){
+        var nw=dr(d),
+          nl=dn(d,pg+1),
+          pa=d.querySelector('.m-pager__list a[href]');
+        if(pg===1&&!d.querySelector('.p-card-list, .o-mypage-page-header')&&!dt.length)throw 0;
+        if(nw&&pa&&pg<200){pg++;du=nl||'/my/holdbooks/?page='+pg;setTimeout(dp,400)}else dv(0)
+      })['catch'](function(){if(dt.length)dv(0);else fail()})
+    };
+    dp();
+  }else if(H==='www.mangazenkan.com'&&P.indexOf('/mypage/mybooks')===0){
+    // 漫画全巻ドットコムの電子書籍本棚:画面が使う /api/v2/ebook/titles/?hide_hidden=1&page=N を読む(contents.object_list に作品ごとの title_id・title_name・thumbnail_url、contents.max_page が最後のページ)。
+    // 作品のページは https://www.mangazenkan.com/mypage/mybooks/title/作品ID/。著者は一覧にない
+    // そのあと作品ごとに、作品のページが使う /api/v2/ebook/title/作品ID/ を読んで、巻(contents.object_list の content_name・thumbnail_url・product_id・order_in_title)を1冊ずつ取り出す。
+    // 巻のリンクは、作品のページに巻の商品ID を付けたもの(…/title/作品ID/?vol=商品ID)。2冊以上ならシリーズ名(contents.title.title_name)を付けてフォルダにまとめる。
+    // 前に作品のページのリンクで取り込んだ本(was)は、巻のリンクの本に置き換える
+    var mt=[],
+      mz={};
+    var mv=function(i){
+      if(i>=mt.length){out();return}
+      var x=mt[i];
+      var fin=function(vs,sn){
+        if(vs.length>1)vs.forEach(function(y){add(y.t,'',y.u,'',y.img,{series:sn||x.t,simg:x.img,was:x.u})});
+        else if(vs.length)add(vs[0].t,'',vs[0].u,'',vs[0].img||x.img,{was:x.u});
+        else add(x.t,'',x.u,'',x.img);
+        prog();
+        setTimeout(function(){mv(i+1)},300)
+      };
+      fetch('/api/v2/ebook/title/'+x.id+'/',{credentials:'include'}).then(js).then(function(d){
+        var c=d&&d.contents,
+          it=c&&Array.isArray(c.object_list)?c.object_list.slice():[],
+          vs=[],
+          vz={};
+        it.sort(function(a,b){return (+(a&&a.order_in_title)||0)-(+(b&&b.order_in_title)||0)});
+        it.forEach(function(v){
+          var pid=String((v&&v.product_id)||''),
+            vi='';
+          if(!/^\w+$/.test(pid)||vz[pid])return;
+          vz[pid]=1;
+          try{vi=im(new URL(v.thumbnail_url||'',L.origin).href)}catch(e){}
+          vs.push({t:de(v.content_name||v.product_name||''),u:x.u+'?vol='+pid,img:vi})
+        });
+        fin(vs,c&&c.title&&c.title.title_name?de(c.title.title_name):'')
+      })['catch'](function(){fin([],'')})
+    };
+    var mp=function(){
+      document.title='取得中 '+mt.length+'作品…';
+      fetch('/api/v2/ebook/titles/?hide_hidden=1&page='+pg,{credentials:'include'}).then(js).then(function(d){
+        var c=d&&d.contents,
+          it=c&&c.object_list;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(b){
+          var id=String((b&&b.title_id)||''),
+            im2='';
+          if(!/^\d+$/.test(id)||mz[id])return;
+          mz[id]=1;
+          try{im2=im(new URL(b.thumbnail_url||'',L.origin).href)}catch(e){}
+          mt.push({id:id,t:de(b.title_name),u:'https://www.mangazenkan.com/mypage/mybooks/title/'+id+'/',img:im2})
+        });
+        if(it.length&&pg<(+c.max_page||1)&&pg<200){pg++;setTimeout(mp,400)}else mv(0)
+      })['catch'](function(){if(mt.length)mv(0);else fail()})
+    };
+    mp();
+  }else if(H==='www.dlsite.com'&&/\/download\/productlist|\/mypage\/userbuy/.test(P)){
+    // DLsite の購入履歴(/mypage/userbuy)と、注文ごとのダウンロード(/download/productlist/=/order_no/…):作品の行から読み取る。ページの HTML なので、いま開いているページを先に読む。
+    // 行は、作品の表(table.work_list_main)の行。なければ、作品のページへのリンク(/work/=/product_id/)を含む行(tr・li)。
+    // 取り込むのは本として読むもの(ジャンルのアイコンが マンガ icon_MNG・ノベル icon_NRE)だけ。ゲーム・音声・動画・CG集などは入れない(ジャンルのアイコンがない行は入れる)。
+    // 題名(.work_name a)・サークル(.maker_name)・作品のページ(/work/=/product_id/RJ番号.html)・表紙を取る。次のページは、/page/N のリンク
+    var lz={},
+      lk={MNG:1,NRE:1},
+      lskip=0;
+    var lw=function(d){
+      var r=[].slice.call(d.querySelectorAll('table.work_list_main tr'));
+      if(!r.length)[].forEach.call(d.querySelectorAll('a[href*="/work/=/product_id/"]'),function(a){var x=a.closest('tr')||a.closest('li');if(x&&r.indexOf(x)<0)r.push(x)});
+      return r
+    };
+    var lr=function(d){
+      var nw=0;
+      lw(d).forEach(function(tr){
+        var a=tr.querySelector('.work_name a[href*="/work/"]');
+        if(!a)[].forEach.call(tr.querySelectorAll('a[href*="/work/=/product_id/"]'),function(y){if(!a&&y.textContent.trim())a=y});
+        var m=a&&(a.getAttribute('href')||'').match(/product_id\/([A-Z]{2}\d+)/),
+          ok=false,
+          ga=false,
+          gs=tr.querySelectorAll('[class^="icon_"], [class*=" icon_"]'),
+          we=tr.querySelector('.maker_name'),
+          so=tr.querySelector('.work_thumb source[srcset]'),
+          ie=tr.querySelector('.work_thumb img'),
+          iu='';
+        if(!m||!a.textContent.trim()||lz[m[1]])return;
+        lz[m[1]]=1;
+        nw++;
+        [].forEach.call(gs,function(x){var g=(x.className.match(/(?:^|\s)icon_([A-Z]{3})(?:\s|$)/)||[])[1];if(g&&lk[g])ok=true;if(g)ga=true});
+        if(!ok&&ga){lskip++;return}
+        try{iu=im(new URL((so?so.getAttribute('srcset').split(' ')[0]:ie?ie.getAttribute('src'):'')||'','https://www.dlsite.com/').href)}catch(e){}
+        add(a.textContent,'','https://www.dlsite.com'+a.getAttribute('href').replace(/^https?:\/\/[^\/]+/,''),we?we.textContent.replace(/\s+/g,' ').trim():'',iu)
+      });
+      return nw
+    };
+    var lp=function(d){
+      prog();
+      var nw=lr(d),
+        nl=d.querySelector('a[href*="/page/'+(pg+1)+'"]');
+      if(nw&&nl&&pg<200){
+        pg++;
+        fetch(nl.getAttribute('href'),{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+          setTimeout(function(){lp(new DOMParser().parseFromString(t,'text/html'))},400)
+        })['catch'](function(){if(o.length)out();else fail()})
+      }else if(o.length)out();else{
+        document.title=T;
+        alert(lskip?'本として読める作品(マンガ・ノベル)が見つかりませんでした。ゲーム・音声などは取り込みません。':'このページからは作品を読み取れませんでした。DLsite にログインして、購入履歴のページで押してください。')
+      }
+    };
+    lp(document);
+  }else if(H==='play.dlsite.com'){
+    // DLsite Play のライブラリ(play.dlsite.com):ページを後から組み立て、見えている作品の行(data-index)だけを出すので、いちばん下の行までスクロールしながら読む。
+    // 作品(a[href*="/work/作品番号"] の中に作品名 [class*="_workName_"] があるもの)ごとに、題名・作者(_authorName_。空ならサークル _makerName_)・表紙・リンク(https://play.dlsite.com/work/作品番号)を取る。
+    // 取り込むのは本として読むもの(ジャンルの札 [class*="_label_"] が data-variant="books" か、マンガ・ノベルなど)だけ。札がない作品は入れる。新しい作品が出なくなったら終わり
+    var yz={},
+      yt=0,
+      yq=0,
+      ys=0;
+    var yr=function(){
+      var nw=0;
+      [].forEach.call(document.querySelectorAll('a[href*="/work/"]'),function(a){
+        var m=(a.getAttribute('href')||'').match(/\/work\/([A-Z]{2}\d+)/),
+          ne=a.querySelector('[class*="_workName_"]');
+        if(!m||!ne||yz[m[1]])return;
+        yz[m[1]]=1;
+        nw++;
+        var lb=a.querySelectorAll('[class*="_label_"]'),
+          bk=!lb.length;
+        [].forEach.call(lb,function(x){if(x.getAttribute('data-variant')==='books'||/マンガ|ノベル|小説|書籍|コミック|劇画/.test(x.textContent))bk=true});
+        if(!bk){ys++;return}
+        var ae=a.querySelector('[class*="_authorName_"]'),
+          me=a.querySelector('[class*="_makerName_"]'),
+          ie=a.querySelector('img[class*="_image_"]')||a.querySelector('img'),
+          w=(ae&&ae.textContent.trim())||(me&&me.textContent.trim())||'',
+          yi='';
+        try{yi=ie?im(new URL(ie.getAttribute('src')||'',L.origin).href):''}catch(e){}
+        add(ne.textContent,'','https://play.dlsite.com/work/'+m[1],w.replace(/\s+/g,' '),yi)
+      });
+      return nw
+    };
+    var yp=function(){
+      prog();
+      if(yr())yq=0;else yq++;
+      yt++;
+      if(yq>=((o.length||ys)?4:16)||yt>600){
+        if(o.length)out();else{
+          document.title=T;
+          alert(ys?'本として読める作品(マンガ・ノベル)が見つかりませんでした。音声・ゲームなどは取り込みません。':'ライブラリの作品が見つかりませんでした。DLsite にログインして、DLsite Play のライブラリ(play.dlsite.com)を開いてから押してください。')
+        }
+        return
+      }
+      var cs=document.querySelectorAll('[data-index]');
+      if(cs.length)cs[cs.length-1].scrollIntoView();
+      setTimeout(yp,(o.length||ys)?700:500)
+    };
+    yp();
   }else dom();
 }
 // ブックマークのコード。改行は %0A にして残す(javascript: のアドレスは、開くときに %xx が元の文字に戻る)
@@ -858,7 +1174,7 @@ function hashImport(){
   (m[1]==='z'?unpack(1,b64u(m[2])).then(function(u){return new TextDecoder().decode(u)}):Promise.resolve(decodeURIComponent(m[2]))).then(function(t){
     var arr=JSON.parse(t);if(!Array.isArray(arr))throw 0;
     var u=snap(),r=mergeArr(arr,true);
-    toast((r.added?r.added+'冊を本棚に追加しました。':'新しい本はありませんでした。')+(r.fill?'(登録済みの'+r.fill+'冊の著者・表紙などを更新)':'')+(r.grouped?'(シリーズの'+r.grouped+'冊をフォルダにまとめました)':''),(r.added||r.fill||r.grouped)?u:undefined);
+    toast((r.added?r.added+'冊を本棚に追加しました。':'新しい本はありませんでした。')+(r.fill?'(登録済みの'+r.fill+'冊の著者・表紙などを更新)':'')+(r.grouped?'(シリーズの'+r.grouped+'冊をフォルダにまとめました)':'')+(r.skip?'(ゴミ箱・削除済みの'+r.skip+'冊は入れませんでした)':''),(r.added||r.fill||r.grouped)?u:undefined);
   }).catch(function(){toast('取り込めませんでした。もう一度、ストアのページでブックマークを押してください。')});
 }
 hashImport();window.addEventListener('hashchange',hashImport);

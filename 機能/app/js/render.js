@@ -2,7 +2,7 @@
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 
 // 左上の点線の枠。「＋ 空フォルダ」と「＋ 紙書籍」のボタン(kinds で選ぶ)。
-// 開いているフォルダの中に作る。お気に入りタブで作ったものはお気に入りに入れる
+// 開いているフォルダの中に作る。ブックマークタブで作ったものはブックマークする
 function newTile(kinds){
   var t=el('div','book newf'),w=el('div','cover newfw');
   kinds.forEach(function(k){
@@ -76,11 +76,13 @@ function firstGuide(){
 }
 // 本・フォルダの上で長押ししたときの「画像を保存」などのメニューを出さない(並べ替えのドラッグのため)
 $('#grid').addEventListener('contextmenu',function(e){if(e.target.closest('.book'))e.preventDefault()});
-// お気に入りの星ボタン。押すとお気に入りに入れる/外す
+// ブックマークのしおりボタン。押すとブックマークする/外す
 function favBtn(on,name,toggle){
-  var f=el('button','fav'+(on?' on':''),on?'★':'☆');f.type='button';f.draggable=false;
-  f.title=on?'お気に入りから外す':'お気に入りに入れる';
-  f.setAttribute('aria-label',name+' を'+f.title);
+  // しおりの形の印(外しているときは線だけ、ブックマークしているときは塗りつぶす)
+  var f=el('button','fav'+(on?' on':''));f.type='button';f.draggable=false;
+  f.innerHTML='<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M6.5 3h11a1 1 0 0 1 1 1v17l-6.5-4.6L5.5 21V4a1 1 0 0 1 1-1z" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  f.title=on?'ブックマークを外す':'ブックマークする';
+  f.setAttribute('aria-label',on?name+' のブックマークを外す':name+' をブックマークする');
   f.setAttribute('aria-pressed',String(on));
   f.onclick=function(e){e.preventDefault();e.stopPropagation();toggle();save();render()};
   return f;
@@ -108,7 +110,7 @@ function bookCard(b){
   }
   coverArt(cv,b.title,b.img,'35%,36%');
   cv.appendChild(el('div','tag',(NAMES[b.store]||'')+(isApp(b)?'・アプリ':'')));
-  // 検索・お気に入りで、フォルダの中の本も並ぶときは、入っているフォルダ名も出す
+  // 検索・ブックマークで、フォルダの中の本も並ぶときは、入っているフォルダ名も出す
   var fl=(b.fids.length&&(q||view==='fav'))?'フォルダ: '+b.fids.map(function(i){return fdata[i]?fdata[i].name:''}).filter(Boolean).join('、'):'';
   // タイトル・著者は、マウスを表紙に乗せたときだけ表紙の下側に重ねて出す(マウスのない端末では表紙の下に出す)
   var ov=el('div','ov');
@@ -126,7 +128,7 @@ function bookCard(b){
   info.onclick=function(e){if(layout==='list'){e.stopPropagation();cv.click()}};
   card.appendChild(info);
   var meta=el('div','meta');
-  // 読了の印。スマホの幅では「✓」だけにする(表紙の下の行に ☆・✎ と並べるため)
+  // 読了の印。スマホの幅では「✓」だけにする(表紙の下の行にしおりの印・✎ と並べるため)
   if(b.done){var rd=el('span','a rd','✓');rd.appendChild(el('span','rdt',' 読了'));rd.title='読了';meta.appendChild(rd)}
   // 「重複を調べる」で出した一覧でだけ、ほかのどのサービスにもあるかを出す
   var dg=view==='dups'&&DUPS[dupKey(b.title)];
@@ -147,7 +149,7 @@ function bookCard(b){
     cv.onclick=tg;cv.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}};
     return wrapCv(card);
   }
-  // お気に入りの ☆ は表紙の左下、編集ボタンは表紙の右下(表紙の下の行の両端)
+  // ブックマークのしおりの印 は表紙の左下、編集ボタンは表紙の右下(表紙の下の行の両端)
   meta.insertBefore(favBtn(!!b.fav,b.title,function(){if(b.fav)delete b.fav;else b.fav=true}),meta.firstChild);
   var e=el('button','ed','✎');
   e.type='button';
@@ -188,25 +190,26 @@ var LISTS={
   kindle:[['コンテンツと端末の管理','https://www.amazon.co.jp/hz/mycd/digital-console/contentlist/booksPurchases/dateDsc/'],['ブラウザ版Kindleのライブラリ','https://read.amazon.co.jp/kindle-library']],
   kobo:[['マイライブラリ','https://books.rakuten.co.jp/e-book/kobo/library/']],
   dmm:[['本棚','https://book.dmm.com/shelf/']],
-  ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['MY本棚','https://www.cmoa.jp/mypage/mypage_top/']],booklive:[['トップページ','https://booklive.jp/']],
+  ebookjapan:[['トップページ','https://ebookjapan.yahoo.co.jp/']],cmoa:[['MY本棚','https://www.cmoa.jp/mypage/mypage_top/']],booklive:[['My本棚','https://booklive.jp/my/book-shelf']],
   bookwalker:[['購入済み書籍一覧','https://bookwalker.jp/holdBooks/']],honto:[['My本棚','https://honto.jp/my/shelf.html?icl=2']],reader:[['本棚','https://ebookstore.sony.jp/mybook/list/']],
-  gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['本棚','https://manga.line.me/member/bookshelf']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
+  gplay:[['ライブラリ','https://play.google.com/books']],linemanga:[['本棚','https://manga.line.me/member/bookshelf']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
-  unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
+  unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['購入した本','https://dbook.docomo.ne.jp/my/holdbooks/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
   kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']],
-  narou:[['ブックマーク','https://syosetu.com/favnovelmain/list/']],kakuyomu:[['フォロー中の小説','https://kakuyomu.jp/my/antenna/works/all']],hameln:[['ブックマーク','https://syosetu.org/?mode=favo']],pixiv:[['ブックマーク','https://www.pixiv.net/bookmark.php']]
+  narou:[['ブックマーク','https://syosetu.com/favnovelmain/list/']],kakuyomu:[['フォロー中の小説','https://kakuyomu.jp/my/antenna/works/all']],hameln:[['お気に入り','https://syosetu.org/?mode=favo']],pixiv:[['ブックマーク','https://www.pixiv.net/bookmark.php']],
+  mangazenkan:[['電子書籍本棚','https://www.mangazenkan.com/mypage/mybooks/']],dlsite:[['ライブラリ(DLsite Play)','https://play.dlsite.com/'],['購入履歴','https://www.dlsite.com/home/mypage/userbuy']]
 };
 // 購入済み一覧ページ x([名前, URL])の表示名(「楽天Koboのマイライブラリ」など)
 function listName(k,x){return /ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]}
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv'];
+var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv','booklive','gplay','dbook','mangazenkan','dlsite'];
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
 // その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
 var goneOpen=false;
 // 完全に削除した本の扱い(gone の mode)。表示名
 var GMODE={skip:'読み込まない',add:'次の読み込みで本棚に戻す'};
 function renderTrash(g){
-  // 空のときは、お気に入りタブなどと同じ枠で「空です」を出す(完全に削除した本の欄の下に)
+  // 空のときは、ブックマークタブなどと同じ枠で「空です」を出す(完全に削除した本の欄の下に)
   if(!trash.length){
     g.className='';
     if(gone.list.length)g.appendChild(goneBox());
@@ -402,7 +405,7 @@ function render(){
     }
   }
   else if(view==='fav'){
-    // お気に入り:お気に入りにしたフォルダと本
+    // ブックマーク:ブックマークしたフォルダと本
     tiles=Object.keys(fdata).filter(function(i){return fdata[i].fav&&hit(i)}).sort(byName);
     items=all.filter(function(b){return b.fav});
   }else if(folder){
@@ -422,7 +425,7 @@ function render(){
     var msg;
     if(view==='unfiled')msg=books.some(function(b){return !b.fids.length})?'条件に合う本がありません。':'フォルダに入っていない本はありません。';
     else if(ct&&!ctf)msg='このタブの条件(「'+ctabDesc(ct)+'」)に合う本がありません。'+(ct.type==='kind'?'本の種類は、本の ✎ か「選択」→「まとめて編集」で付けられます。':'');
-    else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うお気に入りがありません。':'お気に入りはまだありません。本やフォルダの表紙の左下の ☆ を押すと、ここに入ります。';
+    else if(view==='fav')msg=(books.some(function(b){return b.fav})||Object.keys(fdata).some(function(i){return fdata[i].fav}))?'条件に合うブックマークがありません。':'ブックマークはまだありません。本やフォルダの表紙の左下のしおりの印を押すと、ここに入ります。';
     else if(view==='all'&&!folder)msg=(books.length||Object.keys(fdata).length)?'ここに表示できるものがありません。フォルダの中の本は、フォルダを開くと見られます。':'まだ本がありません。「購入済み一覧から取り込む」か「本を追加」で、最初の本を登録しましょう。';
     else if(folder)msg='このフォルダは空です。左上の「＋ 空フォルダ」でフォルダを作れます。本は、本の ✎ や「選択」から入れられます。';
     else msg=Object.keys(fdata).length?'条件に合うフォルダがありません。':'まだフォルダがありません。左上の「＋ 空フォルダ」で作れます。';

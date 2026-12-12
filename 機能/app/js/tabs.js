@@ -7,7 +7,7 @@
 // 自分のタブのボタンのIDは 'tc_'+id。表示中の view は 'c:'+id(フォルダのタブだけは「すべて」の中でそのフォルダを開く)
 var TCKEY='ebookshelf:tabcfg';
 // もとからあるタブの名前
-var TBASE={tabAll:'すべて',tabUnf:'フォルダなし',tabFav:'★ お気に入り',tabTrash:'ゴミ箱'};
+var TBASE={tabAll:'すべて',tabUnf:'フォルダなし',tabFav:'ブックマーク',tabTrash:'ゴミ箱'};
 // もとからあるタブを押したときの view
 var TABVIEW={tabAll:'all',tabUnf:'unfiled',tabFav:'fav',tabTrash:'trash'};
 // 自分のタブの中身

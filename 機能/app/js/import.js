@@ -60,7 +60,7 @@ function groupSeries(simg,smap){
 // 取り込んだ本の一覧を本棚と照らし合わせる。登録済みの本は著者・表紙などを補い、
 // 新しい本は auto のときは自動で追加、そうでなければ候補として返す
 function mergeArr(arr,auto){
-  var seen={},fill=0,added=0,mrk=0,cs=[],base=Date.now(),simg={},smap={};
+  var seen={},fill=0,added=0,mrk=0,known=0,skip=0,cs=[],base=Date.now(),simg={},smap={};
   arr.forEach(function(b){
     if(!b||typeof b.title!=='string')return;
     // シリーズの表紙(DMMの本棚でシリーズに表示される表紙)。フォルダの表紙に使う
@@ -76,13 +76,20 @@ function mergeArr(arr,auto){
     // BOOK☆WALKER・Reader Store の読む画面のリンクは、同じ本の作品ページのリンク(手で足した本など)とも同じ本とみなす
     var bwr=(u||'').match(/^https:\/\/member\.bookwalker\.jp\/.*BROWSER_VIEWER\/([0-9a-f-]{36})\//),rsr=(u||'').match(/^https:\/\/ebookstore\.sony\.jp\/mybook\/read\?aid=(\w+)$/),
       alt=function(y){return !!y.url&&(bwr?y.url.replace(/[?#].*$/,'').replace(/\/?$/,'/')==='https://bookwalker.jp/de'+bwr[1]+'/':!!rsr&&y.url==='https://ebookstore.sony.jp/item/'+rsr[1]+'/')};
+    // was:前の取り込みで使っていた作品のリンク(dブック・漫画全巻ドットコムは、作品ごとから巻ごとの取り込みに変えた)
+    var wv=!a&&u?okUrl(typeof b.was==='string'?b.was:''):'';
     var x=books.filter(function(y){
       // #ebs-read= の目印が付いたリンクは、目印のない同じリンクの本とも同じ本とみなす
       return (a&&y.asin===a)||(!a&&u&&y.url===u)||(!a&&/#ebs-read=/.test(u)&&y.url===u.split('#')[0])||(!a&&alt(y))||(!a&&st!=='other'&&y.store===st&&y.title===tt)
     })[0];
+    // 巻がまだ本棚になく、前に作品のリンクで取り込んだ本があれば、その本を最初の巻にする(残りの巻は新しく足す)
+    if(!x&&wv&&wv!==u)x=books.filter(function(y){return y.imp&&y.url===wv})[0];
     if(x){
+      known++;
       // 登録済みの本は、空いている著者・表紙だけ補う(自分で設定したものは上書きしない)
       var ch=false;
+      // 作品のリンクの本は、巻のリンク・巻の題名にする
+      if(wv&&x.url===wv&&wv!==u){x.url=u;x.title=tt.slice(0,200);ch=true}
       // 取り込みで見つかった本には、取り込んだ本の印(imp。リンク・サービスを変えられない)を付け、サービスはリンクから決め直す。
       // 「追加」で入れた本(hand)には付けない(自分で入れたリンクが、ストアのものと違うことがあるため)
       if(!x.imp&&!x.hand&&x.store!=='paper'){x.imp=true;delete x.manual;x.store=storeOf(x);mrk++}
@@ -105,11 +112,12 @@ function mergeArr(arr,auto){
       if(ch)fill++;
       return;
     }
-    if(!tt||inTrash(a,u,st,tt))return;
+    if(!tt)return;
+    if(inTrash(a,u,st,tt)){skip++;return}
     // 完全に削除した本:「読み込まない」は追加しない。
     // 「次の読み込みで本棚に戻す」は、ふつうに追加して一覧から外す(候補のときは、取り込んだときに外す)
     var gx=goneOf(a,u,st,tt);
-    if(gx&&gx.mode!=='add')return;
+    if(gx&&gx.mode!=='add'){skip++;return}
     if(gx&&auto)ungone(a,u,st,tt);
     if(auto){
       var nb={
@@ -134,7 +142,7 @@ function mergeArr(arr,auto){
   // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる(候補のときは、取り込んだときにまとめる)
   var gr=auto?groupSeries(simg,smap):{moved:0};
   if(fill||added||gr.moved||mrk){save();render()}
-  return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg,smap:smap};
+  return {fill:fill,added:added,known:known,skip:skip,cand:cs,grouped:gr.moved,simg:simg,smap:smap};
 }
 // 完全に削除した本の一覧から、同じ本を外す(本棚に戻したとき)
 function ungone(a,u,st,tt){gone.list=gone.list.filter(function(y){return !sameBk(y,a,u,st,tt)})}

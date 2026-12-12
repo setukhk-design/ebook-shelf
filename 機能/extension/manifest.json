@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "電子本棚 更新",
-  "version": "1.13.0",
-  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・BOOK☆WALKER・Reader Store・コミックシーモア・少年ジャンプ＋・ピッコマ・LINE マンガの購入済みの本と、小説家になろうのブックマーク・カクヨムのフォロー中の小説・ハーメルンのブックマーク・pixiv のブックマーク(小説・漫画)をまとめて取り込みます。楽天Kobo・honto・LINE マンガの本を電子本棚からすぐ読めるようにします。",
+  "version": "1.14.1",
+  "description": "電子本棚(ebook-shelf.html)の「ストアから本を読み込む」ボタンで、Kindle・楽天Kobo・DMMブックス・honto・BOOK☆WALKER・Reader Store・コミックシーモア・少年ジャンプ＋・ピッコマ・LINE マンガの購入済みの本と、小説家になろうのブックマーク・カクヨムのフォロー中の小説・ハーメルンのお気に入り・pixiv のブックマーク(小説・漫画)・ブックライブ・Google Play ブックス・dブック・漫画全巻ドットコム・DLsite(マンガ・ノベルのみ)の本をまとめて取り込みます。楽天Kobo・honto・LINE マンガの本を電子本棚からすぐ読めるようにします。",
   "permissions": ["scripting", "storage"],
   "host_permissions": [
     "https://www.amazon.co.jp/*",
@@ -18,7 +18,13 @@
     "https://syosetu.com/*",
     "https://kakuyomu.jp/*",
     "https://syosetu.org/*",
-    "https://www.pixiv.net/*"
+    "https://www.pixiv.net/*",
+    "https://booklive.jp/*",
+    "https://play.google.com/*",
+    "https://dbook.docomo.ne.jp/*",
+    "https://www.mangazenkan.com/*",
+    "https://www.dlsite.com/*",
+    "https://play.dlsite.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [

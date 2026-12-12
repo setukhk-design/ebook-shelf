@@ -4,7 +4,7 @@
 // 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
-var UPD=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+var UPD=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv','booklive','gplay','dbook','mangazenkan','dlsite'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
 // extCaps:入っている拡張機能でできること(ready で届く)。usChk:ログインを確かめている途中か
 var extCaps=[],usChk=false,usChkT=0;
 // 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
@@ -82,43 +82,67 @@ function waitLogin(k){
   loginRow(row);
   updStatus(nm+'のログインを待っています…')
 }
+// 「読み込むサービス選択」の、ジャンルごとのまとまり(対応サービス一覧と同じ分け方)。ここにないサービスは「そのほか」に入る
+var UGRP=[
+  ['電子書籍ストア',['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','booklive','gplay','dbook','mangazenkan','dlsite']],
+  ['マンガ',['piccoma','linemanga']],
+  ['出版社のマンガアプリ',['jumpplus']],
+  ['Web小説・イラスト',['narou','kakuyomu','hameln','pixiv']]
+];
 // 「読み込むサービス選択」の画面。then が true なら、保存したらそのまま更新する
 function openUs(then){
   usThen=!!then;
   var cur=updSel(),
     def=cur||usedStores().filter(function(k){return UPD.indexOf(k)>-1}),
-    box=$('#us_l');
+    box=$('#us_l'),
+    gs=UGRP.map(function(g){return [g[0],g[1].filter(function(k){return UPD.indexOf(k)>-1})]}),
+    rest=UPD.filter(function(k){return !gs.some(function(g){return g[1].indexOf(k)>-1})});
+  if(rest.length)gs.push(['そのほか',rest]);
   box.replaceChildren();
-  UPD.forEach(function(k){
-    var lb=el('label','');
-    lb.style.cssText='display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:0';
-    var c=document.createElement('input');
-    c.type='checkbox';
-    c.value=k;
-    c.checked=def.indexOf(k)>-1;
-    c.style.cssText='width:auto;margin:0';
-    var n=books.filter(function(b){return b.store===k}).length;
-    lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));
-    // ログインしていないときのために、そのサービスのページ(ログインしていなければログイン画面になる)を開くリンクも置く
-    var row=el('div','usrow');row.appendChild(lb);
-    var a=storeLink(k,'ログイン ↗');
-    if(a){
-      a.setAttribute('aria-label',NAMES[k]+'にログインする(新しいタブで開く)');
-      row.appendChild(a)
-    }
-    box.appendChild(row);
+  // ジャンルごとに見出しと、サービスの行を入れる箱(usg)を作る
+  gs.forEach(function(g){
+    if(!g[1].length)return;
+    var sec=el('div','usg');
+    sec.appendChild(el('p','usgh',g[0]));
+    var gl=el('div','usgl');
+    sec.appendChild(gl);
+    box.appendChild(sec);
+    g[1].forEach(function(k){usRow(gl,k,def)});
   });
   usSort();
   $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
   if(!usChk)usSt('');
   // ログインしているかは、ボタンを押したときだけ確かめる(開いただけではチェックを変えない)
-  $('#us').showModal()
+  $('#us').showModal();
+  box.scrollTop=0
 }
-// オンにしたサービスを上に並べる(オン・オフそれぞれの中は UPD の順)。開いたときと「ログイン中のサービスをオンにする」のあとだけ並べ直す
+// サービスの1行(チェックとサービス名・本棚にある冊数、「ログイン ↗」)を box に足す
+function usRow(box,k,def){
+  var lb=el('label','');
+  lb.style.cssText='display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:0';
+  var c=document.createElement('input');
+  c.type='checkbox';
+  c.value=k;
+  c.checked=def.indexOf(k)>-1;
+  c.style.cssText='width:auto;margin:0';
+  var n=books.filter(function(b){return b.store===k}).length;
+  lb.append(c,NAMES[k]+(n?'(本棚に'+n+'冊)':''));
+  // ログインしていないときのために、そのサービスのページ(ログインしていなければログイン画面になる)を開くリンクも置く
+  var row=el('div','usrow');row.appendChild(lb);
+  var a=storeLink(k,'ログイン ↗');
+  if(a){
+    a.setAttribute('aria-label',NAMES[k]+'にログインする(新しいタブで開く)');
+    row.appendChild(a)
+  }
+  box.appendChild(row);
+}
+// ジャンルごとに、オンにしたサービスを上に並べる(オン・オフそれぞれの中は UPD の順)。開いたときと「ログイン中のサービスをオンにする」のあとだけ並べ直す
 // (チェックを押したその場では動かさない。押した行が動くと、続けて押しにくいため)
 function usSort(){
-  var box=$('#us_l'),rows=[].slice.call(box.children);
-  rows.filter(function(r){return r.querySelector('input').checked}).concat(rows.filter(function(r){return !r.querySelector('input').checked})).forEach(function(r){box.appendChild(r)})
+  [].forEach.call($('#us_l').querySelectorAll('.usgl'),function(box){
+    var rows=[].slice.call(box.children);
+    rows.filter(function(r){return r.querySelector('input').checked}).concat(rows.filter(function(r){return !r.querySelector('input').checked})).forEach(function(r){box.appendChild(r)})
+  })
 }
 // 「ログイン中のサービスをオンにする」(拡張機能 1.11.0 から):拡張機能が、各サービスの購入済み一覧ページを
 // 最小化した小さいウィンドウで開いてログインしているか確かめ、ログインしているサービスをオンにする(ログインしていないサービスや、
@@ -201,11 +225,17 @@ $('#updStop').onclick=function(){
 // 1つのサービスの結果を本棚に入れて、1行出す
 function updRow(k,r){
   var a=updAcc,box=$('#updres');if(!a||a.done[k])return;a.done[k]=1;
-  r=r||{ok:false,err:'fail'};var x={added:0,fill:0,grouped:0};
+  r=r||{ok:false,err:'fail'};var x={added:0,fill:0,grouped:0,known:0,skip:0};
   if(Array.isArray(r.items)&&r.items.length){x=mergeArr(r.items,true);a.total+=x.added;a.fill+=x.fill;a.grp+=x.grouped}
   var row=el('div','');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px';
   if(r.ok){
     row.appendChild(el('span','','✓ '+NAMES[k]+':'+(x.added?x.added+'冊を追加':'新しい本はありません')));
+    // 読み取った本のうち、本棚にあった本・ゴミ箱や完全に削除した本(「読み込まない」)なので入れなかった本、フォルダにまとめた本の数
+    var ex=[];
+    if(x.known)ex.push('本棚にある本'+x.known+'冊');
+    if(x.skip)ex.push('ゴミ箱・削除済みで入れなかった本'+x.skip+'冊');
+    if(x.grouped)ex.push('フォルダにまとめた本'+x.grouped+'冊');
+    if(ex.length){var et=el('span','',ex.join('・'));et.style.cssText='color:var(--mute);font-size:12px';row.appendChild(et)}
     // 読み取りのくわしい様子(拡張機能 1.5.5 から。honto のシリーズの巻など)
     if(typeof r.note==='string'&&r.note){var nt=el('span','','('+r.note.slice(0,300)+')');nt.style.cssText='color:var(--mute);font-size:12px';row.appendChild(nt)}
   }
@@ -243,7 +273,7 @@ function updFinish(cancelled,err){
     row.style.cssText='font-size:14px;color:var(--mute)';
     box.appendChild(row)
   });
-  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0、BOOK☆WALKER・Reader Store・コミックシーモアは 1.12.0、小説家になろう・カクヨム・ハーメルン・pixiv は 1.13.0 から)
+  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0、BOOK☆WALKER・Reader Store・コミックシーモアは 1.12.0、小説家になろう・カクヨム・ハーメルン・pixiv は 1.13.0、ブックライブ・Google Play ブックス・dブック・漫画全巻ドットコム・DLsite は 1.14.0 から)
   else rest.forEach(function(k){
     a.nFail++;
     var row=el('div','','⚠ '+NAMES[k]+':入っている拡張機能が古いため読み込めませんでした。chrome://extensions で「電子本棚 更新」の ↻ を押してから、このページを再読み込みしてください');

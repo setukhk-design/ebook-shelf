@@ -61,6 +61,8 @@ var NAMES={
   kakuyomu:'カクヨム',
   hameln:'ハーメルン',
   pixiv:'pixiv',
+  mangazenkan:'漫画全巻ドットコム',
+  dlsite:'DLsite',
   paper:'紙書籍',
   other:'その他'
 };
@@ -68,7 +70,7 @@ var NAMES={
 // 上の決まりから順に調べ、最初に当てはまった種類にする(漫画のレーベル名が入っていれば、ほかの決まりより先に漫画)
 var KINDS=['漫画','小説','ライトノベル','雑誌','実用書','写真集','その他'],
   // 漫画のサービス
-  KAUTO={linemanga:1,piccoma:1,mechacomic:1,kmanga:1,ameba:1,jumpplus:1,magapoke:1},
+  KAUTO={linemanga:1,piccoma:1,mechacomic:1,kmanga:1,ameba:1,jumpplus:1,magapoke:1,mangazenkan:1},
   // 小説のサービス(Web小説の投稿サイト)
   KNOVS={narou:1,kakuyomu:1,hameln:1},
   // ライトノベルのレーベル名
@@ -117,6 +119,7 @@ var HOSTS=[[/kobo\./i,'kobo'],[/books\.rakuten\.co\.jp\/(e-book\/kobo|rk)\//i,'k
   [/^https?:\/\/([\w-]+\.)*papy\.co\.jp\//i,'renta'],[/^https?:\/\/([\w-]+\.)*unext\.jp\//i,'unext'],[/^https?:\/\/dbook\.docomo\.ne\.jp\//i,'dbook'],[/^https?:\/\/bookpass\.auone\.jp\//i,'bookpass'],
   [/^https?:\/\/([\w-]+\.)*(k-kinoppy\.jp|kinokuniya\.co\.jp\/f\/dsg-08-EK)/i,'kinoppy'],[/^https?:\/\/([\w-]+\.)*dokusho-ojikan\.jp\//i,'ameba'],[/^https?:\/\/([\w-]+\.)*shonenjumpplus\.com\//i,'jumpplus'],[/^https?:\/\/pocket\.shonenmagazine\.com\//i,'magapoke'],
   [/^https?:\/\/([\w-]+\.)*syosetu\.com\//i,'narou'],[/^https?:\/\/([\w-]+\.)*kakuyomu\.jp\//i,'kakuyomu'],[/^https?:\/\/([\w-]+\.)*syosetu\.org\//i,'hameln'],[/^https?:\/\/([\w-]+\.)*pixiv\.net\//i,'pixiv'],
+  [/^https?:\/\/([\w-]+\.)*mangazenkan\.com\//i,'mangazenkan'],[/^https?:\/\/([\w-]+\.)*dlsite\.com\//i,'dlsite'],
   [/amazon\./i,'kindle']];
 // 前は「その他」になっていた本も、新しく見分けられるようになったサービスにする(自分で選んだものはそのまま)
 books.forEach(function(b){if(b&&b.store==='other'&&!b.manual&&b.url)b.store=storeOf(b)});
@@ -684,7 +687,7 @@ function folderByName(name,meta){
 }
 // すぐ読むための目印(#ebs-read=)が付いたリンクの本と、目印のない同じリンクの本が両方あれば、1冊にまとめる。まとめた数を返す。
 // (honto で、目印を付ける前に取り込んだ本が、タイトルの違いで別の本として二重に追加されたものを片づける)
-// 前からある目印なしの本を残し、リンクを目印付きにして、フォルダ・お気に入り・読了は両方から引き継ぐ
+// 前からある目印なしの本を残し、リンクを目印付きにして、フォルダ・ブックマーク・読了は両方から引き継ぐ
 function mergeReadDups(){
   var n=0,del={};
   books.forEach(function(b){

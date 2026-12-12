@@ -2,12 +2,12 @@
 // (ほかのファイルと同じ場所(グローバル)に関数・変数を作る。読み込む順番は ebook-shelf.html の <script> の順)
 
 var fd=$('#fd'),fdId='',fdRm=false;
-// 紙書籍の追加:サービスは「紙書籍」(リンクなし)。開いているフォルダの中に入れ、お気に入りタブならお気に入りにする
+// 紙書籍の追加:サービスは「紙書籍」(リンクなし)。開いているフォルダの中に入れ、ブックマークタブならブックマークする
 var pd=$('#pd'),pdFolder='',pdFav=false;
 function openPd(fid,fav){
   pdFolder=fdata[fid]?fid:'';pdFav=!!fav;
   $('#p_t').value='';$('#p_a').value='';$('#p_i').value='';$('#p_done').checked=false;$('#p_err').textContent='';
-  $('#p_where').textContent=pdFolder?'フォルダ「'+fdata[pdFolder].name+'」に入れます。':(pdFav?'お気に入りに入れます。':'');
+  $('#p_where').textContent=pdFolder?'フォルダ「'+fdata[pdFolder].name+'」に入れます。':(pdFav?'ブックマークします。':'');
   pd.showModal();$('#p_t').focus();
 }
 $('#p_x').onclick=function(){pd.close()};
@@ -31,7 +31,7 @@ $('#p_ok').onclick=function(){
 };
 function openFd(id,parent,fav){
   fdId=id||'';fdRm=false;
-  // お気に入り:作るときは、お気に入りタブで作ったらはじめから入れておく
+  // ブックマーク:作るときは、ブックマークタブで作ったらはじめから入れておく
   $('#f_fav').checked=id?!!fdata[id].fav:!!fav;
   $('#fd_title').textContent=id?'フォルダの編集':'空のフォルダを作成';
   $('#f_n').value=id?fdata[id].name:'';
