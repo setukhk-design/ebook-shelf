@@ -42,7 +42,8 @@ if(MOBILE){
   var ml=$('#mobl');
   // サービスごとに「アプリを起動」「ブラウザで読む」の2つから選ぶ(1回押すだけで選べるボタンの形のラジオボタン)。
   // 選ぶとすぐ保存し、お知らせの「元に戻す」で戻せる。
-  // 本棚に本があるサービスだけ、本の多い順に7つまで出す(topStores)。本は増えたり減ったりするので、開くたびに作り直す
+  // 本棚に本があるサービスだけ、本の多い順に出す(topStores)。7つより多いときは、残りは枠の中のスクロールで見せる(capScroll)。
+  // 本は増えたり減ったりするので、開くたびに作り直す
   var drawMob=function(){
     ml.replaceChildren();
     var ks=topStores(Object.keys(APPS));
@@ -68,7 +69,8 @@ if(MOBILE){
       });
       row.appendChild(g);ml.appendChild(row);
     });
-    $('#moq').value='';$('#mo_none').hidden=true
+    $('#moq').value='';$('#mo_none').hidden=true;
+    capScroll(ml,[].slice.call(ml.children))
   };
   drawMob();
   $('#manage').addEventListener('toggle',function(){if(this.open)drawMob()});
@@ -203,6 +205,27 @@ Object.keys(TABVIEW).forEach(function(t){$('#'+t).onclick=function(){goView(TABV
   bar.addEventListener('click',function(e){if(noClick){e.stopPropagation();e.preventDefault()}},true);
   // ドラッグ中は、画面やタブの列がスクロールしないようにする
   bar.addEventListener('touchmove',function(e){if(drag&&drag.on)e.preventDefault()},{passive:false});
+})();
+// マウスでタブの列を横に動かす:タブの上でホイールを回すと横に動く(端まで来たら、ふつうに画面がスクロールする)。
+// はみ出している側だけ、左右の端に ‹ › を出し、押すと列の幅の7割ずつ動く(本をドラッグして重ねても動く)
+(function(){
+  var bar=document.querySelector('.tabs'),L=$('#tabL'),R=$('#tabR');
+  window.tabArrUi=function(){
+    var max=bar.scrollWidth-bar.clientWidth;
+    L.hidden=!(max>1&&bar.scrollLeft>1);R.hidden=!(max>1&&bar.scrollLeft<max-1)
+  };
+  function go(d){bar.scrollBy({left:d*bar.clientWidth*.7,behavior:'smooth'})}
+  L.onclick=function(){go(-1)};R.onclick=function(){go(1)};
+  [L,R].forEach(function(b,i){b.addEventListener('dragover',function(e){if(drag){e.preventDefault();bar.scrollLeft+=i?12:-12}})});
+  $('.tabsw').addEventListener('wheel',function(e){
+    var d=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:0,max=bar.scrollWidth-bar.clientWidth;
+    if(!d||max<=1||(d<0&&bar.scrollLeft<=0)||(d>0&&bar.scrollLeft>=max-1))return;
+    e.preventDefault();bar.scrollLeft+=d*(e.deltaMode===1?16:1)
+  },{passive:false});
+  bar.addEventListener('scroll',tabArrUi,{passive:true});
+  window.addEventListener('resize',tabArrUi);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tabArrUi);
+  tabArrUi()
 })();
 // スマホ・タブレット:画面を横にスワイプすると、となりのタブへ移る(左へはらうと右のタブ、右へはらうと左のタブ)。
 // 本棚(#view)は指について動き、動かした側から、となりのタブの本棚が並んで見えてくる(となりの本棚は、動かし始めたときに
@@ -351,7 +374,7 @@ if(MOBILE)(function(){
 })();
 
 // 「ストアの本棚 ▾」(前は「購入一覧 ▾」):各ストアの購入済み一覧ページを開くメニュー(前は「購入一覧」タブ)。
-// 本棚に本があるサービスだけ、本の多い順に7つまで出す(topStores)
+// 本棚に本があるサービスだけ、本の多い順に出す(topStores)。7つより多いときは、残りはメニューの中のスクロールで見せる(capScroll)
 function lsStores(){return topStores(Object.keys(NAMES).filter(function(k){return LISTS[k]}))}
 function lsMenu(open){
   var m=$('#lsMenu');
@@ -359,26 +382,29 @@ function lsMenu(open){
     var ss=lsStores();
     m.replaceChildren();
     if(!ss.length)m.appendChild(el('p','mnote','本棚にまだ本がありません。本を取り込むと、そのサービスの購入済み一覧がここに出ます。'));
+    var firsts=[];
     ss.forEach(function(k){
-      LISTS[k].forEach(function(x){
-        var a=el('a','',listName(k,x)+' ↗');
+      LISTS[k].forEach(function(x,i){
+        var a=el('a','',listName(k,x)+' ↗');if(!i)firsts.push(a);
         a.href=x[1];a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('role','menuitem');
         a.onclick=function(){lsMenu(false)};
         m.appendChild(a)
       })
     })
   }
-  m.hidden=!open;$('#lsBtn').setAttribute('aria-expanded',String(open))
+  m.hidden=!open;$('#lsBtn').setAttribute('aria-expanded',String(open));
+  if(open)capScroll(m,firsts)
 }
 $('#lsBtn').onclick=function(e){e.stopPropagation();var o=$('#lsMenu').hidden;closeMenus();lsMenu(o);if(o){var f=$('#lsMenu a');if(f)f.focus()}};
 autoClose('#lsMenu','#lsBtn',lsMenu);
 // メニューのボタンを、見えているほうのバー(拡張機能の「読み込む」か、ブックマークの「取り込む」)に置く。
-// どちらも出ない Android では、このボタンだけで1行使わないよう、見出しの行(画面の色の左)に置く。それ以外(読み込みの判定の前)は専用のバー
+// どちらも出ない Android・読み込みの判定の前は、専用のバー(Android の見出しの行には、「重複を調べる」と2つ入りきらない)。
+// 「重複を調べる」は、いつも「ストアの本棚」のすぐ右に置く
 function placeLs(){
   var w=$('#lsMw'),u=$('#updbar'),b=$('#bmbar'),l=$('#lsbar');
   if(!u.hidden){u.insertBefore(w,$('#updStop'));l.hidden=true}
   else if(!b.hidden){b.insertBefore(w,$('#bmOpen').nextSibling);l.hidden=true}
-  else if(ANDROID){$('.hd').insertBefore(w,$('#thmBtn'));l.hidden=true}
   else{l.appendChild(w);l.hidden=false}
+  w.parentNode.insertBefore($('#dupChk'),w.nextSibling)
 }
 placeLs();

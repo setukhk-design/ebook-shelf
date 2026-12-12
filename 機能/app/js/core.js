@@ -57,6 +57,10 @@ var NAMES={
   ameba:'Amebaマンガ',
   jumpplus:'少年ジャンプ＋',
   magapoke:'マガポケ',
+  narou:'小説家になろう',
+  kakuyomu:'カクヨム',
+  hameln:'ハーメルン',
+  pixiv:'pixiv',
   paper:'紙書籍',
   other:'その他'
 };
@@ -65,6 +69,8 @@ var NAMES={
 var KINDS=['漫画','小説','ライトノベル','雑誌','実用書','写真集','その他'],
   // 漫画のサービス
   KAUTO={linemanga:1,piccoma:1,mechacomic:1,kmanga:1,ameba:1,jumpplus:1,magapoke:1},
+  // 小説のサービス(Web小説の投稿サイト)
+  KNOVS={narou:1,kakuyomu:1,hameln:1},
   // ライトノベルのレーベル名
   KLN='電撃文庫|MF文庫J|スニーカー文庫|ファミ通文庫|GA文庫|HJ文庫|HJノベルス|ファンタジア文庫|ダッシュエックス文庫|ガガガ文庫|オーバーラップ文庫|オーバーラップノベルス|ラノベ|ライトノベル|ビーンズ文庫|コバルト文庫|ルルル文庫|一迅社文庫|ビーズログ文庫|ヒーロー文庫|モンスター文庫|ブレイブ文庫|GCN文庫|GCノベルズ|電撃の新文芸|カドカワBOOKS|MFブックス|アース・スター\s*ノベル|Mノベルス|SQEXノベル|ドラゴンノベルス|PASH!\s*ブックス|ツギクルブックス|サーガフォレスト|BKブックス|レジーナブックス|アルファライト文庫|ノベルゼロ|LINE文庫|ぽにきゃんBOOKS',
   // 小説が多いレーベル名
@@ -91,6 +97,9 @@ function autoKind(b){
   if(b.store==='jumpplus'&&b.ser==='定期購読者限定コンテンツ')return '';
   if(b.store==='jumpplus'&&/^https:\/\/shonenjumpplus\.com\/magazine\//.test(b.url||''))return '雑誌';
   if(KAUTO[b.store])return '漫画';
+  if(KNOVS[b.store])return '小説';
+  // pixiv:小説(/novel/)は小説。作品(/artworks/。取り込むのは漫画だけ)と pixivコミック(comic.pixiv.net)は漫画
+  if(b.store==='pixiv'){var pu=b.url||'';if(/^https?:\/\/[^\/]*pixiv\.net\/novel\//i.test(pu))return '小説';if(/^https?:\/\/(comic\.pixiv\.net\/|[^\/]*pixiv\.net\/(en\/)?artworks\/)/i.test(pu))return '漫画'}
   var t=String(b.title||'');
   for(var i=0;i<KRULES.length;i++)if(KRULES[i][1].test(t))return KRULES[i][0];
   return ''
@@ -107,6 +116,7 @@ var HOSTS=[[/kobo\./i,'kobo'],[/books\.rakuten\.co\.jp\/(e-book\/kobo|rk)\//i,'k
   [/^https?:\/\/manga\.line\.me\//i,'linemanga'],[/^https?:\/\/([\w-]+\.)*piccoma\.com\//i,'piccoma'],[/^https?:\/\/([\w-]+\.)*mechacomic\.jp\//i,'mechacomic'],[/^https?:\/\/comic\.k-manga\.jp\//i,'kmanga'],
   [/^https?:\/\/([\w-]+\.)*papy\.co\.jp\//i,'renta'],[/^https?:\/\/([\w-]+\.)*unext\.jp\//i,'unext'],[/^https?:\/\/dbook\.docomo\.ne\.jp\//i,'dbook'],[/^https?:\/\/bookpass\.auone\.jp\//i,'bookpass'],
   [/^https?:\/\/([\w-]+\.)*(k-kinoppy\.jp|kinokuniya\.co\.jp\/f\/dsg-08-EK)/i,'kinoppy'],[/^https?:\/\/([\w-]+\.)*dokusho-ojikan\.jp\//i,'ameba'],[/^https?:\/\/([\w-]+\.)*shonenjumpplus\.com\//i,'jumpplus'],[/^https?:\/\/pocket\.shonenmagazine\.com\//i,'magapoke'],
+  [/^https?:\/\/([\w-]+\.)*syosetu\.com\//i,'narou'],[/^https?:\/\/([\w-]+\.)*kakuyomu\.jp\//i,'kakuyomu'],[/^https?:\/\/([\w-]+\.)*syosetu\.org\//i,'hameln'],[/^https?:\/\/([\w-]+\.)*pixiv\.net\//i,'pixiv'],
   [/amazon\./i,'kindle']];
 // 前は「その他」になっていた本も、新しく見分けられるようになったサービスにする(自分で選んだものはそのまま)
 books.forEach(function(b){if(b&&b.store==='other'&&!b.manual&&b.url)b.store=storeOf(b)});
@@ -224,13 +234,41 @@ function pruneGone(){
 }
 function save(){
   pruneGone();
+  var s={b:JSON.stringify(books),f:JSON.stringify(fdata),tr:JSON.stringify(trash),g:JSON.stringify(gone)};
   try{
-    localStorage.setItem(KEY,JSON.stringify(books));
-    localStorage.setItem(FKEY,JSON.stringify(fdata));
-    localStorage.setItem(TKEY,JSON.stringify(trash));
-    localStorage.setItem(GKEY,JSON.stringify(gone))
+    localStorage.setItem(KEY,s.b);
+    localStorage.setItem(FKEY,s.f);
+    localStorage.setItem(TKEY,s.tr);
+    localStorage.setItem(GKEY,s.g)
   }catch(e){}
+  histPush(s);
   syncTouch()
+}
+// 一手戻る:保存するたびに、その前の本棚(本・フォルダ・ゴミ箱・完全に削除した本と、並べ替え・開いていた場所)を覚えておく(HMAX 回分。この端末のこのページを開いている間だけ)。
+// ほかの端末の本棚にそろえたとき(同期)は、それより前には戻れないようにする
+var HIST=[],hCur=null,HMAX=30;
+function hSnap(s){return {b:s.b,f:s.f,tr:s.tr,g:s.g,s:sort,folder:folder,view:view}}
+function histPush(s){
+  var same=hCur&&hCur.b===s.b&&hCur.f===s.f&&hCur.tr===s.tr&&hCur.g===s.g;
+  if(typeof saApplying!=='undefined'&&saApplying)HIST=[];
+  else if(hCur&&!same){HIST.push(hCur);if(HIST.length>HMAX)HIST.shift()}
+  if(!same||!hCur)hCur=hSnap(s);
+  histUi()
+}
+function histUi(){var b=document.getElementById('undoBtn');if(b)b.disabled=!HIST.length}
+// 今の本棚を、変更の起点にする(読み込みの直後)
+function histInit(){hCur=hSnap({b:JSON.stringify(books),f:JSON.stringify(fdata),tr:JSON.stringify(trash),g:JSON.stringify(gone)});HIST=[];histUi()}
+// 本棚を u の状態にする(戻した結果は、戻る履歴に積まない)
+function restore(u){
+  books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);if(u.g)gone=JSON.parse(u.g);
+  if(sort!==u.s){sort=u.s;try{localStorage.setItem('ebookshelf:sort',sort)}catch(e){}sortUi()}
+  folder=u.folder;view=u.view;sel={};selF={};
+  var h=HIST;HIST=[];hCur=null;save();HIST=h;histUi();render()
+}
+function stepBack(){
+  closeMenus();
+  if(!HIST.length){toast('戻せる操作はありません。');return}
+  restore(HIST.pop());toast('一手戻しました。'+(HIST.length?'(あと'+HIST.length+'回戻せます)':''))
 }
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -248,6 +286,12 @@ function storeOf(b){
 function exists(a,u){return books.some(function(b){return (a&&b.asin===a)||(!a&&u&&b.url===u)})}
 // ID の本(なければ undefined)
 function bookOf(id){return books.filter(function(b){return b.id===id})[0]}
+// リンク(ASIN・URL)とサービスを変えられない本:取り込んだ本(imp。拡張機能・ブックマーク・貼り付け)と紙書籍。
+// どちらもストアのデータから正しく決まる(紙書籍はリンクなし・サービスは紙書籍)
+function lockLink(b){return !!(b.imp||b.store==='paper')}
+// サービスを自分で変えられる本:lockLink でない本のうち、「追加」で入れた本(hand)・前に自分で変えた本(manual)・リンクからサービスが分からない本。
+// 印のない前からの本は、次に取り込みで見つかったときに imp を付ける(import.js の mergeArr)
+function canStore(b){return !lockLink(b)&&!!(b.hand||b.manual||storeOf(b)==='other')}
 // サービスの選択肢:本棚にあるサービスを先に、ほかのサービスはその下にまとめる
 function storeOpts(sl){
   var us=usedStores();us.forEach(function(k){addOpt(sl,k,NAMES[k])});
@@ -260,14 +304,23 @@ function usedStores(){
   books.forEach(function(b){m[b.store]=1});
   return Object.keys(NAMES).filter(function(k){return m[k]})
 }
-// 「本の開き方」「ストアの本棚」に一度に出すサービスの数の上限
+// 「本の開き方」「ストアの本棚」に、スクロールせずに見えるサービスの数
 var TOP_MAX=7;
-// ks のうち本棚に本があるサービスを、本の多い順(同じ数なら NAMES の順)に TOP_MAX 個まで返す
+// ks のうち本棚に本があるサービスを、本の多い順(同じ数なら NAMES の順)に返す
 function topStores(ks){
   var n={};
   books.forEach(function(b){n[b.store]=(n[b.store]||0)+1});
   var order=Object.keys(NAMES);
-  return ks.filter(function(k){return n[k]}).sort(function(a,b){return (n[b]-n[a])||(order.indexOf(a)-order.indexOf(b))}).slice(0,TOP_MAX)
+  return ks.filter(function(k){return n[k]}).sort(function(a,b){return (n[b]-n[a])||(order.indexOf(a)-order.indexOf(b))})
+}
+// サービスが TOP_MAX より多いとき、box の高さを TOP_MAX 個分(と、続きがあると分かるよう次の行の半分)にして、残りはスクロールで見せる。
+// firsts:サービスごとの最初の行。box が見えていないときは高さを測れないので何もしない(見えたときにもう一度呼ぶ)
+function capScroll(box,firsts){
+  box.style.maxHeight='';box.style.overflowY='';
+  if(firsts.length<=TOP_MAX||!box.getClientRects().length)return;
+  var t=firsts[TOP_MAX];
+  box.style.maxHeight=Math.round(t.getBoundingClientRect().top-box.getBoundingClientRect().top+t.offsetHeight/2)+'px';
+  box.style.overflowY='auto'
 }
 function cmpFn(){
   var C={
@@ -487,11 +540,11 @@ function snap(){
     view:view
   }
 }
+// お知らせの「元に戻す」:一手戻ると同じく、戻る履歴の一番上(その変更の直前)も取り除く
 function undo(u){
-  books=JSON.parse(u.b);fdata=JSON.parse(u.f);if(u.tr)trash=JSON.parse(u.tr);if(u.g)gone=JSON.parse(u.g);
-  if(sort!==u.s){sort=u.s;try{localStorage.setItem('ebookshelf:sort',sort)}catch(e){}sortUi()}
-  folder=u.folder;view=u.view;sel={};selF={};
-  save();render();toast('元に戻しました。');
+  var t=HIST[HIST.length-1];
+  if(t&&t.b===u.b&&t.f===u.f&&(!u.tr||t.tr===u.tr))HIST.pop();
+  restore(u);toast('元に戻しました。');
 }
 // 本をゴミ箱へ(ids:本のIDの一覧)
 function trashBooks(ids){

@@ -4,7 +4,7 @@
 // 拡張機能「電子本棚 更新」とのやり取り。拡張機能が入っていると「ストアから本を読み込む」ボタンが出る
 // 自動で更新できるサービス(拡張機能 background.js の SITES と同じもの)。
 // サービスを増やすときは、ここと NAMES・LISTS(ログインや確認のために開くページ)、拡張機能の SITES・grab に足す
-var UPD=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
+var UPD=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv'],UKEY='ebookshelf:upd',updBusy=false,updReq=[],usThen=false;
 // extCaps:入っている拡張機能でできること(ready で届く)。usChk:ログインを確かめている途中か
 var extCaps=[],usChk=false,usChkT=0;
 // 前にあった「ログインしていないサービスは聞かずに飛ばす」の設定は、なくした(残っていれば消す)
@@ -243,7 +243,7 @@ function updFinish(cancelled,err){
     row.style.cssText='font-size:14px;color:var(--mute)';
     box.appendChild(row)
   });
-  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0、BOOK☆WALKER・Reader Store・コミックシーモアは 1.12.0 から)
+  // 止めていないのに結果が来なかったサービスは、入っている拡張機能が古くて対応していない(ジャンプ＋は 1.8.0、ピッコマは 1.9.0、LINE マンガは 1.10.0、BOOK☆WALKER・Reader Store・コミックシーモアは 1.12.0、小説家になろう・カクヨム・ハーメルン・pixiv は 1.13.0 から)
   else rest.forEach(function(k){
     a.nFail++;
     var row=el('div','','⚠ '+NAMES[k]+':入っている拡張機能が古いため読み込めませんでした。chrome://extensions で「電子本棚 更新」の ↻ を押してから、このページを再読み込みしてください');

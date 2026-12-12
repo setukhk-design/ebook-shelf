@@ -59,13 +59,15 @@ function ebsBookmarklet(S){
   }
   function prog(){document.title='取得中 '+o.length+'件…'}
   function dom(){
-    var PP=[[/(^|\.)ebookjapan\.yahoo\.co\.jp$/,/\/books\/\d+\//],[/(^|\.)bookwalker\.jp$/,/^\/de[0-9a-f]{8}-[0-9a-f-]{27}\/?$/],[/(^|\.)cmoa\.jp$/,/^\/title\/\d+\/?$/],[/(^|\.)honto\.jp$/,/^\/ebook\/pd_\d+\.html$/],[/(^|\.)booklive\.jp$/,/^\/product\/index\/title_id\/\d+/],[/(^|\.)piccoma\.com$/,/^\/web\/product\/\d+\/?$/],[/(^|\.)mechacomic\.jp$/,/^\/books\/\d+\/?$/]],
+    var PP=[[/(^|\.)ebookjapan\.yahoo\.co\.jp$/,/\/books\/\d+\//],[/(^|\.)bookwalker\.jp$/,/^\/de[0-9a-f]{8}-[0-9a-f-]{27}\/?$/],[/(^|\.)cmoa\.jp$/,/^\/title\/\d+\/?$/],[/(^|\.)honto\.jp$/,/^\/ebook\/pd_\d+\.html$/],[/(^|\.)booklive\.jp$/,/^\/product\/index\/title_id\/\d+/],[/(^|\.)piccoma\.com$/,/^\/web\/product\/\d+\/?$/],[/(^|\.)mechacomic\.jp$/,/^\/books\/\d+\/?$/],[/^(ncode|novel18)\.syosetu\.com$/,/^\/n\d+[a-z]+\/?$/i],[/^kakuyomu\.jp$/,/^\/works\/\d+\/?$/],[/^syosetu\.org$/,/^\/novel\/\d+\/?$/]],
       pp=null;
     PP.forEach(function(x){if(x[0].test(H))pp=x[1]});
     var m1=P.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/);
     if(m1||/\/ebook\//.test(P)&&!pp||pp&&pp.test(P)){
       var og=document.querySelector('meta[property="og:title"]'),
         t=(og&&og.content)||document.title;
+      t=t.replace(/\s+-\s+(カクヨム|ハーメルン|小説家になろう)$/,'');
+      if(H==='kakuyomu.jp')t=t.replace(/\s*（[^（）]*）$/,'');
       t=t.replace(/^Amazon\.co\.jp\s*[:：]\s*/,'').replace(/\s*eBook\s*[:：].*$/,'').replace(/\s*[|｜].*$/,'').replace(/\s*[:：]\s*Kindleストア.*$/,'');
       add(t,m1?m1[1]:'',m1?'':L.origin+P)
     }else{
@@ -682,6 +684,149 @@ function ebsBookmarklet(S){
       if(!csh.length)cr(d);
       cp()
     })['catch'](fail);
+  }else if(H==='syosetu.com'&&/^\/favnovelmain(18)?\//.test(P)){
+    // 小説家になろうのブックマーク:カテゴリ(カテゴリ1〜)ごとに、ページの HTML から読み取る。カテゴリは一覧の上の選ぶ欄(select.js-bookmark_list_form_select)の選択肢。
+    // 作品(.p-up-bookmark-item)ごとに、題名のリンク(作品のページ https://ncode.syosetu.com/nコード/)と著者(最初の .p-up-bookmark-item__data-item)を取る。
+    // 次のページは、ページ送りのリンク(…&p=2)。見つからなくても「全N件中」より少なければ &p= を付けて読む。新しい作品が出なくなったら、次のカテゴリへ
+    var nb=P.match(/^\/favnovelmain(18)?\//)[0],
+      nd=function(u){
+        return fetch(u,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return new DOMParser().parseFromString(t,'text/html')})
+      },
+      nx=function(x){return (x||'').replace(/\s+/g,' ').trim()},
+      nc=[],
+      ni=0,
+      nk=0,
+      nz={};
+    var nr=function(d){
+      var nw=0;
+      [].forEach.call(d.querySelectorAll('.p-up-bookmark-item'),function(li){
+        var a=li.querySelector('.p-up-bookmark-item__title a[href]'),
+          m=a&&(a.getAttribute('href')||'').match(/^https?:\/\/((?:ncode|novel18)\.syosetu\.com)\/(n\d+[a-z]+)\/?/i),
+          w=li.querySelector('.p-up-bookmark-item__data-item'),
+          c,
+          u;
+        if(!m)return;
+        u='https://'+m[1].toLowerCase()+'/'+m[2].toLowerCase()+'/';
+        if(nz[u])return;
+        nz[u]=1;
+        nw++;
+        c=a.cloneNode(true);
+        [].forEach.call(c.querySelectorAll('.c-up-label'),function(e){e.parentNode.removeChild(e)});
+        add(nx(c.textContent),'',u,w&&!/^全\d+エピソード$|^完結/.test(nx(w.textContent))?nx(w.textContent):'')
+      });
+      return nw
+    };
+    var nq=function(){
+      if(ni>=nc.length){out();return}
+      prog();
+      nd(nc[ni]+(pg>1?'&p='+pg:'')).then(function(d){
+        var nw=nr(d),
+          tm=nx((d.querySelector('.c-up-hit-number')||{}).textContent).match(/全\s*(\d+)\s*件/),
+          nl=!!d.querySelector('a[href*="favnovelmain"][href*="p='+(pg+1)+'"]');
+        nk+=nw;
+        if(nw&&pg<100&&(nl||tm&&nk<+tm[1])){pg++;setTimeout(nq,400)}else{ni++;pg=1;nk=0;setTimeout(nq,400)}
+      })['catch'](function(){ni++;pg=1;nk=0;nq()})
+    };
+    [].forEach.call(document.querySelectorAll('select.js-bookmark_list_form_select option'),function(x){
+      var v=(x.getAttribute('value')||'').replace(/&p=\d+/,'');
+      if(/nowcategory=\d+/.test(v)&&nc.indexOf(v)<0)nc.push(v)
+    });
+    if(!nc.length){
+      if(!document.querySelector('.p-up-bookmark-item')){fail();return}
+      nc.push(nb+'list/?nowcategory=1')
+    }
+    nq();
+  }else if(H==='kakuyomu.jp'&&P.indexOf('/my/antenna/works')===0){
+    // カクヨムのフォロー中の小説:/my/antenna/works/page?genre_name=all&serial_status=all&order=last_read_at&page=N(一覧の続きを読むときに画面が使うアドレス)を、ページの HTML として読む。
+    // 作品のリンク(a.widget-antennaList-itemDefault の /works/作品ID)・題名(.widget-antennaList-title)・著者(.widget-antennaList-author)を取る。
+    // 作品のページは https://kakuyomu.jp/works/作品ID。いま開いているページの作品も先に読む
+    var kz={},
+      kr=function(d){
+        var n=0,nw=0;
+        [].forEach.call(d.querySelectorAll('a.widget-antennaList-itemDefault[href*="/works/"]'),function(a){
+          var m=(a.getAttribute('href')||'').match(/\/works\/(\d+)/),
+            t=a.querySelector('.widget-antennaList-title'),
+            w=a.querySelector('.widget-antennaList-author');
+          if(!m)return;
+          n++;
+          if(kz[m[1]])return;
+          kz[m[1]]=1;
+          nw++;
+          add(t?t.textContent:'','','https://kakuyomu.jp/works/'+m[1],w?w.textContent.replace(/\s+/g,' ').trim():'')
+        });
+        return [n,nw]
+      };
+    kr(document);
+    var kp=function(){
+      prog();
+      fetch('/my/antenna/works/page?genre_name=all&serial_status=all&order=last_read_at&page='+pg,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+        var c=kr(new DOMParser().parseFromString(t,'text/html'));
+        if(c[0]&&(pg===1||c[1])&&pg<200){pg++;setTimeout(kp,400)}else if(o.length)out();else fail()
+      })['catch'](function(){if(o.length)out();else fail()})
+    };
+    kp();
+  }else if(H==='syosetu.org'&&/(^|&)mode=favo(&|$)/.test(L.search.slice(1))){
+    // ハーメルンのお気に入り(/?mode=favo):ページの HTML から読み取る。作品(#favo_list の div[id^=favo-id])ごとに、見出し(h3)の題名のリンク(作品のページ https://syosetu.org/novel/作品ID/)と「（作者：…）」を取る。
+    // 次のページは、ページ送りのリンク(…page=2)。見つからなくても「一覧：N件」より少なければ &page= を付けて読む。新しい作品が出なくなったら終わり
+    var hz={},
+      hu='/?mode=favo';
+    var hr=function(d){
+      var nw=0;
+      [].forEach.call(d.querySelectorAll('#favo_list [id^="favo-id"] h3'),function(h){
+        var a=h.querySelector('a[href*="/novel/"]'),
+          m=a&&(a.getAttribute('href')||'').match(/\/novel\/(\d+)/),
+          w=(h.textContent||'').match(/（作者：([^）]*)）/);
+        if(!m||hz[m[1]])return;
+        hz[m[1]]=1;
+        nw++;
+        add(a.textContent,'','https://syosetu.org/novel/'+m[1]+'/',w?w[1].replace(/\s+/g,' ').trim():'')
+      });
+      return nw
+    };
+    var hp=function(){
+      prog();
+      fetch(hu,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+        var d=new DOMParser().parseFromString(t,'text/html'),
+          nw=hr(d),
+          tm=((d.body&&d.body.textContent)||'').match(/一覧：\s*(\d+)\s*件/),
+          nl=d.querySelector('a[href*="mode=favo"][href*="page='+(pg+1)+'"]');
+        if(pg===1&&!d.getElementById('favo_list')&&!o.length)throw 0;
+        if(nw&&pg<200&&(nl||tm&&o.length<+tm[1])){pg++;hu=nl?nl.getAttribute('href'):'/?mode=favo&page='+pg;setTimeout(hp,400)}else out()
+      })['catch'](function(){if(o.length)out();else fail()})
+    };
+    hp();
+  }else if(H==='www.pixiv.net'&&(/^\/(en\/)?users\/\d+\/bookmarks/.test(P)||P==='/bookmark.php')){
+    // pixiv のブックマーク:画面と同じく /ajax/user/ユーザーID/novels/bookmarks(小説)と /ajax/user/ユーザーID/illusts/bookmarks(イラスト・漫画)を、
+    // 公開(rest=show)・非公開(rest=hide)ごとに offset をずらして読む。ユーザーIDは、ページに埋め込まれたログイン中の人の ID(なければアドレスの /users/ID/)。
+    // 漫画(illustType 1)だけを入れ、イラストは入れない。消された作品・見られない作品(isMasked)は除く。
+    // 小説のリンクは https://www.pixiv.net/novel/show.php?id=作品ID、漫画は https://www.pixiv.net/artworks/作品ID。シリーズの小説はシリーズ名を付ける(フォルダにまとまる)。
+    // 表紙の画像は、pixiv 以外のページからは表示できないので入れない
+    var xn=document.getElementById('__NEXT_DATA__'),
+      xg=xn&&(xn.textContent||'').match(/"gaUserData":\{[^}]*"userId":"(\d+)"/),
+      xm=P.match(/^\/(?:en\/)?users\/(\d+)\//),
+      xu=xg?xg[1]:xm?xm[1]:'',
+      xq=[['novels','show'],['novels','hide'],['illusts','show'],['illusts','hide']],
+      xi=0,
+      xo=0;
+    var xp=function(){
+      if(xi>=xq.length){out();return}
+      prog();
+      var q=xq[xi];
+      fetch('/ajax/user/'+xu+'/'+q[0]+'/bookmarks?tag=&offset='+xo+'&limit='+(q[0]==='novels'?24:48)+'&rest='+q[1]+'&lang=ja',{credentials:'include'}).then(js).then(function(d){
+        var b=d&&!d.error&&d.body,
+          it=b&&b.works;
+        if(!Array.isArray(it))throw 0;
+        it.forEach(function(w){
+          if(!w||w.isMasked||!/^\d+$/.test(String(w.id||'')))return;
+          if(q[0]==='novels')add(de(w.title),'','https://www.pixiv.net/novel/show.php?id='+w.id,de(w.userName||''),'',typeof w.seriesTitle==='string'&&w.seriesTitle?{series:de(w.seriesTitle)}:null);
+          else if(+w.illustType===1)add(de(w.title),'','https://www.pixiv.net/artworks/'+w.id,de(w.userName||''))
+        });
+        xo+=it.length;
+        if(it.length&&xo<(+b.total||0)&&xo<20000)setTimeout(xp,400);else{xi++;xo=0;setTimeout(xp,400)}
+      })['catch'](function(){if(xi===0&&!o.length){fail();return}xi++;xo=0;xp()})
+    };
+    if(!xu){document.title=T;alert('pixiv にログインしてから、ブックマークのページで押してください。');return}
+    xp();
   }else dom();
 }
 // ブックマークのコード。改行は %0A にして残す(javascript: のアドレスは、開くときに %xx が元の文字に戻る)

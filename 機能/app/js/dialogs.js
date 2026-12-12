@@ -128,6 +128,10 @@ $('#sEdit').onclick=function(){
   if(nB){
     var sl=$('#b_s');sl.replaceChildren();addOpt(sl,'','変更しない');
     storeOpts(sl);sl.value='';
+    // サービスは、変えられる本(canStore)を選んでいるときだけ出し、その本だけ変える
+    var nc=selIds().filter(function(id){var b=bookOf(id);return b&&canStore(b)}).length;
+    $('#b_sw').hidden=!nc;
+    $('#b_sl').textContent=nc<nB?'サービス(「追加」で入れた'+nc+'冊だけ変わります)':'サービス';
     var bk=$('#b_k');bk.replaceChildren();addOpt(bk,'~','変更しない');kindOpts(bk);bk.value='~';
     var bf=$('#b_f');bf.replaceChildren();addOpt(bf,'','変更しない');
     allFolders().forEach(function(p){addOpt(bf,p[0],fpath(p[0]))});bf.value='';
@@ -153,7 +157,7 @@ $('#b_ok').onclick=function(){
   var f=$('#b_f').value,
     nf=$('#b_nf').value.trim(),
     rm=$('#b_rm').value,
-    sv=$('#b_s').value,
+    sv=$('#b_sw').hidden?'':$('#b_s').value,
     au=$('#b_a').value.trim(),
     kd=$('#b_k').value,
     fp=$('#b_fp').value;
@@ -165,7 +169,7 @@ $('#b_ok').onclick=function(){
       if(!sel[b.id])return;
       if(rm==='all')b.fids=[];else if(rm==='this')b.fids=b.fids.filter(function(x){return x!==folder});
       [f,nid].forEach(function(id){if(id&&b.fids.indexOf(id)<0)b.fids.push(id)});
-      if(sv){b.store=sv;b.manual=true}
+      if(sv&&canStore(b)){b.store=sv;b.manual=true}
       if(au)b.author=au;
       if(kd!=='~'){if(kd)b.kind=kd;else delete b.kind}
     });
@@ -205,6 +209,10 @@ function openEd(b){
   rf.textContent=inCur?'このフォルダから外へ':(b.fids.length>1?'すべてのフォルダから外へ':'フォルダから外へ');
   $('#e_err').textContent='';$('#e_note').hidden=!!(b.asin||b.url)||b.store==='paper';
   var sl=$('#e_s');sl.replaceChildren();storeOpts(sl);sl.value=b.store||storeOf(b);origStore=sl.value;
+  // 取り込んだ本は、サービスを選ぶ欄を出さず、リンクから決めたサービス名だけを出す
+  var cs=canStore(b);sl.hidden=!cs;$('#e_sv').hidden=cs;$('#e_sv').textContent=(NAMES[b.store]||'')+(b.store==='paper'?'':'(リンクから自動で判断)');
+  // 取り込んだ本・紙書籍は、リンクを変えられないので欄を出さない
+  $('#e_lw').hidden=lockLink(b);
   var kl=$('#e_k');kl.replaceChildren();kindOpts(kl,b);kl.value=KINDS.indexOf(b.kind)>-1?b.kind:'';
   $('#e_i').value='';rmImg=false;$('#e_rm').hidden=!b.img;ed.showModal();
 }
@@ -229,8 +237,9 @@ $('#e_ok').onclick=function(){
   var b=bookOf(editId);if(!b)return;
   var t=$('#e_t').value.trim(),raw=$('#e_l').value.trim(),er=$('#e_err');
   if(!t){er.textContent='タイトルを入力してください。';return}
-  var a=asinOf(raw),u='';
-  if(!a&&raw){if(!/^https?:\/\//i.test(raw)){er.textContent='ASIN(10桁)か、https:// から始まるURLを入力してください。';return}u=raw}
+  var a=asinOf(raw),u='',lk=lockLink(b);
+  if(lk){a=b.asin||'';u=b.url||''}
+  else if(!a&&raw){if(!/^https?:\/\//i.test(raw)){er.textContent='ASIN(10桁)か、https:// から始まるURLを入力してください。';return}u=raw}
   b.title=t;
   b.author=$('#e_a').value.trim();
   b.fids=collectFids();
@@ -245,7 +254,7 @@ $('#e_ok').onclick=function(){
   if($('#e_k').value)b.kind=$('#e_k').value;
   else delete b.kind;
   var sv=$('#e_s').value;
-  if(sv!==origStore){b.store=sv;b.manual=true}else if(!b.manual)b.store=storeOf(b);
+  if(!$('#e_s').hidden&&sv!==origStore){b.store=sv;b.manual=true}else if(!b.manual)b.store=storeOf(b);
   function fin(){save();ed.close();render()}
   var f=$('#e_i').files[0];
   if(f)fit(f,function(d){if(d)b.img=d;fin()});else{if(rmImg)b.img='';fin()}
@@ -281,6 +290,8 @@ $('#f').onsubmit=function(e){
     b.url=raw;
   }
   b.store=storeOf(b);
+  // 「追加」で入れた本の印(あとからサービスを変えられる)
+  b.hand=true;
   function done(img){
     b.img=img||'';
     books.unshift(b);

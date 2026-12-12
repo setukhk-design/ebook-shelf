@@ -60,7 +60,7 @@ function groupSeries(simg,smap){
 // 取り込んだ本の一覧を本棚と照らし合わせる。登録済みの本は著者・表紙などを補い、
 // 新しい本は auto のときは自動で追加、そうでなければ候補として返す
 function mergeArr(arr,auto){
-  var seen={},fill=0,added=0,cs=[],base=Date.now(),simg={},smap={};
+  var seen={},fill=0,added=0,mrk=0,cs=[],base=Date.now(),simg={},smap={};
   arr.forEach(function(b){
     if(!b||typeof b.title!=='string')return;
     // シリーズの表紙(DMMの本棚でシリーズに表示される表紙)。フォルダの表紙に使う
@@ -83,6 +83,9 @@ function mergeArr(arr,auto){
     if(x){
       // 登録済みの本は、空いている著者・表紙だけ補う(自分で設定したものは上書きしない)
       var ch=false;
+      // 取り込みで見つかった本には、取り込んだ本の印(imp。リンク・サービスを変えられない)を付け、サービスはリンクから決め直す。
+      // 「追加」で入れた本(hand)には付けない(自分で入れたリンクが、ストアのものと違うことがあるため)
+      if(!x.imp&&!x.hand&&x.store!=='paper'){x.imp=true;delete x.manual;x.store=storeOf(x);mrk++}
       if(!x.author&&au){x.author=au;ch=true}
       // 表紙は、空のときか、前回の取り込みで入れた画像URL(自分で選んだ画像ではない)のときだけ新しいものにする
       if(im&&(!x.img||(/^https:\/\//.test(x.img)&&x.img!==im))){x.img=im;ch=true}
@@ -117,7 +120,8 @@ function mergeArr(arr,auto){
         url:u,
         img:im,
         fids:[],
-        added:base-added
+        added:base-added,
+        imp:true
       };
       nb.store=storeOf(nb);
       if(sn){nb.ser=sn.slice(0,200);smap[nb.id]=sn}
@@ -129,7 +133,7 @@ function mergeArr(arr,auto){
   });
   // 本棚に追加したときは、巻数の付いたシリーズをフォルダにまとめる(候補のときは、取り込んだときにまとめる)
   var gr=auto?groupSeries(simg,smap):{moved:0};
-  if(fill||added||gr.moved){save();render()}
+  if(fill||added||gr.moved||mrk){save();render()}
   return {fill:fill,added:added,cand:cs,grouped:gr.moved,simg:simg,smap:smap};
 }
 // 完全に削除した本の一覧から、同じ本を外す(本棚に戻したとき)
@@ -178,7 +182,8 @@ function drawCand(){
         url:c.url,
         img:c.img||'',
         fids:[],
-        added:base-n
+        added:base-n,
+        imp:true
       };
       b.store=storeOf(b);
       if(c.ser){b.ser=c.ser.slice(0,200);smap[b.id]=c.ser}
@@ -274,6 +279,8 @@ $('#imp').onclick=function(){
       if(b.done===true)nb.done=true;
       if(b.fav===true)nb.fav=true;
       if(b.grp===true)nb.grp=true;
+      if(b.hand===true)nb.hand=true;
+      if(b.imp===true)nb.imp=true;
       if(KINDS.indexOf(b.kind)>-1)nb.kind=b.kind;
       if(typeof b.ser==='string'&&b.ser)nb.ser=b.ser.slice(0,200);
       if(typeof b.ord==='number')nb.ord=b.ord;

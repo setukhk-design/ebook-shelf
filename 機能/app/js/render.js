@@ -128,7 +128,8 @@ function bookCard(b){
   var meta=el('div','meta');
   // 読了の印。スマホの幅では「✓」だけにする(表紙の下の行に ☆・✎ と並べるため)
   if(b.done){var rd=el('span','a rd','✓');rd.appendChild(el('span','rdt',' 読了'));rd.title='読了';meta.appendChild(rd)}
-  var dg=DUPS[dupKey(b.title)];
+  // 「重複を調べる」で出した一覧でだけ、ほかのどのサービスにもあるかを出す
+  var dg=view==='dups'&&DUPS[dupKey(b.title)];
   if(dg){
     var ds=el('span','a','⚠ 重複');
     ds.style.color='var(--ko)';
@@ -173,7 +174,15 @@ function dupGroups(){
   });
   return r;
 }
-$('#dupbtn').onclick=function(){view=view==='dups'?'all':'dups';folder='';sel={};selF={};selMode=false;render()};
+// 重複は自動では知らせず、「重複を調べる」を押したときだけ調べて一覧を出す(もう一度押すか「閉じる」で戻る)
+function dupShow(on){view=on?'dups':'all';folder='';sel={};selF={};selMode=false;render()}
+$('#dupbtn').onclick=function(){dupShow(false)};
+$('#dupChk').onclick=function(){
+  if(view==='dups'){dupShow(false);return}
+  if(!Object.keys(dupGroups()).length){toast('別のサービスで同じタイトルの本は見つかりませんでした。');return}
+  dupShow(true);
+  $('#dupbar').scrollIntoView({block:'nearest'})
+};
 // 各サービスの購入済み一覧ページ(取り込み用ボタンが使えるページ)
 var LISTS={
   kindle:[['コンテンツと端末の管理','https://www.amazon.co.jp/hz/mycd/digital-console/contentlist/booksPurchases/dateDsc/'],['ブラウザ版Kindleのライブラリ','https://read.amazon.co.jp/kindle-library']],
@@ -184,12 +193,13 @@ var LISTS={
   gplay:[['トップページ','https://play.google.com/store/books']],linemanga:[['本棚','https://manga.line.me/member/bookshelf']],piccoma:[['購入作品','https://piccoma.com/web/bookshelf/purchase']],
   mechacomic:[['トップページ','https://mechacomic.jp/']],kmanga:[['トップページ','https://comic.k-manga.jp/']],renta:[['トップページ','https://renta.papy.co.jp/']],
   unext:[['トップページ','https://video.unext.jp/book/genre/top']],dbook:[['トップページ','https://dbook.docomo.ne.jp/']],bookpass:[['トップページ','https://bookpass.auone.jp/']],
-  kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']]
+  kinoppy:[['トップページ','https://k-kinoppy.jp/']],ameba:[['トップページ','https://dokusho-ojikan.jp/']],jumpplus:[['購入済み雑誌','https://shonenjumpplus.com/my/bookshelf'],['購入済みコミックス','https://shonenjumpplus.com/my/bookshelf/volume']],magapoke:[['トップページ','https://pocket.shonenmagazine.com/']],
+  narou:[['ブックマーク','https://syosetu.com/favnovelmain/list/']],kakuyomu:[['フォロー中の小説','https://kakuyomu.jp/my/antenna/works/all']],hameln:[['ブックマーク','https://syosetu.org/?mode=favo']],pixiv:[['ブックマーク','https://www.pixiv.net/bookmark.php']]
 };
 // 購入済み一覧ページ x([名前, URL])の表示名(「楽天Koboのマイライブラリ」など)
 function listName(k,x){return /ブラウザ版/.test(x[0])?x[0].replace('のライブラリ',''):NAMES[k]+'の'+x[0]}
 // ブックマークで購入済み一覧をまとめて読み取れるサービス
-var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga'];
+var BM_FULL=['kindle','kobo','dmm','honto','bookwalker','reader','cmoa','jumpplus','piccoma','linemanga','narou','kakuyomu','hameln','pixiv'];
 // ゴミ箱タブ:いちばん上(タブのすぐ下)に「完全に削除した本」(読み込んだときの扱いを本ごとに選ぶ)、
 // その下に短い説明と「ゴミ箱を空にする」、その下にゴミ箱の本・フォルダ(新しく捨てた順)。UIの決まりは ドキュメント/UIガイドライン.md
 var goneOpen=false;
@@ -354,14 +364,15 @@ function render(){
   books.forEach(function(b){if(b.author)au[b.author]=1});
   Object.keys(au).sort().forEach(function(n){addOpt(al,n,'')});
   var g=$('#grid');g.replaceChildren();
-  DUPS=dupGroups();
-  var dn=Object.keys(DUPS).length,db=$('#dupbar');
-  db.hidden=!dn;
-  if(dn){
-    $('#dupmsg').textContent=view==='dups'?'別のサービスで同じタイトルの本('+dn+'組)':'⚠ 同じ本を別のサービスでも持っている可能性があります('+dn+'組)';
-    $('#dupbtn').textContent=view==='dups'?'閉じる':'確認する'
-  }
+  DUPS=view==='dups'?dupGroups():{};
+  var dn=Object.keys(DUPS).length;
   if(view==='dups'&&!dn)view='all';
+  $('#dupbar').hidden=view!=='dups';
+  $('#dupChk').setAttribute('aria-pressed',String(view==='dups'));
+  if(dn){
+    $('#dupmsg').textContent='別のサービスで同じタイトルの本('+dn+'組)';
+    $('#dupbtn').textContent='閉じる'
+  }
   if(view==='trash'){$('#selBtn').hidden=true;renderTrash(g);return}
   if(view==='dups'){
     // 二重購入の可能性がある本だけを、同じタイトルどうし並べて表示する

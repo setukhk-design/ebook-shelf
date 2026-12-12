@@ -91,11 +91,14 @@ input[type=search],input[type=text],textarea,select{
 /* アイコンだけのボタン(並べ替え・表示の切り替え) */
 .btn.ico{padding:7px 12px;font-size:17px;line-height:1.2}
 /* 記号とことばを、ボタンの上下の真ん中にそろえる(文字の下の線にそろえると、少し下にずれるため) */
-#sortBtn,#layBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#sortBtn,#layBtn,#undoBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+/* 一手戻る:戻せる操作がないときは薄くして押せないようにする */
+#undoBtn:disabled{opacity:.4;cursor:default}
 /* ⇅・▦ には、何のボタンか分かることばを付ける(PC の幅のとき。スマホは幅が足りないので記号だけ) */
 @media(min-width:601px){
   #sortBtn::after{content:"並べ替え";font-size:13px;line-height:1}
   #layBtn::after{content:"表示";font-size:13px;line-height:1}
+  #undoBtn::after{content:"戻る";font-size:13px;line-height:1}
 }
 .mw{position:relative}
 .menu{
@@ -421,6 +424,8 @@ html.popopen .popact,html.popopen .popact *,html.popopen #toast,html.popopen #to
 .mohelp li{margin:2px 0}
 #moq{margin-top:10px}
 .mobl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+/* 7つより多いときの枠の中のスクロール(capScroll)が、端まで来ても画面全体をスクロールしないように */
+.mobl,#lsMenu{overscroll-behavior:contain}
 /* サービス名の欄は同じ幅(狭い画面ではそろって縮み、長い名前は折り返す)。ボタンは縮めない */
 .morow{display:flex;align-items:center;gap:8px}
 .mon{flex:0 1 9em;min-width:0;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
@@ -665,6 +670,14 @@ dialog .row .trbtn{margin-left:auto}
   border-bottom:1px solid var(--line);
   margin-bottom:16px
 }
+/* タブの列を包む枠(左右の端の ‹ › を重ねるため) */
+.tabsw{position:relative;display:flex;flex:1 1 auto;min-width:0}
+/* ‹ ›:タブの列がはみ出している側だけ出す。地の色からぼかして、下のタブに重ねる。マウスのない端末では出さない(指でスクロールできる) */
+.tabarr{position:absolute;top:0;bottom:3px;z-index:3;width:36px;border:0;padding:0;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
+.tabarr.l{left:0;text-align:left;padding-left:2px;background:linear-gradient(to right,var(--bg) 55%,transparent)}
+.tabarr.r{right:0;text-align:right;padding-right:2px;background:linear-gradient(to left,var(--bg) 55%,transparent)}
+.tabarr:hover{color:var(--acc)}
+html.touch .tabarr{display:none!important}
 .tabs{
   display:flex;
   gap:4px;
@@ -752,6 +765,8 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
     padding:8px 12px
   }
 }
+/* 本やフォルダをドラッグして、落とせるタブの上にあるとき */
+.tab.dropt{outline:3px dashed var(--k);outline-offset:-3px;border-radius:8px;color:var(--ink)}
 /* ドラッグで並べ替えているタブ */
 .tab.tabdrag{
   background:var(--panel);
@@ -857,16 +872,16 @@ html.swp .tabs .tab[aria-selected="true"]{border-bottom-color:transparent}
 .thm{white-space:nowrap;flex:none}
 /* 見出し〜タブの間(UIガイドライン 1・2):
    ・上下の間は、まとまり(見出し/取り込み・お知らせ/同期・追加・取り込み/検索〜タブ)の中は 8px、まとまりの間は 16px
-   ・主なボタンと検索欄は高さ 40px、小さいボタン(画面の色・お知らせの中・見出しの行の購入一覧)は 32px にそろえる */
+   ・主なボタンと検索欄は高さ 40px、小さいボタン(画面の色・お知らせの中)は 32px にそろえる */
 #bmbar,#updbar,#lsbar,#manage{margin-bottom:16px}
 #tools{margin-bottom:8px}
 /* 検索〜タブ:下へスクロールしても画面の上に残す。上に少し余白を付ける(ふだんの位置は変えない)。
    中のメニュー(z-index:50)は、この枠ごと本棚より上に出る。スワイプのとなりの本棚の写し(5)より上、お知らせ(1000)より下 */
 .stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-top:8px;margin-top:-8px;margin-bottom:16px}
 .stick .tabrow{margin-bottom:0}
-#bmOpen,#lsBtn,#upd,#updSet,#updStop,#tools .btn{min-height:40px;padding-top:7px;padding-bottom:7px;line-height:24px}
+#bmOpen,#lsBtn,#dupChk,#upd,#updSet,#updStop,#tools .btn{min-height:40px;padding-top:7px;padding-bottom:7px;line-height:24px}
 #q{height:40px;padding-top:0;padding-bottom:0}
-.thm,.extnag .btn,.hd #lsBtn{min-height:32px;padding:5px 12px;line-height:20px;font-size:13px}
+.thm,.extnag .btn{min-height:32px;padding:5px 12px;line-height:20px;font-size:13px}
 /* 検索欄は左から(PC の幅のとき)。並べ替え〜? は右にそろえる */
 @media(min-width:601px){
   #tools #q{flex:1 1 240px;max-width:360px}

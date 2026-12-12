@@ -82,6 +82,8 @@ function mkCtab(c){
   b.type='button';b.id='tc_'+c.id;
   b.setAttribute('role','tab');b.setAttribute('aria-controls','view');b.setAttribute('aria-selected','false');
   b.onclick=function(){openCtab(c)};
+  // 本やフォルダを落とせるようにする(dnd.js。読み込む前に作ったタブは dnd.js がまとめて付ける)
+  if(typeof tabDropTarget==='function')tabDropTarget(b);
   return b
 }
 // 自分のタブのボタンを、タブの並びに足す(並びは menus.js が保存した順に直す)
@@ -114,6 +116,8 @@ function tabsUi(){
     b.setAttribute('aria-selected',String(!!on[b.id]));
     b.hidden=(tcfg.hide.indexOf(b.id)>-1||tabGone(b.id))&&!on[b.id];
   });
+  // タブの数・名前が変わったら、左右の ‹ › を出すか直す(menus.js)
+  if(window.tabArrUi)tabArrUi();
 }
 
 // ===== タブの設定(編集画面と同じく、画面の中央に出すモーダル。「閉じる」・外を押す・Esc で閉じる) =====

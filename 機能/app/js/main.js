@@ -64,3 +64,12 @@ document.querySelectorAll('dialog').forEach(function(d){
 })();
 migrate();
 render();
+histInit();
+// 一手戻る:ボタンと Ctrl+Z(Mac は ⌘+Z)。文字の入力中・編集画面などが開いているときは、ブラウザの元に戻すに任せる
+$('#undoBtn').onclick=stepBack;
+document.addEventListener('keydown',function(e){
+  if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key||'').toLowerCase()!=='z')return;
+  var t=e.target;
+  if(document.querySelector('dialog[open]')||(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]')))return;
+  e.preventDefault();stepBack()
+});

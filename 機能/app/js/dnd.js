@@ -22,7 +22,14 @@ function clearDrop(){
   document.querySelectorAll('.dropt,.ins-a,.ins-b').forEach(function(x){x.classList.remove('dropt','ins-a','ins-b')})
 }
 // 外に出す枠(画面の上と下)
-function outZones(on){document.querySelectorAll('.outzone').forEach(function(z){z.hidden=!on})}
+function outZones(on){document.querySelectorAll('.outzone').forEach(function(z){z.hidden=!on});if(on)posOut()}
+// 上の「外に出す」枠が、画面の上に残る検索〜タブの行に重なるときは、その下に出す(タブにも落とせるように)
+function posOut(){
+  var z=$('#outzone');if(z.hidden)return;
+  var r=$('#stick').getBoundingClientRect();
+  z.style.top=r.bottom>0&&r.top<110?(r.bottom+8)+'px':''
+}
+window.addEventListener('scroll',function(){if(drag)posOut()},{passive:true});
 function endDrag(){drag=null;outZones(false);clearDrop()}
 // フォルダの中から外(fid のフォルダ、'' なら一番上)へ出す
 function outTo(it,fid){
@@ -147,6 +154,8 @@ function mkDnd(card,item){
     var tg=targetAt(t.clientX,t.clientY);
     if(cur&&cur!==tg)cur._dnd.leave();
     cur=tg;if(tg)tg._dnd.over(fake(t));
+    // タブの並びの左右の端では、タブの並びを横にスクロールする
+    var eb=document.elementFromPoint(t.clientX,t.clientY);if(eb&&eb.closest('.tabs'))tabEdge(t.clientX);
     // 画面の上下の端では少しずつスクロールする
     if(t.clientY<60)window.scrollBy(0,-12);else if(t.clientY>innerHeight-60)window.scrollBy(0,12);
   },{passive:false});
@@ -239,3 +248,62 @@ $('#dd_new').onclick=function(){
   var id=mkFolder(nv,curParent(),'');moveItem(ddSrc,id);moveItem(ddTgt,id);dd.close();save();render();
 };
 $('#dd_in').onclick=function(){moveItem(ddSrc,ddTgt.id);dd.close();save();render()};
+
+// ===== タブへのドロップ:本やフォルダをタブの上に落とすと、そのタブの中身に合うように変える =====
+// すべて・フォルダなし:不可/お気に入り:お気に入りにする/ゴミ箱:ゴミ箱へ(フォルダは中身ごと)/未読了・読了済み・種類:本はそれにする、フォルダは中の本すべて/
+// 著者:本(フォルダは中の本すべて)の著者をタブの著者名にする/サービス:サービスを変えられる本(canStore)だけ/フォルダ・最近追加:不可
+// 何も変わらないとき(もうお気に入りなど)も不可。不可のタブはドラッグ中に光らない
+// フォルダの中の本(中のフォルダの本も)
+function treeBooks(id){var t=descendants(id);t[id]=1;return books.filter(function(b){return b.fids.some(function(i){return t[i]})})}
+// タブ tid に it を落としたときの処理(できないときは null)。処理はお知らせの文を返す
+function tabAct(tid,it){
+  var fo=it.t==='f',b=fo?null:bookOf(it.id),f=fo?fdata[it.id]:null;if(!b&&!f)return null;
+  var nm='「'+nameOf(it)+'」';
+  // 「すべて」「フォルダなし」には入れられない
+  if(tid==='tabAll'||tid==='tabUnf')return null;
+  if(tid==='tabFav'){var x=fo?f:b;return x.fav?null:function(){x.fav=true;return nm+'をお気に入りにしました。'}}
+  if(tid==='tabTrash')return function(){
+    if(!fo){trashBooks([b.id]);return nm+'をゴミ箱に入れました。'}
+    var sub=descendants(it.id),p=trashFolder(it.id),tx=trash[trash.length-1];
+    if(folder===it.id||sub[folder])folder=p;
+    var n=tx&&tx.bks?tx.bks.length:0;
+    return 'フォルダ'+nm+'を'+(n?'中の本'+n+'冊と一緒に':'')+'ゴミ箱に入れました。'
+  };
+  var c=ctab(tid);if(!c)return null;
+  var bs=fo?treeBooks(it.id):[b],tn='「'+tabName(tid)+'」';
+  // 本(フォルダなら中の本)のうち、変わるものだけに set をする
+  function each(need,set,msg,j){
+    var ch=bs.filter(need);if(!ch.length)return null;
+    return function(){ch.forEach(set);return nm+(fo?'の中の本'+ch.length+'冊':'')+(j||'を')+msg}
+  }
+  if(c.type==='unread')return each(function(x){return x.done},function(x){delete x.done},'未読了にしました。');
+  if(c.type==='done')return each(function(x){return !x.done},function(x){x.done=true},'読了済みにしました。');
+  if(c.type==='kind')return each(function(x){return bookKind(x)!==c.v},function(x){x.kind=c.v},'「'+c.v+'」にしました。');
+  if(c.type==='author')return c.v?each(function(x){return x.author!==c.v},function(x){x.author=String(c.v)},tn+'にしました。','の著者を'):null;
+  if(fo)return null;
+  if(c.type==='store')return canStore(b)&&b.store!==c.v?function(){b.store=c.v;b.manual=true;return nm+'のサービスを'+tn+'にしました。'}:null;
+  return null
+}
+// タブをドロップ先にする(もとからあるタブは下で。自分のタブは作ったときに tabs.js の mkCtab から呼ぶ)
+function tabDropTarget(btn){
+  var h={
+    over:function(e){if(drag&&tabAct(btn.id,drag)){e.preventDefault();btn.classList.add('dropt')}},
+    leave:function(){btn.classList.remove('dropt')},
+    drop:function(e){
+      if(!drag)return;e.preventDefault();btn.classList.remove('dropt');
+      var it=drag,u=snap(),act=tabAct(btn.id,it);endDrag();
+      // スマホ・iPad は、入れられないタブで指を離しても呼ばれるので、理由を出す
+      if(!act){toast('「'+tabName(btn.id)+'」タブには入れられません。');return}
+      var msg=act();save();render();toast(msg,u)
+    }
+  };
+  btn._dnd=h;
+  btn.addEventListener('dragover',h.over);btn.addEventListener('dragleave',h.leave);btn.addEventListener('drop',h.drop);
+}
+[].forEach.call(document.querySelectorAll('.tabs .tab'),tabDropTarget);
+// ドラッグ中にタブの並びの左右の端に来たら、タブの並びを横にスクロールする(隠れているタブにも落とせるように)
+function tabEdge(x){
+  var bar=document.querySelector('.tabs'),r=bar.getBoundingClientRect();
+  if(x<r.left+40)bar.scrollLeft-=12;else if(x>r.right-40)bar.scrollLeft+=12;
+}
+document.querySelector('.tabs').addEventListener('dragover',function(e){if(drag)tabEdge(e.clientX)});

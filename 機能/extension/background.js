@@ -19,6 +19,14 @@ const SITES = {
   piccoma: { url: 'https://piccoma.com/web/bookshelf/purchase', ok: (u) => u.startsWith('https://piccoma.com/web/bookshelf/purchase'), html: "'login':\\s*true" },
   // LINE マンガは、ページに埋め込まれた isLoggedIn: true でログインしているかを見る(html)
   linemanga: { url: 'https://manga.line.me/member/bookshelf', ok: (u) => u.startsWith('https://manga.line.me/member/bookshelf'), html: 'isLoggedIn:\\s*true' },
+  // 小説家になろう(1.13.0 から):ログインしていなければログイン画面に移る。ブックマークの一覧の枠(dom)があるかも確かめる
+  narou: { url: 'https://syosetu.com/favnovelmain/list/', ok: (u) => u.startsWith('https://syosetu.com/favnovelmain/list'), dom: '.c-up-panel__list, .c-up-hit-number, .js-bookmark_list_form_select' },
+  // カクヨム(1.13.0 から):ページの <html data-is-guest="0"> でログインしているかを見る(dom)
+  kakuyomu: { url: 'https://kakuyomu.jp/my/antenna/works/all', ok: (u) => u.startsWith('https://kakuyomu.jp/my/antenna'), dom: 'html[data-is-guest="0"]' },
+  // ハーメルン(1.13.0 から):ログインしていなければお気に入りの一覧(#favo_list)が出ない(dom)
+  hameln: { url: 'https://syosetu.org/?mode=favo', ok: (u) => u.startsWith('https://syosetu.org/'), dom: '#favo_list' },
+  // pixiv(1.13.0 から):ブックマーク(bookmark.php は自分のブックマークのページに移る)。ページに埋め込まれた "isLoggedIn":true でログインしているかを見る(html)
+  pixiv: { url: 'https://www.pixiv.net/bookmark.php', ok: (u) => u.startsWith('https://www.pixiv.net/'), html: '"isLoggedIn":\\s*true' },
 };
 
 // 購入済み一覧のページを開けている(ログインしている)か。アドレスで調べ、dom があればその枠がページにあるか、
@@ -243,7 +251,7 @@ async function grab(s) {
   const tt = (x) => de(x).replace(/\s+/g, ' ').trim().replace(/\s*\((Japanese|English) Edition\)$/, '');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const js = (r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
-  // ページの HTML を取ってくる(30秒で返ってこなければやめる)。BOOK☆WALKER・Reader Store・シーモアで使う
+  // ページの HTML を取ってくる(30秒で返ってこなければやめる)。BOOK☆WALKER・Reader Store・シーモア・なろう・カクヨム・ハーメルンで使う
   const getDoc = async (u) => {
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
     try {
@@ -759,6 +767,136 @@ async function grab(s) {
         await sleep(300);
       }
       note = '本棚' + ts.length + '作品(巻を取り出せた作品 ' + nv + ')';
+    } else if (s === 'narou') {
+      // 小説家になろう:ブックマーク(/favnovelmain/list/)。ページの HTML から読み取る(APIは使わない)。
+      // カテゴリ(カテゴリ1〜)は一覧の上の選ぶ欄(select.js-bookmark_list_form_select)の選択肢。カテゴリごとに …&p=N でページを送る
+      // (ページ送りのリンクがあるか、「全N件中」より少ないあいだ。新しい作品が出なくなったら次のカテゴリへ)。
+      // 作品(.p-up-bookmark-item)ごとに、題名のリンク(作品のページ https://ncode.syosetu.com/nコード/)と著者(最初の .p-up-bookmark-item__data-item)を取る
+      const z = {};
+      const rd = (d) => {
+        let nw = 0;
+        d.querySelectorAll('.p-up-bookmark-item').forEach((li) => {
+          const a = li.querySelector('.p-up-bookmark-item__title a[href]');
+          const m = a && (a.getAttribute('href') || '').match(/^https?:\/\/((?:ncode|novel18)\.syosetu\.com)\/(n\d+[a-z]+)\/?/i);
+          if (!m) return;
+          const u = 'https://' + m[1].toLowerCase() + '/' + m[2].toLowerCase() + '/';
+          if (z[u]) return;
+          z[u] = 1;
+          nw++;
+          const c = a.cloneNode(true);
+          c.querySelectorAll('.c-up-label').forEach((e) => e.remove());
+          const w = li.querySelector('.p-up-bookmark-item__data-item'), wt = w ? tt(w.textContent) : '';
+          o.push({ title: tt(c.textContent), asin: '', url: u, author: /^全\d+エピソード$|^完結/.test(wt) ? '' : wt, img: '' });
+        });
+        return nw;
+      };
+      const cats = [...new Set([...document.querySelectorAll('select.js-bookmark_list_form_select option')].map((x) => (x.getAttribute('value') || '').replace(/&p=\d+/, '')).filter((v) => /nowcategory=\d+/.test(v)))];
+      if (!cats.length) {
+        if (!document.querySelector('.c-up-panel__list, .c-up-hit-number')) return { ok: false, err: 'login', items: o };
+        cats.push('/favnovelmain/list/?nowcategory=1');
+      }
+      for (const c of cats) {
+        let k = 0;
+        for (let pg = 1; pg <= 100; pg++) {
+          const d = await getDoc(c + (pg > 1 ? '&p=' + pg : ''));
+          const nw = rd(d);
+          k += nw;
+          const tm = tt((d.querySelector('.c-up-hit-number') || {}).textContent).match(/全\s*(\d+)\s*件/);
+          const nl = !!d.querySelector('a[href*="favnovelmain"][href*="p=' + (pg + 1) + '"]');
+          if (!nw || !(nl || (tm && k < +tm[1]))) break;
+          await sleep(400);
+        }
+      }
+      note = 'カテゴリ' + cats.length + '件';
+    } else if (s === 'kakuyomu') {
+      // カクヨム:フォロー中の小説(/my/antenna/works/all)。一覧の続きを読むときに画面が使うアドレス
+      // (/my/antenna/works/page?genre_name=all&serial_status=all&order=last_read_at&page=N)を、ページの HTML として読む。
+      // 作品のリンク(a.widget-antennaList-itemDefault の /works/作品ID)・題名(.widget-antennaList-title)・著者(.widget-antennaList-author)を取る。
+      // 作品のページは https://kakuyomu.jp/works/作品ID。開いたページの作品も先に読む
+      if (document.documentElement.getAttribute('data-is-guest') === '1') return { ok: false, err: 'login', items: o };
+      const z = {};
+      const rd = (d) => {
+        let n = 0, nw = 0;
+        d.querySelectorAll('a.widget-antennaList-itemDefault[href*="/works/"]').forEach((a) => {
+          const m = (a.getAttribute('href') || '').match(/\/works\/(\d+)/);
+          if (!m) return;
+          n++;
+          if (z[m[1]]) return;
+          z[m[1]] = 1;
+          nw++;
+          const t = a.querySelector('.widget-antennaList-title'), w = a.querySelector('.widget-antennaList-author');
+          o.push({ title: tt(t ? t.textContent : ''), asin: '', url: 'https://kakuyomu.jp/works/' + m[1], author: w ? tt(w.textContent) : '', img: '' });
+        });
+        return [n, nw];
+      };
+      rd(document);
+      for (let pg = 1; pg <= 200; pg++) {
+        let c;
+        try { c = rd(await getDoc('/my/antenna/works/page?genre_name=all&serial_status=all&order=last_read_at&page=' + pg)); } catch (e) { if (o.length) break; throw e; }
+        if (!c[0] || (pg > 1 && !c[1])) break;
+        await sleep(400);
+      }    } else if (s === 'hameln') {
+      // ハーメルン:お気に入り(/?mode=favo)。ページの HTML から読み取る(APIは使わない)。作品(#favo_list の div[id^=favo-id])ごとに、
+      // 見出し(h3)の題名のリンク(作品のページ https://syosetu.org/novel/作品ID/)と「（作者：…）」を取る。
+      // 次のページは、ページ送りのリンク(…page=2)。見つからなくても「一覧：N件」より少なければ &page= を付けて読む。新しい作品が出なくなったら終わり
+      const z = {};
+      const rd = (d) => {
+        let nw = 0;
+        d.querySelectorAll('#favo_list [id^="favo-id"] h3').forEach((h) => {
+          const a = h.querySelector('a[href*="/novel/"]');
+          const m = a && (a.getAttribute('href') || '').match(/\/novel\/(\d+)/);
+          if (!m || z[m[1]]) return;
+          z[m[1]] = 1;
+          nw++;
+          const w = (h.textContent || '').match(/（作者：([^）]*)）/);
+          o.push({ title: tt(a.textContent), asin: '', url: 'https://syosetu.org/novel/' + m[1] + '/', author: w ? tt(w[1]) : '', img: '' });
+        });
+        return nw;
+      };
+      let u = '/?mode=favo';
+      for (let pg = 1; pg <= 200; pg++) {
+        const d = await getDoc(u);
+        if (pg === 1 && !d.getElementById('favo_list')) return { ok: false, err: 'login', items: o };
+        const nw = rd(d);
+        const tm = ((d.body && d.body.textContent) || '').match(/一覧：\s*(\d+)\s*件/);
+        const nl = d.querySelector('a[href*="mode=favo"][href*="page=' + (pg + 1) + '"]');
+        if (!nw || !(nl || (tm && o.length < +tm[1]))) break;
+        u = nl ? nl.getAttribute('href') : '/?mode=favo&page=' + (pg + 1);
+        await sleep(400);
+      }
+    } else if (s === 'pixiv') {
+      // pixiv:ブックマーク。画面と同じく /ajax/user/ユーザーID/novels/bookmarks(小説)と /ajax/user/ユーザーID/illusts/bookmarks(イラスト・漫画)を、
+      // 公開(rest=show)・非公開(rest=hide)ごとに offset をずらして読む。ユーザーIDは、ページに埋め込まれたログイン中の人の ID(なければアドレスの /users/ID/)。
+      // 漫画(illustType 1)だけを入れ、イラストは入れない。消された作品・見られない作品(isMasked)は除く。
+      // 小説のリンクは https://www.pixiv.net/novel/show.php?id=作品ID、漫画は https://www.pixiv.net/artworks/作品ID。シリーズの小説はシリーズ名を付ける(フォルダにまとまる)。
+      // 表紙の画像は、pixiv 以外のページからは表示できないので入れない
+      const xn = document.getElementById('__NEXT_DATA__');
+      const xg = xn && (xn.textContent || '').match(/"gaUserData":\{[^}]*"userId":"(\d+)"/);
+      const xm = location.pathname.match(/^\/(?:en\/)?users\/(\d+)\//);
+      const uid = xg ? xg[1] : xm ? xm[1] : '';
+      if (!uid) return { ok: false, err: 'login', items: o };
+      const z = {};
+      let nn = 0, nm = 0;
+      for (const [k, rest] of [['novels', 'show'], ['novels', 'hide'], ['illusts', 'show'], ['illusts', 'hide']]) {
+        for (let off = 0; off < 20000;) {
+          let d;
+          try {
+            d = await js(await fetch('/ajax/user/' + uid + '/' + k + '/bookmarks?tag=&offset=' + off + '&limit=' + (k === 'novels' ? 24 : 48) + '&rest=' + rest + '&lang=ja', { credentials: 'include' }));
+          } catch (e) { if (k === 'novels' && rest === 'show') throw e; break; }
+          const b = d && !d.error && d.body, it = b && b.works;
+          if (!Array.isArray(it)) { if (k === 'novels' && rest === 'show') throw new Error('ブックマークを読み取れませんでした'); break; }
+          it.forEach((w) => {
+            if (!w || w.isMasked || !/^\d+$/.test(String(w.id || '')) || z[k + w.id]) return;
+            z[k + w.id] = 1;
+            if (k === 'novels') { nn++; o.push({ title: tt(w.title), asin: '', url: 'https://www.pixiv.net/novel/show.php?id=' + w.id, author: tt(w.userName || ''), img: '', series: typeof w.seriesTitle === 'string' && w.seriesTitle ? tt(w.seriesTitle) : undefined }); }
+            else if (+w.illustType === 1) { nm++; o.push({ title: tt(w.title), asin: '', url: 'https://www.pixiv.net/artworks/' + w.id, author: tt(w.userName || ''), img: '' }); }
+          });
+          off += it.length;
+          if (!it.length || off >= (+b.total || 0)) break;
+          await sleep(400);
+        }
+      }
+      note = '小説' + nn + '件・漫画' + nm + '件(イラストは除く)';
     }
     return { ok: true, items: o, note };
   } catch (e) {
