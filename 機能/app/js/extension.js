@@ -108,12 +108,19 @@ function openUs(then){
     }
     box.appendChild(row);
   });
+  usSort();
   $('#us_err').textContent='';$('#us_ok').textContent=then?'保存して読み込む':'保存';
   if(!usChk)usSt('');
   // ログインしているかは、ボタンを押したときだけ確かめる(開いただけではチェックを変えない)
   $('#us').showModal()
 }
-// 「ログイン中のサービスを自動でオンにする」(拡張機能 1.11.0 から):拡張機能が、各サービスの購入済み一覧ページを
+// オンにしたサービスを上に並べる(オン・オフそれぞれの中は UPD の順)。開いたときと「ログイン中のサービスをオンにする」のあとだけ並べ直す
+// (チェックを押したその場では動かさない。押した行が動くと、続けて押しにくいため)
+function usSort(){
+  var box=$('#us_l'),rows=[].slice.call(box.children);
+  rows.filter(function(r){return r.querySelector('input').checked}).concat(rows.filter(function(r){return !r.querySelector('input').checked})).forEach(function(r){box.appendChild(r)})
+}
+// 「ログイン中のサービスをオンにする」(拡張機能 1.11.0 から):拡張機能が、各サービスの購入済み一覧ページを
 // 最小化した小さいウィンドウで開いてログインしているか確かめ、ログインしているサービスをオンにする(ログインしていないサービスや、
 // ページを開けず分からなかったサービスのチェックは変えない)。本は読み込まない。保存は「保存」を押したとき
 function usSt(t,bad){note('#us_st',t,bad)}
@@ -136,6 +143,7 @@ function usGot(st,err){
     n++;if(st[k]){c.checked=true;on.push(NAMES[k])}
     m=el('span','usst'+(st[k]?' on':''),st[k]?'ログイン中':'未ログイン');lb.appendChild(m)
   });
+  usSort();
   if(!n){usSt('確かめられませんでした'+(err?'('+err+')':'')+'。通信できるか確かめて、もう一度押してください。',1);return}
   usSt(on.length?'ログインしているサービス('+on.join('、')+')をオンにしました。よければ「'+$('#us_ok').textContent+'」を押してください。':'ログインしているサービスが見つかりませんでした。「ログイン ↗」でログインしてから、もう一度押してください。',!on.length)
 }

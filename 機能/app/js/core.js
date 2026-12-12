@@ -260,6 +260,15 @@ function usedStores(){
   books.forEach(function(b){m[b.store]=1});
   return Object.keys(NAMES).filter(function(k){return m[k]})
 }
+// 「本の開き方」「ストアの本棚」に一度に出すサービスの数の上限
+var TOP_MAX=7;
+// ks のうち本棚に本があるサービスを、本の多い順(同じ数なら NAMES の順)に TOP_MAX 個まで返す
+function topStores(ks){
+  var n={};
+  books.forEach(function(b){n[b.store]=(n[b.store]||0)+1});
+  var order=Object.keys(NAMES);
+  return ks.filter(function(k){return n[k]}).sort(function(a,b){return (n[b]-n[a])||(order.indexOf(a)-order.indexOf(b))}).slice(0,TOP_MAX)
+}
 function cmpFn(){
   var C={
     new:function(a,b){return (b.added||0)-(a.added||0)},

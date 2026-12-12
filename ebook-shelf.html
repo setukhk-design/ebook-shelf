@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="機能/app/icon-180.png">
 <link rel="icon" href="機能/app/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="機能/app/css/shelf.css?v=20261212w">
-<script src="機能/app/js/head.js?v=20261212w"></script>
+<link rel="stylesheet" href="機能/app/css/shelf.css?v=20261212y">
+<script src="機能/app/js/head.js?v=20261212y"></script>
 </head>
 <body>
 <main>
@@ -28,15 +28,15 @@
   </div>
   <!-- パソコンの Chrome・Edge で拡張機能が入っていないとき、入れるようすすめる(機能/app/js/extension.js。「表示しない」で出さなくなる) -->
   <div class="bar extnag" id="extnag" hidden>
-    <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など7つのサービスの本を読み込めます。</span>
+    <span class="a">拡張機能「電子本棚 更新」を入れると、ボタン1回で Kindle・楽天Kobo など10のサービスの本を読み込めます。</span>
     <button class="btn ghost" id="extnag_go" type="button">入れ方を見る</button>
     <button class="btn ghost" id="extnag_x" type="button">表示しない</button>
   </div>
   <!-- 各ストアの購入済み一覧を開くメニュー。読み込むボタンの横に置く(見えているほうのバーに 機能/app/js/menus.js が移す。どちらも出ない Android では見出しの行、それ以外は下の lsbar) -->
   <div class="bar" id="lsbar" hidden></div>
   <div class="mw" id="lsMw">
-    <button class="btn ghost" id="lsBtn" type="button" aria-haspopup="true" aria-expanded="false">購入一覧 ▾</button>
-    <div class="menu left" id="lsMenu" role="menu" aria-label="購入済み一覧を開く" hidden></div>
+    <button class="btn ghost" id="lsBtn" type="button" aria-haspopup="true" aria-expanded="false">ストアの本棚 ▾</button>
+    <div class="menu left" id="lsMenu" role="menu" aria-label="ストアの本棚を開く" hidden></div>
   </div>
   <div class="bar" id="updbar" hidden>
     <button class="btn" id="upd" type="button">↻ ストアから本を読み込む</button>
@@ -314,7 +314,7 @@
   <p class="t" style="margin:0 0 6px">読み込むサービス選択</p>
   <p class="a" style="margin:0 0 10px">「ストアから本を読み込む」で購入済みの本を取り込むサービスを選んでください。そのサービスに、このブラウザでログインしている必要があります(「ログイン」で開けます)。</p>
   <div class="usauto">
-    <button class="btn ghost" id="us_auto" type="button">ログイン中のサービスを自動でオンにする</button>
+    <button class="btn ghost" id="us_auto" type="button">ログイン中のサービスをオンにする</button>
     <p class="a" id="us_st" role="status"></p>
   </div>
   <div id="us_l" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
@@ -405,17 +405,17 @@
 </dialog>
 
 <!-- 本棚の動き。上のファイルで作った関数・変数を下のファイルで使うので、この順番で読み込む -->
-<script src="機能/app/js/core.js?v=20261212w"></script>
-<script src="機能/app/js/render.js?v=20261212w"></script>
-<script src="機能/app/js/tabs.js?v=20261212w"></script>
-<script src="機能/app/js/menus.js?v=20261212w"></script>
-<script src="機能/app/js/dnd.js?v=20261212w"></script>
-<script src="機能/app/js/dialogs.js?v=20261212w"></script>
-<script src="機能/app/js/import.js?v=20261212w"></script>
-<script src="機能/app/js/copy.js?v=20261212w"></script>
-<script src="機能/app/js/sync.js?v=20261212w"></script>
-<script src="機能/app/js/bookmarklet.js?v=20261212w"></script>
-<script src="機能/app/js/extension.js?v=20261212w"></script>
-<script src="機能/app/js/main.js?v=20261212w"></script>
+<script src="機能/app/js/core.js?v=20261212y"></script>
+<script src="機能/app/js/render.js?v=20261212y"></script>
+<script src="機能/app/js/tabs.js?v=20261212y"></script>
+<script src="機能/app/js/menus.js?v=20261212y"></script>
+<script src="機能/app/js/dnd.js?v=20261212y"></script>
+<script src="機能/app/js/dialogs.js?v=20261212y"></script>
+<script src="機能/app/js/import.js?v=20261212y"></script>
+<script src="機能/app/js/copy.js?v=20261212y"></script>
+<script src="機能/app/js/sync.js?v=20261212y"></script>
+<script src="機能/app/js/bookmarklet.js?v=20261212y"></script>
+<script src="機能/app/js/extension.js?v=20261212y"></script>
+<script src="機能/app/js/main.js?v=20261212y"></script>
 </body>
 </html>
